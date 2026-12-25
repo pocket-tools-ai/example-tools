@@ -1,0 +1,182 @@
+// Stand-in for the app's tool API: whoever is in the page's iframes shares one
+// store, in memory, and the tool's own rules accept or refuse what is written.
+// `top.sim` makes it go wrong, for tests: `{ delay, clock: { marta: ms }, fails: (method, ...args) => boolean }`.
+const address = new URLSearchParams(location.search);
+export const readOnly = address.get('readOnly') === '1';
+const who = readOnly ? null : (address.get('as') ?? 'me');
+const shared = (top.shared ??= { ops: new Map(), members: new Map(), blobs: new Map(), newOps: new Set(), memberChanges: new Set(), heard: new Set(), mayReadIdentity: new Map(), offers: 0, count: 0 });
+const sim = () => top.sim ?? {};
+
+const copy = value => JSON.parse(JSON.stringify(value));
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function answering(method, ...args) {
+	await wait(sim().delay ?? 0);
+	if (sim().fails?.(method, ...args)) throw new Error(`${method} failed`);
+}
+const now = () => (Date.now() + (sim().clock?.[who] ?? 0)) * 1000 + (++shared.count % 1000);
+const opsOf = topicId => shared.ops.get(topicId) ?? shared.ops.set(topicId, []).get(topicId);
+const logOf = (topicId, logId) => opsOf(topicId).filter(op => op.logId === logId);
+const typeOf = topicId => topicId.split('/')[0];
+const reads = topicId => !shared.members.has(topicId) || shared.members.get(topicId).some(({ member }) => member === who);
+const tellAll = (listeners, message) => setTimeout(() => listeners.forEach(listener => listener(copy(message))), 5);
+const listen = (listeners, listener) => (listeners.add(listener), () => listeners.delete(listener));
+
+export const offerApp = () => void shared.offers++;
+export const showingRoute = route => (window.shownRoute = route);
+export const me = async () => who;
+export const manifest = async () => (await fetch('manifest.json')).json();
+export async function topic(topicType, key = '') {
+	await answering('topic', topicType, key);
+	return `${topicType}/${key}`;
+}
+export const listTopics = async () =>
+	[...shared.members.keys()].filter(reads).map(id => ({ kind: 'space', id, topicType: typeOf(id) }));
+
+export async function createOperation(topicId, type, payload, { blobs = [] } = {}) {
+	if (readOnly) {
+		offerApp();
+		throw new Error('only looking');
+	}
+	await answering('createOperation', topicId, type, payload);
+	if (!reads(topicId)) throw new Error('not in this private topic');
+	const op = copy({ author: who, type, payload, blobs, rules: 'rules' });
+	const get = hash => {
+		const { author, type, payload, blobs, rules } = opsOf(topicId).find(other => other.hash === hash) ?? {};
+		if (!author) throw new Error(`no operation ${hash}`);
+		return copy({ author, type, payload, blobs, rules });
+	};
+	const { validate } = await import(`./rules/topics/${typeOf(topicId)}/ops/${type}/validate.js`);
+	if (validate(op, { get }) !== true) throw new Error(`the rules refuse ${type}`);
+	const position = logOf(topicId, who).length;
+	opsOf(topicId).push({ ...op, hash: `hash${++shared.count}`, timestamp: now(), logId: who, position });
+	tellAll(shared.newOps, { topicId, logId: who, author: who, length: position + 1 });
+}
+
+export async function allLogsForTopic(topicId) {
+	await answering('allLogsForTopic', topicId);
+	if (!reads(topicId)) return [];
+	const logIds = [...new Set(opsOf(topicId).map(op => op.logId))];
+	return logIds.map(logId => ({ logId, author: logId, length: logOf(topicId, logId).length }));
+}
+export async function getLog(topicId, logId, start, end) {
+	await answering('getLog', topicId);
+	return copy(logOf(topicId, logId).slice(start, end));
+}
+export const onNewOperations = onNew => listen(shared.newOps, grown => reads(grown.topicId) && onNew(grown));
+
+export function topicLogs(topicId, onLogs) {
+	const logs = new Map();
+	let following = true;
+	let readAll = false;
+	const tell = () => {
+		if (!following || !readAll) return;
+		const all = [...logs.values()].map(log => ({ ...log, ops: [...log.ops] }));
+		onLogs(all, all.flatMap(log => log.ops).sort((a, b) => a.timestamp - b.timestamp));
+	};
+	async function read({ logId, author, length }) {
+		if (!logs.has(logId)) logs.set(logId, { logId, author, ops: [] });
+		const { ops } = logs.get(logId);
+		if (length <= ops.length) return;
+		for (const op of await getLog(topicId, logId, ops.length, length)) ops[op.position] = op;
+		tell();
+	}
+	const stop = onNewOperations(grown => grown.topicId === topicId && read(grown));
+	allLogsForTopic(topicId).then(all => Promise.all(all.map(read))).then(() => ((readAll = true), tell()));
+	return () => ((following = false), stop());
+}
+
+export async function sendEphemeral(topicId, type, payload) {
+	await answering('sendEphemeral', topicId, type, payload);
+	const message = copy({ topicId, author: who, timestamp: now(), type, payload });
+	setTimeout(() => shared.heard.forEach(hear => hear(message)), 60 + Math.random() * 40);
+}
+export const onEphemeral = (topicId, onMessage) =>
+	listen(shared.heard, message => message.topicId === topicId && message.author !== who && onMessage(copy(message)));
+
+export async function createSpace(topicType) {
+	await answering('createSpace', topicType);
+	const topicId = `${topicType}/space${++shared.count}`;
+	shared.members.set(topicId, [{ member: who, access: 'manage' }]);
+	return topicId;
+}
+export async function joinSpace(_topicType, topicId) {
+	await answering('joinSpace', topicId);
+	return topicId;
+}
+export const myKeyBundle = async () => `bundle-of-${who}`;
+export async function addMember(topicId, keyBundle, access = 'write') {
+	await answering('addMember', topicId, keyBundle);
+	const member = keyBundle.replace('bundle-of-', '');
+	shared.members.set(topicId, [...shared.members.get(topicId).filter(one => one.member !== member), { member, access }]);
+	tellAll(shared.memberChanges, { topicId });
+	for (const { logId, author, length } of await allLogsForTopic(topicId)) tellAll(shared.newOps, { topicId, logId, author, length });
+	return member;
+}
+export async function removeMember(topicId, member) {
+	await answering('removeMember', topicId, member);
+	shared.members.set(topicId, shared.members.get(topicId).filter(one => one.member !== member));
+	tellAll(shared.memberChanges, { topicId });
+}
+export const getMembers = async topicId => (shared.members.has(topicId) && reads(topicId) ? copy(shared.members.get(topicId)) : []);
+export const onMembersChanged = onChanged => listen(shared.memberChanges, onChanged);
+export function topicMembers(topicId, onMembers) {
+	const read = () => getMembers(topicId).then(onMembers);
+	read();
+	return onMembersChanged(changed => changed.topicId === topicId && read());
+}
+
+export const blobUrl = hash => shared.blobs.get(hash) ?? '';
+export async function storeBlob(bytes, mime) {
+	const stored = typeof bytes === 'string' ? Uint8Array.from(atob(bytes), character => character.charCodeAt()) : bytes;
+	const blob = new Blob([stored], { type: mime });
+	const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()));
+	const hash = [...digest].map(byte => byte.toString(16).padStart(2, '0')).join('');
+	if (!shared.blobs.has(hash)) shared.blobs.set(hash, top.URL.createObjectURL(blob));
+	return hash;
+}
+
+// Who each one is in the app, for the tools they allow: `top.identities` changes it.
+function picture(from, to) {
+	const canvas = Object.assign(document.createElement('canvas'), { width: 96, height: 96 });
+	const pen = canvas.getContext('2d');
+	const ground = pen.createLinearGradient(0, 0, 96, 96);
+	ground.addColorStop(0, from);
+	ground.addColorStop(1, to);
+	pen.fillStyle = ground;
+	pen.fillRect(0, 0, 96, 96);
+	pen.fillStyle = '#ffe8d6';
+	pen.arc(48, 38, 17, 0, Math.PI * 2);
+	pen.ellipse(48, 92, 32, 30, 0, 0, Math.PI * 2);
+	pen.fill();
+	return canvas.toDataURL('image/jpeg').split(',')[1];
+}
+const identities = () => (top.identities ??= { marta: { name: 'Marta Puig', avatar: picture('#f97316', '#be185d') }, joan: { name: 'Joan' } });
+
+// Stands for the app's own dialog.
+const allowsIdentity = () =>
+	new Promise(resolve => {
+		const dialog = document.createElement('dialog');
+		dialog.id = 'permission';
+		dialog.style.cssText = 'border:0;border-radius:20px;padding:20px;width:270px;font:15px system-ui';
+		dialog.innerHTML = '<p style="margin-top:0"><b>L’app pregunta:</b> pot aquesta eina saber com et dius i veure la teva foto?</p><button id="allow">Permet sempre</button> <button id="deny">No ho permetis</button>';
+		dialog.addEventListener('click', ({ target }) => {
+			if (!target.id || target === dialog) return;
+			dialog.remove();
+			resolve(target.id === 'allow');
+		});
+		document.body.append(dialog);
+		dialog.showModal();
+	});
+
+export async function callOne(name) {
+	await answering('callOne', name);
+	if (name !== 'identity' || readOnly) throw new Error(`no tool answers ${name}`);
+	if (!shared.mayReadIdentity.has(who)) shared.mayReadIdentity.set(who, await allowsIdentity());
+	if (!shared.mayReadIdentity.get(who)) throw new Error('the person does not allow it');
+	return copy(identities()[who] ?? { name: '' });
+}
+export async function callAll(name, { from, to }) {
+	if (name !== 'events') return [];
+	const events = [{ title: 'Canelons', day: new Date().toLocaleDateString('sv'), start: '14:00' }];
+	return [{ tool: { id: 'menu', name: 'Menú setmanal' }, output: { events: events.filter(({ day }) => day >= from && day <= to) } }];
+}

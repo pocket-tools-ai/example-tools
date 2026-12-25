@@ -1,0 +1,22 @@
+{
+	"profiles": [
+		{"author":"marta","type":"set-profile","payload":{"name":"Marta"}},
+		{"author":"joan","type":"set-profile","payload":{"name":"  "},"refused":true},
+		{"author":"joan","type":"set-profile","payload":{},"refused":true}
+	],
+	"people": [
+		{"author":"marta","type":"introduce","payload":{"bundle":"00ff"}},
+		{"author":"joan","type":"introduce","payload":{"bundle":""},"refused":true},
+		{"author":"marta","type":"invite","payload":{"conversation":"una-conversa","member":"joan"}},
+		{"author":"marta","type":"invite","payload":{"conversation":"una-conversa","member":""},"refused":true}
+	],
+	"conversations": [
+		{"name":"hola","author":"marta","type":"send","payload":{"text":"Hola!"}},
+		{"author":"joan","type":"send","payload":{"text":"Ei","after":{"$step":"hola"}}},
+		{"author":"joan","type":"send","payload":{"text":"   "},"refused":true},
+		{"author":"joan","type":"delete-message","payload":{"message":{"$step":"hola"}},"refused":true},
+		{"name":"fora","author":"marta","type":"delete-message","payload":{"message":{"$step":"hola"}}},
+		{"author":"marta","type":"delete-message","payload":{"message":{"$step":"fora"}},"refused":true},
+		{"author":"marta","type":"send","payload":{"text":"Ei","after":{"$step":"fora"}},"refused":true}
+	]
+}

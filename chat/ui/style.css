@@ -1,0 +1,137 @@
+/* Room under the last thing on a page that has one, so Material's floating + button never covers
+   it; iOS adds from the navigation bar. */
+.md .fab ~ .page-content {
+	padding-bottom: 88px;
+}
+
+/* Shown before Framework7 starts, which is when it works out Material's
+   colours: until then, its surface for its default one. */
+#loading {
+	z-index: 20000;
+}
+
+.md #loading {
+	--f7-page-bg-color: var(--f7-md-surface, #faf9fe);
+}
+
+.md.dark #loading {
+	--f7-page-bg-color: var(--f7-md-surface, #0d0e12);
+}
+
+/* Framework7's transparent navbar would hide the title too until the page
+   scrolls: only its ground fades in. */
+.md .navbar-transparent .title {
+	opacity: 1 !important;
+}
+
+/* The browser's own parts, such as a date field's icon, in dark too. */
+.dark {
+	color-scheme: dark;
+}
+
+/* Framework7 gives Material's dark fields and bubbles the page's own ground,
+   where they cannot be seen. */
+.md.dark {
+	--f7-md-surface-variant: var(--f7-md-surface-5);
+}
+
+/* What people wrote is read whole, over as many lines as it takes. */
+.list {
+	--f7-list-item-title-white-space: normal;
+}
+
+/* Line breaks people type show as they were typed. */
+.message-text {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+/* Framework7 leaves Material's composer against the screen's edge. */
+.md .messagebar {
+	--f7-messagebar-inner-padding-left: 16px;
+}
+
+/* What comes first starts near its bar: Framework7 leaves it as far as two
+   groups are from each other. A title is closer to what it is over. */
+.page-content > .list:first-child,
+.page-content > .block:first-child,
+.page-content > div:first-child > .list:first-child,
+.page-content > div:first-child > .block:first-child {
+	margin-top: 8px;
+}
+
+.page-content > .block-title:first-child,
+.page-content > div:first-child > .block-title:first-child {
+	margin-top: 16px;
+}
+
+.md {
+	--f7-block-title-margin-bottom: 8px;
+	--f7-list-margin-vertical: 24px;
+}
+
+/* A screen with nothing in it yet: an icon and what to do, in the middle. */
+.empty {
+	gap: 16px;
+	min-height: 65%;
+	padding: 0 40px;
+	color: var(--f7-list-item-footer-text-color);
+}
+
+.empty > .icon {
+	font-size: 64px;
+	opacity: 0.6;
+}
+
+/* A person's picture over their initials, as large as where it is. */
+.avatar {
+	--size: 40px;
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: var(--size);
+	height: var(--size);
+	border-radius: 50%;
+	overflow: hidden;
+	color: #fff;
+	font-size: calc(var(--size) * 0.4);
+	font-weight: 500;
+	line-height: 1;
+}
+
+.avatar img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.message-avatar .avatar {
+	--size: var(--f7-message-avatar-size);
+}
+
+/* A long press opens the menu, not the selection. */
+.message-sent .message-bubble {
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+}
+
+/* Reading older ones moves the page itself: a browser that did too would move
+   it twice. */
+.messages-content {
+	overflow-anchor: none;
+}
+
+/* Framework7 draws its menus as links to somewhere. */
+.message-menu {
+	--f7-list-chevron-icon-color: transparent;
+	--f7-list-chevron-icon-area: 0px;
+}
+
+.md .message-menu {
+	--f7-popover-border-radius: 4px;
+}

@@ -1,0 +1,54 @@
+{
+	"examples": [
+		{
+			"folder": "tasks",
+			"description": "A shared list: anyone adds, renames and ticks items, only an item's author removes it, and each item has comments.",
+			"shows": [
+				"lists with swipe actions, a form, and a name changed where it is read",
+				"a topic per item",
+				"rules that check the author",
+				"who people are, with their picture"
+			]
+		},
+		{
+			"folder": "calendar",
+			"description": "A shared month calendar: events with a day and optional times, that anyone adds, edits or removes.",
+			"shows": [
+				"days and times",
+				"a month",
+				"reading the person's other tools, and giving them its events",
+				"a form with several fields and errors"
+			]
+		},
+		{
+			"folder": "chat",
+			"description": "Private conversations between two or more people who have the tool.",
+			"shows": [
+				"private topics and adding people to them",
+				"a long history read a page at a time",
+				"notifications",
+				"message bubbles"
+			]
+		},
+		{
+			"folder": "tic-tac-toe",
+			"description": "A game for two in turns, on a canvas: pick someone and play, with the score between you.",
+			"shows": [
+				"matches waiting for you first, and a topic for every two",
+				"turns as a chain that the rules check",
+				"a canvas that is still until something changes",
+				"playing again"
+			]
+		},
+		{
+			"folder": "pong",
+			"description": "A game for two in real time, each moving a paddle with a finger, against whoever has it open.",
+			"shows": [
+				"short-lived messages, who is here now, and asking them to play",
+				"a game loop on a canvas",
+				"one device deciding for both",
+				"a score that survives leaving"
+			]
+		}
+	]
+}

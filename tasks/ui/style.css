@@ -1,0 +1,162 @@
+/* Room under the last thing on a page that has one, so Material's floating + button never covers
+   it; iOS adds from the navigation bar. */
+.md .fab ~ .page-content {
+	padding-bottom: 88px;
+}
+
+/* Shown before Framework7 starts, which is when it works out Material's
+   colours: until then, its surface for its default one. */
+#loading {
+	z-index: 20000;
+}
+
+.md #loading {
+	--f7-page-bg-color: var(--f7-md-surface, #faf9fe);
+}
+
+.md.dark #loading {
+	--f7-page-bg-color: var(--f7-md-surface, #0d0e12);
+}
+
+/* Framework7's transparent navbar would hide the title too until the page
+   scrolls: only its ground fades in. */
+.md .navbar-transparent:not(.detail-navbar) .title {
+	opacity: 1 !important;
+}
+
+/* The browser's own parts, such as a date field's icon, in dark too. */
+.dark {
+	color-scheme: dark;
+}
+
+/* Framework7 gives Material's dark fields and bubbles the page's own ground,
+   where they cannot be seen. */
+.md.dark {
+	--f7-md-surface-variant: var(--f7-md-surface-5);
+}
+
+/* What people wrote is read whole, over as many lines as it takes. */
+.list {
+	--f7-list-item-title-white-space: normal;
+}
+
+.typed {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+a.open-item {
+	color: inherit;
+}
+
+#items .item-content {
+	--f7-list-item-media-margin: 0px;
+}
+
+/* As large as each platform asks of what is tapped. */
+.item-checkbox.item-media {
+	min-width: 48px;
+	min-height: 48px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+/* Framework7 leaves Material's composer against the screen's edge. */
+.md .messagebar {
+	--f7-messagebar-inner-padding-left: 16px;
+}
+
+/* What comes first starts near its bar: Framework7 leaves it as far as two
+   groups are from each other. A title is closer to what it is over. */
+.page-content > .list:first-child,
+.page-content > .block:first-child,
+.page-content > div:first-child > .list:first-child,
+.page-content > div:first-child > .block:first-child {
+	margin-top: 8px;
+}
+
+.page-content > .block-title:first-child,
+.page-content > div:first-child > .block-title:first-child {
+	margin-top: 16px;
+}
+
+.md {
+	--f7-block-title-margin-bottom: 8px;
+	--f7-list-margin-vertical: 24px;
+}
+
+/* A screen with nothing in it yet: an icon and what to do, in the middle. */
+.empty {
+	gap: 16px;
+	min-height: 65%;
+	padding: 0 40px;
+	color: var(--f7-list-item-footer-text-color);
+}
+
+.empty > .icon {
+	font-size: 64px;
+	opacity: 0.6;
+}
+
+/* What can be tapped is larger than the box that is seen: the box, not that,
+   lines up 16px from the edge. */
+.md .item-content > .item-checkbox.item-media {
+	margin-left: -15px;
+}
+
+.ios .item-content > .item-checkbox.item-media {
+	margin-left: -13px;
+}
+
+/* A person's picture over their initials, as large as where it is. */
+.avatar {
+	--size: 40px;
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: var(--size);
+	height: var(--size);
+	border-radius: 50%;
+	overflow: hidden;
+	color: #fff;
+	font-size: calc(var(--size) * 0.4);
+	font-weight: 500;
+	line-height: 1;
+}
+
+.avatar img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.sheet-buttons {
+	padding-bottom: calc(16px + var(--f7-safe-area-bottom));
+}
+
+/* The name is written where it is read, and looks as it does when read. */
+.detail-title textarea {
+	padding: 0;
+	border: 0;
+	outline: 0;
+	overflow: hidden;
+	resize: none;
+	background: none;
+	color: inherit;
+	font: inherit;
+}
+
+/* A name may be long: whole over the page, and in the bar once that has gone. */
+.detail-title {
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.md .detail-title {
+	--f7-block-title-large-text-color: var(--f7-md-on-surface);
+}
