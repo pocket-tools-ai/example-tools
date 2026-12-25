@@ -1,9 +1,9 @@
-# Examples
+# Example tools
 
 Small whole tools for [Eines de Butxaca](https://einesdebutxaca.cat). The app's
-tool editor reads `index.json`, picks the one nearest to what someone asked
-for, and changes a copy of it into that. You can start from one the same way,
-by hand or with your own agent.
+tool editor reads `index.json`, and starts from a copy of the one nearest to what
+someone asked for, or takes only the parts it needs. You can do the same, by hand
+or with your own agent.
 
 Each folder is a complete tool with nothing outside it: zip what is inside
 and it installs. Its `AGENTS.md` says how it is built.
