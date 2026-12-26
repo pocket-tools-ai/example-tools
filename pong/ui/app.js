@@ -1,16 +1,8 @@
-import {
-	createOperation,
-	manifest,
-	me,
-	offerApp,
-	onEphemeral,
-	readOnly,
-	sendEphemeral,
-	topic,
-} from './__api.js';
+import { manifest, me, onEphemeral, readOnly, sendEphemeral, topic } from './__api.js';
 import { PADDLE, paint, serve, step } from './court.js';
 import { topicStores } from './lib/logs.js';
 import { avatarOf, introduceMyself, nameOf, offerToIntroduceMyself, profilesOf, refreshMyProfile } from './lib/profiles.js';
+import { emptyScreen, escaped, firstNavbarClass, navbarClass, startApp, write } from './lib/screens.js';
 import { keyOfPair, matchesOfPair } from './matches.js';
 import { answerRequest, askToPlay, followRequests } from './requests.js';
 
@@ -58,21 +50,6 @@ const pointsText = ({ guest, points }) => (guest === myId ? `${points.guest} –
 /** How it stands between this person and another: a line under their name. */
 // ---- Writing ----
 
-const toast = text => app.toast.show({ text, closeTimeout: 2500 });
-
-// The screen changes when the operation comes back through the log, not here.
-async function write(topicId, opType, payload) {
-	try {
-		await createOperation(topicId, opType, payload);
-		return true;
-	} catch (error) {
-		console.warn(error);
-		// Only looking, the app was offered instead.
-		if (!readOnly) toast('No s’ha pogut desar');
-		return false;
-	}
-}
-
 // What was just written comes back through the log a moment later.
 async function onceHere(find) {
 	for (let tries = 0; tries < 100 && !find(); tries++) await new Promise(resolve => setTimeout(resolve, 50));
@@ -80,14 +57,6 @@ async function onceHere(find) {
 }
 
 const startAfter = (topicId, previous) => write(topicId, 'start', previous ? { after: previous.last.hash } : {});
-
-// ---- Bars ----
-
-// Material's top app bar is the page's own ground until the page scrolls
-// under it; iOS's bar is always there.
-const navbarClass = $theme => ($theme.md ? 'navbar navbar-transparent' : 'navbar');
-// The first page of an iOS app has a large title that shrinks as it scrolls.
-const firstNavbarClass = $theme => ($theme.md ? 'navbar navbar-transparent' : 'navbar navbar-large');
 
 // ---- Who has it open now ----
 
@@ -176,7 +145,7 @@ async function Players(props, context) {
 			.sort((one, other) => lastPlayed(other.history) - lastPlayed(one.history));
 		return $h`
 		<div class="page" data-name="players">
-			<div class=${firstNavbarClass($theme)}>
+			<div class=${firstNavbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
 					<div class="title">${name}</div>
@@ -191,7 +160,7 @@ async function Players(props, context) {
 							group('away', 'Ara no hi són', players.filter(({ person }) => !isHere(person))),
 						]}
 				${players.length === 0 &&
-				$h`<div class="empty display-flex flex-direction-column align-items-center justify-content-center text-align-center" id="empty" key="empty">${$theme.ios ? $h`<i class="icon f7-icons">person_2</i>` : $h`<i class="icon material-icons">group</i>`}Encara no hi ha ningú més. Comparteix l’eina amb qui vulguis jugar, i sortirà aquí quan l’obri.</div>`}
+				emptyScreen($h, { id: 'empty', iosIcon: 'person_2', mdIcon: 'group', text: 'Encara no hi ha ningú més. Comparteix l’eina amb qui vulguis jugar, i sortirà aquí quan l’obri.' })}
 			</div>
 		</div>`;
 	};
@@ -201,8 +170,6 @@ async function Players(props, context) {
 
 let shownRequest = null;
 let liveOpponent = null;
-
-const escaped = text => text.replace(/[&<>"]/g, character => `&#${character.charCodeAt()};`);
 
 function goPlayWith(person) {
 	const { router } = app.views.main;
@@ -273,7 +240,7 @@ async function Ask(props, context) {
 		const theirName = nameOf(profiles.value, other);
 		return $h`
 		<div class="page" data-name="ask">
-			<div class=${navbarClass($theme)}>
+			<div class=${navbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
 					<div class="left"><a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a></div>
@@ -363,7 +330,7 @@ async function Match(props, context) {
 		const state = history.now;
 		return $h`
 		<div class="page" data-name="match">
-			<div class=${navbarClass($theme)}>
+			<div class=${navbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
 					<div class="left"><a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a></div>
@@ -459,17 +426,9 @@ async function score(live, state, to, topicId) {
 	live.scoring = false;
 }
 
-// Framework7 measures how far a page scrolls only as it opens, when it may still
-// be empty, and then iOS's large title never shrinks: without it, it does.
-document.addEventListener('scroll', ({ target }) => delete target.f7ScrollableDistance, true);
-
-const app = new Framework7({
-	el: '#app',
-	// The look chosen in the app, which it puts in the tool's address.
-	theme: new URLSearchParams(location.search).get('theme') ?? 'auto',
-	darkMode: 'auto',
+const app = startApp({
+	routesMeanTheSameToAll: false,
 	colors: { primary: '#0b7285' },
-	dialog: { buttonOk: 'Desa', buttonCancel: 'Cancel·la' },
 	routes: [
 		{ path: '/', component: Players },
 		{ path: '/ask/:player/', component: Ask },
@@ -477,34 +436,5 @@ const app = new Framework7({
 	],
 });
 
-// The first screen is in: the loading screen goes.
-app.once('pageInit', () => document.getElementById('loading')?.remove());
-
 // On opening, since only who has said who they are can be played with.
 refreshMyProfile().then(offerToIntroduceMyself);
-
-// Opened from its link on the web, where only looking is possible: a bar
-// along the bottom of every page says so, as the app's own bars look, and
-// tapping it offers the app.
-if (readOnly) {
-	const bar = document.createElement('div');
-	bar.className = 'toolbar toolbar-bottom';
-	bar.id = 'read-only';
-	bar.innerHTML = `
-		<div class="toolbar-inner justify-content-center">
-			<a href="#" class="link">
-				<i class="icon f7-icons if-not-md">eye</i>
-				<i class="icon material-icons md-only">visibility</i>
-				<span class="margin-left-half">Només de lectura</span>
-			</a>
-		</div>`;
-	bar.querySelector('a').addEventListener('click', event => {
-		event.preventDefault();
-		offerApp();
-	});
-	// Before the pages: Framework7 makes room for it under each of them.
-	app.views.main.el.prepend(bar);
-}
-
-// Where the person is (`showingRoute`) is not told: each page is of what they
-// play with someone, and would mean another thing to who opens the link.

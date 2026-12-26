@@ -18,6 +18,10 @@ const opsOf = topicId => shared.ops.get(topicId) ?? shared.ops.set(topicId, []).
 const logOf = (topicId, logId) => opsOf(topicId).filter(op => op.logId === logId);
 const typeOf = topicId => topicId.split('/')[0];
 const reads = topicId => !shared.members.has(topicId) || shared.members.get(topicId).some(({ member }) => member === who);
+// What someone no longer in a private topic had when they went: `{ [logId]: length }`.
+const keptBy = topicId => shared.kept?.get(topicId)?.[who];
+const mayManage = topicId => shared.members.get(topicId)?.some(({ member, access }) => member === who && access === 'manage');
+const membersSeen = new Set();
 const tellAll = (listeners, message) => setTimeout(() => listeners.forEach(listener => listener(copy(message))), 5);
 const listen = (listeners, listener) => (listeners.add(listener), () => listeners.delete(listener));
 
@@ -30,7 +34,7 @@ export async function topic(topicType, key = '') {
 	return `${topicType}/${key}`;
 }
 export const listTopics = async () =>
-	[...shared.members.keys()].filter(reads).map(id => ({ kind: 'space', id, topicType: typeOf(id) }));
+	[...shared.members.keys()].filter(id => reads(id) || keptBy(id)).map(id => ({ kind: 'space', id, topicType: typeOf(id) }));
 
 export async function createOperation(topicId, type, payload, { blobs = [] } = {}) {
 	if (readOnly) {
@@ -48,21 +52,24 @@ export async function createOperation(topicId, type, payload, { blobs = [] } = {
 	const { validate } = await import(`./rules/topics/${typeOf(topicId)}/ops/${type}/validate.js`);
 	if (validate(op, { get }) !== true) throw new Error(`the rules refuse ${type}`);
 	const position = logOf(topicId, who).length;
-	opsOf(topicId).push({ ...op, hash: `hash${++shared.count}`, timestamp: now(), logId: who, position });
+	const hash = `hash${++shared.count}`;
+	opsOf(topicId).push({ ...op, hash, timestamp: now(), logId: who, position });
 	tellAll(shared.newOps, { topicId, logId: who, author: who, length: position + 1 });
+	return hash;
 }
 
 export async function allLogsForTopic(topicId) {
 	await answering('allLogsForTopic', topicId);
-	if (!reads(topicId)) return [];
+	if (!reads(topicId)) return Object.entries(keptBy(topicId) ?? {}).map(([logId, length]) => ({ logId, author: logId, length }));
 	const logIds = [...new Set(opsOf(topicId).map(op => op.logId))];
 	return logIds.map(logId => ({ logId, author: logId, length: logOf(topicId, logId).length }));
 }
 export async function getLog(topicId, logId, start, end) {
 	await answering('getLog', topicId);
-	return copy(logOf(topicId, logId).slice(start, end));
+	const had = reads(topicId) ? Infinity : (keptBy(topicId)?.[logId] ?? 0);
+	return copy(logOf(topicId, logId).slice(start, Math.min(end, had)));
 }
-export const onNewOperations = onNew => listen(shared.newOps, grown => reads(grown.topicId) && onNew(grown));
+export const onNewOperations = onNew => listen(shared.newOps, grown => (reads(grown.topicId) || keptBy(grown.topicId)?.[grown.logId] >= grown.length) && onNew(grown));
 
 export function topicLogs(topicId, onLogs) {
 	const logs = new Map();
@@ -107,6 +114,8 @@ export const myKeyBundle = async () => `bundle-of-${who}`;
 export async function addMember(topicId, keyBundle, access = 'write') {
 	await answering('addMember', topicId, keyBundle);
 	const member = keyBundle.replace('bundle-of-', '');
+	if (!mayManage(topicId)) throw new Error('only who manages it adds to it');
+	if (shared.members.get(topicId).some(one => one.member === member)) throw new Error('already in it');
 	shared.members.set(topicId, [...shared.members.get(topicId).filter(one => one.member !== member), { member, access }]);
 	tellAll(shared.memberChanges, { topicId });
 	for (const { logId, author, length } of await allLogsForTopic(topicId)) tellAll(shared.newOps, { topicId, logId, author, length });
@@ -114,10 +123,21 @@ export async function addMember(topicId, keyBundle, access = 'write') {
 }
 export async function removeMember(topicId, member) {
 	await answering('removeMember', topicId, member);
+	if (member !== who && !mayManage(topicId)) throw new Error('only who manages it removes others');
+	if (!shared.members.get(topicId).some(one => one.member === member)) throw new Error('not in it');
+	const lengths = {};
+	for (const { logId } of opsOf(topicId)) lengths[logId] = (lengths[logId] ?? 0) + 1;
+	shared.kept ??= new Map();
+	shared.kept.set(topicId, { ...shared.kept.get(topicId), [member]: lengths });
 	shared.members.set(topicId, shared.members.get(topicId).filter(one => one.member !== member));
 	tellAll(shared.memberChanges, { topicId });
 }
-export const getMembers = async topicId => (shared.members.has(topicId) && reads(topicId) ? copy(shared.members.get(topicId)) : []);
+// Someone removed while the tool is open sees who is left, and nobody once it opens again.
+export async function getMembers(topicId) {
+	if (!shared.members.has(topicId)) return [];
+	if (reads(topicId)) membersSeen.add(topicId);
+	return membersSeen.has(topicId) ? copy(shared.members.get(topicId)) : [];
+}
 export const onMembersChanged = onChanged => listen(shared.memberChanges, onChanged);
 export function topicMembers(topicId, onMembers) {
 	const read = () => getMembers(topicId).then(onMembers);
@@ -126,7 +146,8 @@ export function topicMembers(topicId, onMembers) {
 }
 
 export const blobUrl = hash => shared.blobs.get(hash) ?? '';
-export async function storeBlob(bytes, mime) {
+export async function storeBlob(bytes, mime, { topic } = {}) {
+	await answering('storeBlob', mime, topic);
 	const stored = typeof bytes === 'string' ? Uint8Array.from(atob(bytes), character => character.charCodeAt()) : bytes;
 	const blob = new Blob([stored], { type: mime });
 	const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()));
@@ -168,15 +189,29 @@ const allowsIdentity = () =>
 		dialog.showModal();
 	});
 
-export async function callOne(name) {
+// The other tools answer with the example that the definition of each function
+// gives, and `top.shared.called` has what they were asked. `top.answers` changes it: `{ stock: input => output }`.
+async function answerOf(name, input) {
+	const response = await fetch(`external-functions/${name}.json`);
+	if (!response.ok) throw new Error(`${name} is not in external-functions/`);
+	const { outputSchema } = await response.json();
+	(shared.called ??= []).push({ who, name, input: copy(input) });
+	return copy(top.answers?.[name] ? top.answers[name](input) : outputSchema.examples[0]);
+}
+
+export async function callOne(name, input = {}) {
 	await answering('callOne', name);
-	if (name !== 'identity' || readOnly) throw new Error(`no tool answers ${name}`);
+	if (readOnly) throw new Error(`no tool answers ${name}`);
+	if (name !== 'identity') return answerOf(name, input);
 	if (!shared.mayReadIdentity.has(who)) shared.mayReadIdentity.set(who, await allowsIdentity());
 	if (!shared.mayReadIdentity.get(who)) throw new Error('the person does not allow it');
 	return copy(identities()[who] ?? { name: '' });
 }
-export async function callAll(name, { from, to }) {
-	if (name !== 'events') return [];
-	const events = [{ title: 'Canelons', day: new Date().toLocaleDateString('sv'), start: '14:00' }];
-	return [{ tool: { id: 'menu', name: 'Menú setmanal' }, output: { events: events.filter(({ day }) => day >= from && day <= to) } }];
+export async function callAll(name, input = {}) {
+	await answering('callAll', name);
+	if (readOnly) return [];
+	const { from, to } = input;
+	const today = [{ title: 'Canelons', day: new Date().toLocaleDateString('sv'), start: '14:00' }];
+	const output = name === 'events' && !top.answers?.events ? { events: today.filter(({ day }) => day >= from && day <= to) } : await answerOf(name, input);
+	return [{ tool: { id: 'other', name: name === 'events' ? 'Menú setmanal' : 'Una altra eina' }, output }];
 }

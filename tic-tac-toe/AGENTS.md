@@ -42,6 +42,9 @@ Framework7's core, with nothing on top, loaded as the global `Framework7` from
 - **Routes to move between screens**. Opening something is a link,
   `<a href=${`/with/${person}/`}>`, and what is after `:` in the route's path reaches the
   component as a prop (`props.player`). A popup is a route too.
+- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` for
+  an operation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
+  `emptyScreen`, and the classes of the bars. `lib/look.css` is what every tool's look has in common.
 
 What to keep to:
 
@@ -57,7 +60,7 @@ What to keep to:
   through the topic, never by hand.
 - **Writing takes time and can fail.** A second tap meanwhile does nothing, what
   was typed stays if it fails, and the person may have gone elsewhere by the
-  time it ends.
+  time it ends (`leaveIfStillHere`).
 - **What a link names may be gone.** Say so, never show an empty form for it.
 - **Escape what people typed before it goes in a dialog or a toast**
   (`escaped`): those take markup, and would run it.
@@ -73,8 +76,12 @@ What to keep to:
   plays it before installing the tool. Add steps for every operation type.
 - `lib/sandbox.js` loads before Framework7, which would not start without it.
   `alert()`, `prompt()` and `confirm()` do nothing: ask with `$f7.dialog`.
-- Keep the loading screen (`#loading`) and the read-only bar at the end of
-  `app.js`, for whoever opens the tool's link without the app.
+- **What can fail in normal use is caught where it is done, and said**: a write, a call to
+  another tool, a picture not here yet. Only that: a mistake in the code must
+  come out, for the app offers to fix what nothing caught. So never a
+  `catch` that says nothing.
+- Keep the loading screen (`#loading`), and start with `startApp`: it takes that away, and
+  adds the read-only bar for whoever opens the tool's link without the app.
 
 Patterns this one shows, to reuse:
 
@@ -111,7 +118,12 @@ Patterns this one shows, to reuse:
 
 ## The look: each platform's own
 
-Material on Android, iOS on an iPhone, light or dark as the phone is.
+By default the tool follows each platform's own guidelines: Material's on Android
+(https://m3.material.io) and Apple's on an iPhone
+(https://developer.apple.com/design/human-interface-guidelines), light or dark as the
+phone is. Leave them only where the person asks for something else, or where what
+the tool is asks for a world of its own, such as a 3D game; and even then only
+there: choosing who to play with, its dialogs and its lists stay native.
 Framework7 does it as long as the screen is made of its components, with their
 documented classes: https://framework7.io/docs/. Do not make your own buttons,
 lists, bars or controls, nor restyle its. Before writing a style, look for its
@@ -130,7 +142,7 @@ colours come from its variables, and the tool's accent from
 - **A longer form is a popup** with `Cancel·la` and `Desa` in its bar on both, `Desa`
   a filled round button on Android and a word on iOS,
   disabled until there is something to save, and a question before throwing
-  away what was typed. Its list is `list-strong-ios inset-ios`. What is wrong is
+  away what was typed (`confirmDiscard`). Its title says what is new (`Tasca nova`), not `Afegeix`. Its list is `list-strong-ios inset-ios`. What is wrong is
   said under the field (`item-input-error-message`), not in a toast.
 - **What a swipe or a long press does can be done with a button too**: on iOS an
   `ellipsis` that opens `$f7.actions`, on Android a `more_vert` with a menu at the

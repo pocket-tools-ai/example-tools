@@ -1,6 +1,18 @@
-import { createOperation, manifest, me, offerApp, readOnly, showingRoute, topic } from './__api.js';
+import { manifest, me, readOnly, topic } from './__api.js';
 import { topicStores } from './lib/logs.js';
 import { avatarOf, nameOf, offerToIntroduceMyself, profilesOf, refreshMyProfile } from './lib/profiles.js';
+import {
+	confirmDestructive,
+	confirmDiscard,
+	detailNavbarClass,
+	emptyScreen,
+	escaped,
+	firstNavbarClass,
+	leaveIfStillHere,
+	startApp,
+	theme,
+	write,
+} from './lib/screens.js';
 
 const { name } = await manifest();
 document.title = name;
@@ -30,53 +42,17 @@ const commentsOf = topicStores('comments', {
 	comments: ops => ops.filter(op => op.type === 'add-comment'),
 });
 
-// ---- Writing ----
-
-const toast = text => app.toast.show({ text, closeTimeout: 2500 });
-
-// The screen changes when the operation comes back through the log, not here.
-async function write(topicId, opType, payload) {
-	try {
-		await createOperation(topicId, opType, payload);
-		return true;
-	} catch (error) {
-		console.warn(error);
-		// Only looking, the app was offered instead.
-		if (!readOnly) toast('No s’ha pogut desar');
-		return false;
-	}
-}
-
 // ---- Dialogs ----
-
-// Framework7's dialogs take markup, unlike `$h`: what people typed is escaped
-// before it goes in one.
-const escaped = text => text.replace(/[&<>"]/g, character => `&#${character.charCodeAt()};`);
-
-// A confirmation names what it does, in red where it cannot be undone.
-const confirmDestructive = ({ title, text, action, onConfirm }) =>
-	app.dialog
-		.create({ title, text, buttons: [{ text: 'Cancel·la' }, { text: action, color: 'red', onClick: onConfirm }] })
-		.open();
 
 const askToRemove = (item, onRemoved = () => {}) =>
 	confirmDestructive({
 		title: 'Esborrar-ho?',
-		text: `Ningú més veurà «${escaped(item.text)}».`,
+		text: `«${escaped(item.text)}» desapareixerà per a tothom.`,
 		action: 'Esborra',
 		onConfirm: async () => {
 			if (await write(itemsTopic, 'remove-item', { item: item.hash })) onRemoved();
 		},
 	});
-
-// ---- Bars ----
-
-// Material's top app bar is the page's own ground until the page scrolls
-// under it; iOS's bar is always there.
-const navbarClass = $theme => ($theme.md ? 'navbar navbar-transparent' : 'navbar');
-const detailNavbarClass = 'navbar navbar-transparent detail-navbar';
-// The first page of an iOS app has a large title that shrinks as it scrolls.
-const firstNavbarClass = $theme => ($theme.md ? 'navbar navbar-transparent' : 'navbar navbar-large');
 
 // ---- The list ----
 
@@ -129,7 +105,7 @@ async function List(props, context) {
 	return () => {
 		return $h`
 		<div class="page" data-name="list">
-			<div class=${firstNavbarClass($theme)}>
+			<div class=${firstNavbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
 					<div class="title">${name}</div>
@@ -148,7 +124,7 @@ async function List(props, context) {
 			<div class="page-content">
 				${items.value.length > 0
 					? $h`<div class="list list-strong inset list-dividers-ios"><ul id="items">${items.value.map(listItem)}</ul></div>`
-					: $h`<div class="empty display-flex flex-direction-column align-items-center justify-content-center text-align-center" id="empty">${$theme.ios ? $h`<i class="icon f7-icons">checkmark_circle</i>` : $h`<i class="icon material-icons">task_alt</i>`}${readOnly ? 'La llista és buida.' : 'La llista és buida. Toca + per afegir-hi alguna cosa.'}</div>`}
+					: emptyScreen($h, { id: 'empty', iosIcon: 'checkmark_circle', mdIcon: 'task_alt', text: readOnly ? 'La llista és buida.' : 'La llista és buida. Toca + per afegir-hi alguna cosa.' })}
 			</div>
 		</div>`;
 	};
@@ -182,12 +158,7 @@ async function NewItem(props, context) {
 
 	const cancel = () => {
 		if (!text.value.trim()) return leave();
-		confirmDestructive({
-			title: 'Descartar la tasca?',
-			text: 'El que has escrit es perdrà.',
-			action: 'Descarta',
-			onConfirm: leave,
-		});
+		confirmDiscard(leave);
 	};
 
 	const focus = () => document.getElementById('item-text')?.focus();
@@ -226,7 +197,7 @@ async function NewItem(props, context) {
 					<div class="navbar-bg"></div>
 					<div class="navbar-inner">
 						<div class="left"><a href="#" class="link" id="item-cancel" @click.prevent=${cancel}>Cancel·la</a></div>
-						<div class="title">Afegeix</div>
+						<div class="title">Tasca nova</div>
 						<div class="right"><a href="#" class=${`link ${canSave() ? '' : 'disabled'}`} id="item-save" @click.prevent=${save}><b>Desa</b></a></div>
 					</div>
 				</div>
@@ -247,7 +218,7 @@ async function NewItem(props, context) {
 // ---- One item and its comments: a page of its own ----
 
 async function Item(props, context) {
-	const { $h, $f7, $f7router, $el, $on, $ref, $theme, $onMounted, $onUpdated } = context;
+	const { $h, $f7, $el, $on, $ref, $theme, $onMounted, $onUpdated } = context;
 	const { items } = await itemsOf(context);
 	const { profiles } = await profilesOf(context);
 	const { comments, topicId } = await commentsOf(context, props.item);
@@ -318,7 +289,7 @@ async function Item(props, context) {
 	// Going back may take the field away before it loses the focus.
 	$on('pageBeforeOut', saveName);
 
-	const remove = item => askToRemove(item, () => $f7router.back());
+	const remove = item => askToRemove(item, () => leaveIfStillHere(context));
 
 	return () => {
 		const item = items.value.find(({ hash }) => hash === props.item);
@@ -362,8 +333,8 @@ async function Item(props, context) {
 								: $h`<textarea class="resizable" id="item-name" rows="1" maxlength="200" enterkeyhint="done" aria-label="Nom de la tasca"
 									@input=${typedName} @keydown=${saveNameOnEnter} @blur=${saveName}></textarea>`}
 						</div>`
-					: $h`<div class="block text-align-center" id="removed">Això ja no hi és: algú ho ha esborrat.</div>`}
-				${comments.value.length > 0 &&
+					: emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: 'Això ja no hi és: algú ho ha esborrat.' })}
+				${item && comments.value.length > 0 &&
 				$h`<div class="block-title">Comentaris</div>
 				<div class="list list-strong inset list-dividers-ios">
 					<ul id="comments">
@@ -381,26 +352,15 @@ async function Item(props, context) {
 						)}
 					</ul>
 				</div>`}
-				${item && comments.value.length === 0 && $h`<div class="empty display-flex flex-direction-column align-items-center justify-content-center text-align-center" id="no-comments">${$theme.ios ? $h`<i class="icon f7-icons">bubble_left</i>` : $h`<i class="icon material-icons">chat_bubble_outline</i>`}Encara no hi ha cap comentari.</div>`}
+				${item && comments.value.length === 0 && emptyScreen($h, { id: 'no-comments', iosIcon: 'bubble_left', mdIcon: 'chat_bubble_outline', text: 'Encara no hi ha cap comentari.' })}
 			</div>
 		</div>`;
 	};
 }
 
-// Framework7 measures how far a page scrolls only as it opens, when it may still
-// be empty, and then iOS's large title never shrinks: without it, it does.
-document.addEventListener('scroll', ({ target }) => delete target.f7ScrollableDistance, true);
-
-// The look chosen in the app, which it puts in the tool's address.
-const theme = new URLSearchParams(location.search).get('theme') ?? (Framework7.device.ios ? 'ios' : 'md');
 const newItemForm = { [theme === 'md' ? 'sheet' : 'popup']: { component: NewItem } };
 
-const app = new Framework7({
-	el: '#app',
-	theme,
-	darkMode: 'auto',
-	// Framework7's own buttons, which only the prompt for a name shows here.
-	dialog: { buttonOk: 'Desa', buttonCancel: 'Cancel·la' },
+const app = startApp({
 	routes: [
 		{ path: '/', component: List },
 		{ path: '/item/new/', ...newItemForm },
@@ -408,41 +368,4 @@ const app = new Framework7({
 	],
 });
 
-// The first screen is in: the loading screen goes.
-app.once('pageInit', () => document.getElementById('loading')?.remove());
-
 refreshMyProfile();
-
-// Opened from its link on the web, where only looking is possible: a bar
-// along the bottom of every page says so, as the app's own bars look, and
-// tapping it offers the app.
-if (readOnly) {
-	const bar = document.createElement('div');
-	bar.className = 'toolbar toolbar-bottom';
-	bar.id = 'read-only';
-	bar.innerHTML = `
-		<div class="toolbar-inner justify-content-center">
-			<a href="#" class="link">
-				<i class="icon f7-icons if-not-md">eye</i>
-				<i class="icon material-icons md-only">visibility</i>
-				<span class="margin-left-half">Només de lectura</span>
-			</a>
-		</div>`;
-	bar.querySelector('a').addEventListener('click', event => {
-		event.preventDefault();
-		offerApp();
-	});
-	// Before the pages: Framework7 makes room for it under each of them.
-	app.views.main.el.prepend(bar);
-}
-
-// Opened from one of its notifications, or from a link: at the route it
-// named, once the first page is in. The router drops a move asked for while
-// it still puts that one in.
-const route = new URLSearchParams(location.search).get('route');
-if (route) {
-	app.once('pageInit', () => setTimeout(() => app.views.main.router.navigate(route)));
-}
-// A link to the tool opens where the person is.
-// The path alone: the first page's address carries what the app put in it.
-app.views.main.router.on('routeChanged', newRoute => showingRoute(newRoute.path));

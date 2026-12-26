@@ -1,0 +1,65 @@
+{
+	"name": "stock",
+	"title": "Veure què hi ha a casa",
+	"description": "What there is at home and how much of it, with nothing that has run out. `expires` is the day the first of it does, YYYY-MM-DD.",
+	"inputSchema": {
+		"type": "object",
+		"required": [],
+		"properties": {},
+		"additionalProperties": false,
+		"examples": [
+			{}
+		]
+	},
+	"outputSchema": {
+		"type": "object",
+		"required": [
+			"items"
+		],
+		"properties": {
+			"items": {
+				"type": "array",
+				"items": {
+					"type": "object",
+					"required": [
+						"name",
+						"quantity"
+					],
+					"properties": {
+						"name": {
+							"type": "string"
+						},
+						"quantity": {
+							"type": "number"
+						},
+						"unit": {
+							"type": "string"
+						},
+						"expires": {
+							"type": "string"
+						}
+					}
+				}
+			}
+		},
+		"examples": [
+			{
+				"items": [
+					{
+						"name": "Farina",
+						"quantity": 1,
+						"unit": "kg"
+					},
+					{
+						"name": "Ous",
+						"quantity": 6,
+						"expires": "2026-03-20"
+					}
+				]
+			}
+		]
+	},
+	"annotations": {
+		"readOnlyHint": true
+	}
+}

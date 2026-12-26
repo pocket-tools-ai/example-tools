@@ -8,13 +8,15 @@ node play/server.mjs > /dev/null &
 trap "kill $!" EXIT
 sleep 1
 running=()
-for tool in "${@:-tasks calendar chat tic-tac-toe pong}"; do
+for tool in "${@:-$(node -p "JSON.parse(require('fs').readFileSync('index.json')).examples.map(e => e.folder).join(' ')")}"; do
 	for name in $tool; do
 		node "test/$name.mjs" ios & running+=($!)
 		node "test/$name.mjs" md dark & running+=($!)
+		node test/at-bad-moments.mjs "$name" md & running+=($!)
 	done
 done
 failed=0
+node test/definitions.mjs || failed=1
 for pid in "${running[@]}"; do wait "$pid" || failed=1; done
 echo "screenshots: $SHOTS"
 exit $failed

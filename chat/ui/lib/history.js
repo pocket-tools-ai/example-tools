@@ -1,7 +1,13 @@
 import { allLogsForTopic, getLog, onNewOperations } from '../__api.js';
 import { inOrder } from './logs.js';
+import { toast } from './screens.js';
 
 const PAGE = 30;
+
+export function sayItCouldNotBeRead(error) {
+	console.warn(error);
+	toast('No s’ha pogut llegir la conversa');
+}
 
 /**
  * The newest operations of a topic too long to hold whole. Calls `onChange`
@@ -45,7 +51,11 @@ export function openHistory(topicId, onChange) {
 	}
 
 	// One at a time: two reads of a log at once would each add the same.
-	const next = work => (working = working.then(work).then(tell).catch(console.error));
+	const next = work => {
+		const isRead = working.then(work).then(() => true, sayItCouldNotBeRead);
+		working = isRead;
+		return isRead.then(read => read && tell());
+	};
 
 	// Listening before the first read, so nothing written in between is missed.
 	const stopListening = onNewOperations(grown => {

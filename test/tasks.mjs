@@ -26,7 +26,7 @@ try {
 	// A write that fails keeps what was typed, and leaving the page saves it.
 	await sim('{ fails: m => m === "createOperation" }'); await rename('marta', 'no va'); assert.equal(await nameOf('marta'), 'no va'); assert.equal(await nameOf('joan'), 'Pomes i peres'); await sim('{}'); await t.shot('rename'); await click('marta', '.page-current .back'); await until('joan', "$('#item-name').value === 'no va'"); await until('marta', "$('.page-current #items').textContent.includes('no va')");
 	// Leaving a new one with something typed asks first.
-	await b.pause(400); await click('marta', '#add-button'); await type('marta', '#item-text', 'altra cosa'); await click('marta', '#item-cancel'); await button('marta', 'Cancel·la'); assert.ok(await run('marta', 'return !!$("#item-text")')); await click('marta', '#item-cancel'); await button('marta', 'Descarta'); await until('marta', "!$('#item-form')");
+	await b.pause(400); await click('marta', '#add-button'); await type('marta', '#item-text', 'altra cosa'); await click('marta', '#item-cancel'); await button('marta', 'Continua editant'); assert.ok(await run('marta', 'return !!$("#item-text")')); await click('marta', '#item-cancel'); await button('marta', 'Descarta'); await until('marta', "!$('#item-form')");
 	await click('marta', '.open-item'); await b.pause(400); await click('marta', '.page-current #item-remove'); await button('marta', 'Esborra'); await until('marta', "$('.page-current #empty')", 'removed, back to the list');
 	await until('joan', "$('#removed')");
 	const deep = async (query, expr) => { await run('joan', 'w.location.href = "/tasks/?as=joan&theme=" + a[0] + a[1]', theme, query); await until('joan', expr); };

@@ -28,16 +28,43 @@ Private conversations between people who have the tool. Three topic types:
 
 `conversations`, private, one per conversation, made with `createSpace`:
 
-- `send` `{ text, after? }`: `after` is the last message its author saw.
-- `delete-message` `{ message }`: the hash of a `send` of one's own.
+- `send` `{ text, after? }`: `after`, here and below, is the last thing its author saw
+  in the conversation.
+- `start-group` `{ name? }`, with at most one picture in `blobs`: for more than two, written
+  once they are in.
+- `edit-group` `{ name, replaces?, after? }`, or without `name` and with one picture in
+  `blobs`: anyone in it changes one of the two. `replaces` is the `start-group` or
+  `edit-group` that was the latest.
+- `tell-membership` `{ change, member?, after? }`: that its author `added` or `removed`
+  `member`, or `left`. It only says so in the conversation.
+- `delete-message` `{ message }`: the hash of a `send` or a `tell-membership` of one's own.
 
-A conversation is called after the others in it. Whoever started it can add
-people later. There is no way to leave one.
+**Who is in, and who is an admin, is what the app says** (`topicMembers`), never what an
+operation says: an admin is a member with `access: 'manage'`, which whoever starts a
+conversation has. The app lets only them add and remove, and anyone remove themself.
+
+A conversation is a group once anything about a group was written in it, or while
+more than two are in it, as those made before groups had names are. One without a
+name, and one of two, is called after the others in it.
+
+What the app cannot do today, so do not offer it:
+
+- **Change someone's access.** `addMember` refuses who is in already. So who will be an
+  admin is chosen as they are added. Do not remove them and add them again to
+  change it: if adding fails they are left out, and each removal makes the next
+  ones to be added weigh more, until the app cannot add anyone.
+- **Keep what is said later from who left by themself.** Their device can still read
+  it, unlike when an admin removes them. `conversationFrom` does not show it.
 
 ## How it is built
 
 Framework7's core, with nothing on top, loaded as the global `Framework7` from
 `lib/`. Never edit the files in `lib/`; add your own beside them.
+
+The page's own modules: `app.js` has the list and a conversation,
+`people-popup.js` choosing people and naming a new group, `group-page.js` a
+group's page, `conversations.js` what they all do with conversations, `group.js`
+what a group is called, and `picture.js` a chosen picture made small.
 
 - **A component for each screen**: a function given `props` and a context, that
   returns the function that draws it with `$h`. What is in `${…}` is always text,
@@ -50,6 +77,9 @@ Framework7's core, with nothing on top, loaded as the global `Framework7` from
 - **Routes to move between screens**. Opening something is a link,
   `<a href=${`/conversation/${encodeURIComponent(topicId)}/`}>`, and what is after `:` in the route's path reaches the
   component as a prop (`props.topicId`). A popup is a route too.
+- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` for
+  an operation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
+  `emptyScreen`, and the classes of the bars. `lib/look.css` is what every tool's look has in common.
 
 What to keep to:
 
@@ -65,12 +95,14 @@ What to keep to:
   through the topic, never by hand.
 - **Writing takes time and can fail.** A second tap meanwhile does nothing, what
   was typed stays if it fails, and the person may have gone elsewhere by the
-  time it ends.
+  time it ends (`leaveIfStillHere`).
 - **What a link names may be gone.** Say so, never show an empty form for it.
 - **Escape what people typed before it goes in a dialog or a toast**
   (`escaped`): those take markup, and would run it.
 - **Name a component's props in one lowercase word**: Framework7 lowercases
   those given as `<${Row} item=…>`. The ones from a route stay as written.
+- **Give a `key` to what stays beside what comes and goes**, such as `messages-content`: replaced by
+  another element, it loses what Framework7 listens to on it.
 - **Give every row of a list a `key`**, the hash of what it shows. An input's
   `value` is worked out once, before the function that draws, so that a redraw
   never writes over what is being typed.
@@ -89,16 +121,31 @@ What to keep to:
 - **Older messages come as the page nears its top** (`infinite-scroll-top`).
 - **Enter sends** where people write to each other (`sendOnEnter`), and Shift with
   it makes a new line.
-- Keep the loading screen (`#loading`) and the read-only bar at the end of
-  `app.js`, for whoever opens the tool's link without the app.
+- **What can fail in normal use is caught where it is done, and said**: a write, a call to
+  another tool, a picture not here yet. Only that: a mistake in the code must
+  come out, for the app offers to fix what nothing caught. So never a
+  `catch` that says nothing.
+- Keep the loading screen (`#loading`), and start with `startApp`: it takes that away, and
+  adds the read-only bar for whoever opens the tool's link without the app.
 
 Patterns this one shows, to reuse:
 
 - **`openHistory` for what is too long to hold whole** (`lib/history.js`): the
   newest messages, and `older()` for a page more. All that was read is shown.
-- **Adding someone to a private topic** (`addPeople`): `addMember` with their
-  bundle, then `invite` in public. Each may fail alone, since a bundle runs out:
-  the rest go on, and the person is told who was left.
+- **`followGroup` for something written long ago** (`group.js`): the name may be thousands
+  of messages back, so each log is read whole once, a page at a time, keeping only
+  what is about the group.
+- **Telling before doing** (`takeOut`): nothing someone writes after leaving is taken in, nor
+  does what is written after removing them reach them, so `tell-membership` goes first, and is
+  taken back if it could not be done.
+- **Out, or not known yet** (`conversationFrom`): `getMembers` is empty for a moment
+  each time the tool opens, and for ever for who was removed. What they were told tells them apart.
+- **A picture someone chooses** (`picture.js`): a square JPEG drawn on a canvas, stored with
+  `storeBlob(…, { topic })` of the conversation, or its operation is refused.
+- **Adding someone to a private topic** (`addPeople`): `invite` in public, and
+  `addMember` with their bundle last: whoever is in without an invite never knows,
+  and is no longer offered to be added again. Each person may fail alone, since a
+  bundle runs out: the rest go on, and the person is told who was left.
 - **People** (`lib/profiles.js`): the names and pictures of whoever has said who
   they are. The app knows both, and gives them if the person lets it
   (`external-functions/identity.json`, whose words never change); nobody else can
@@ -112,14 +159,19 @@ Patterns this one shows, to reuse:
   their id begins, a bundle that is someone else's is refused, and an invite to
   a conversation this device was not added to does not show.
 - **`listTopics()` says nothing when it changes**: whoever starts or joins a
-  conversation calls `listConversations`.
+  conversation calls `listConversations`, and the list hears it with `onConversationsChanged`.
 - **Staying at the newest message** unless the person has scrolled up.
 - **Notifications** (`notifications/`): of an invite too, since nothing said in a
   conversation reaches who has not joined it. They are not rules.
 
 ## The look: each platform's own
 
-Material on Android, iOS on an iPhone, light or dark as the phone is.
+By default the tool follows each platform's own guidelines: Material's on Android
+(https://m3.material.io) and Apple's on an iPhone
+(https://developer.apple.com/design/human-interface-guidelines), light or dark as the
+phone is. Leave them only where the person asks for something else, or where what
+the tool is asks for a world of its own, such as a 3D game; and even then only
+there: choosing who to play with, its dialogs and its lists stay native.
 Framework7 does it as long as the screen is made of its components, with their
 documented classes: https://framework7.io/docs/. Do not make your own buttons,
 lists, bars or controls, nor restyle its. Before writing a style, look for its
@@ -138,7 +190,7 @@ colours come from its variables, and the tool's accent from
 - **A longer form is a popup** with `Cancel·la` and `Desa` in its bar on both, `Desa`
   a filled round button on Android and a word on iOS,
   disabled until there is something to save, and a question before throwing
-  away what was typed. Its list is `list-strong-ios inset-ios`. What is wrong is
+  away what was typed (`confirmDiscard`). Its title says what is new (`Tasca nova`), not `Afegeix`. Its list is `list-strong-ios inset-ios`. What is wrong is
   said under the field (`item-input-error-message`), not in a toast.
 - **What a swipe or a long press does can be done with a button too**: on iOS an
   `ellipsis` that opens `$f7.actions`, on Android a `more_vert` with a menu at the

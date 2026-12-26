@@ -1,6 +1,20 @@
-import { callAll, createOperation, manifest, offerApp, readOnly, showingRoute, topic } from './__api.js';
+import { callAll, manifest, readOnly, topic } from './__api.js';
 import { dayOf, longDay, monthTitle, startOf, today } from './days.js';
 import { topicStores } from './lib/logs.js';
+import {
+	confirmDestructive,
+	confirmDiscard,
+	detailNavbarClass,
+	emptyScreen,
+	escaped,
+	firstNavbarClass,
+	leaveIfStillHere,
+	navbarClass,
+	saveClass,
+	startApp,
+	toast,
+	write,
+} from './lib/screens.js';
 
 const { name } = await manifest();
 document.title = name;
@@ -31,47 +45,6 @@ function timesOf({ start, end }) {
 	if (!start) return 'Tot el dia';
 	return end && end >= start ? `${start} – ${end}` : start;
 }
-
-// ---- Writing ----
-
-const toast = text => app.toast.show({ text, closeTimeout: 2500 });
-
-// The screen changes when the operation comes back through the log, not here.
-async function write(opType, payload) {
-	try {
-		await createOperation(eventsTopic, opType, payload);
-		return true;
-	} catch (error) {
-		console.warn(error);
-		// Only looking, the app was offered instead.
-		if (!readOnly) toast('No s’ha pogut desar');
-		return false;
-	}
-}
-
-// ---- Dialogs ----
-
-// Framework7's dialogs take markup, unlike `$h`: what people typed is escaped
-// before it goes in one.
-const escaped = text => text.replace(/[&<>"]/g, character => `&#${character.charCodeAt()};`);
-
-// A confirmation names what it does, in red where it cannot be undone.
-const confirmDestructive = ({ title, text, action, onConfirm }) =>
-	app.dialog
-		.create({ title, text, buttons: [{ text: 'Cancel·la' }, { text: action, color: 'red', onClick: onConfirm }] })
-		.open();
-
-// ---- Bars ----
-
-const saveClass = ($theme, ready) =>
-	`${$theme.md ? 'button button-fill button-round margin-right' : 'link'} ${ready ? '' : 'disabled'}`;
-
-// Material's top app bar is the page's own ground until the page scrolls
-// under it; iOS's bar is always there.
-const navbarClass = $theme => ($theme.md ? 'navbar navbar-transparent' : 'navbar');
-const detailNavbarClass = 'navbar navbar-transparent detail-navbar';
-// The first page of an iOS app has a large title that shrinks as it scrolls.
-const firstNavbarClass = $theme => ($theme.md ? 'navbar navbar-transparent' : 'navbar navbar-large');
 
 // ---- The month, and the events of the day picked in it ----
 
@@ -113,6 +86,7 @@ async function Month(props, context) {
 	}
 	$onMounted(() => {
 		calendar = $f7.calendar.create({
+			locale: 'ca',
 			containerEl: '#month',
 			value: [startOf(picked.value)],
 			toolbar: false,
@@ -172,7 +146,7 @@ async function Month(props, context) {
 		const newEvent = `/event/new/${picked.value}/`;
 		return $h`
 		<div class="page" data-name="month">
-			<div class=${firstNavbarClass($theme)}>
+			<div class=${firstNavbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
 					${$theme.ios && $h`<div class="left"><a href="#" class="link" id="today" @click.prevent=${goToToday}>Avui</a></div>`}
@@ -208,16 +182,16 @@ async function Month(props, context) {
 // ---- One event ----
 
 async function EventDetails(props, context) {
-	const { $h, $f7router, $theme } = context;
+	const { $h, $theme } = context;
 	const { events } = await eventsOf(context);
 
 	const askToRemove = event =>
 		confirmDestructive({
 			title: 'Esborrar-ho?',
-			text: `Ningú més veurà «${escaped(event.title)}».`,
+			text: `«${escaped(event.title)}» desapareixerà per a tothom.`,
 			action: 'Esborra',
 			onConfirm: async () => {
-				if (await write('remove-event', { event: event.hash })) $f7router.back();
+				if (await write(eventsTopic, 'remove-event', { event: event.hash })) leaveIfStillHere(context);
 			},
 		});
 
@@ -262,7 +236,7 @@ async function EventDetails(props, context) {
 							<li><a href="#" class="list-button color-red" id="event-remove" @click.prevent=${() => askToRemove(event)}>Esborra</a></li>
 						</ul></div>`}
 					</div>`
-					: $h`<div class="block text-align-center" id="removed" key="removed">Això ja no hi és: algú ho ha esborrat.</div>`}
+					: emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: 'Això ja no hi és: algú ho ha esborrat.' })}
 			</div>
 		</div>`;
 	};
@@ -307,20 +281,15 @@ async function EventPopup(props, context) {
 		saving.value = true;
 		const valueOf = field => typed.value[field].trim();
 		const saved = props.event
-			? await write('edit-event', { event: props.event, ...Object.fromEntries(changes().map(field => [field, valueOf(field) || null])) })
-			: await write('add-event', Object.fromEntries(FIELDS.filter(valueOf).map(field => [field, valueOf(field)])));
+			? await write(eventsTopic, 'edit-event', { event: props.event, ...Object.fromEntries(changes().map(field => [field, valueOf(field) || null])) })
+			: await write(eventsTopic, 'add-event', Object.fromEntries(FIELDS.filter(valueOf).map(field => [field, valueOf(field)])));
 		saving.value = false;
 		if (saved) leave();
 	};
 
 	const cancel = () => {
 		if (removed || changes().length === 0) return leave();
-		confirmDestructive({
-			title: 'Descartar els canvis?',
-			text: 'El que has escrit es perdrà.',
-			action: 'Descarta',
-			onConfirm: leave,
-		});
+		confirmDiscard(leave);
 	};
 
 	const field = (key, label, type, problem) => $h`
@@ -339,7 +308,7 @@ async function EventPopup(props, context) {
 		<div class="popup" id="event-popup">
 			<div class="view">
 				<div class="page">
-					<div class=${navbarClass($theme)}>
+					<div class=${navbarClass}>
 						<div class="navbar-bg"></div>
 						<div class="navbar-inner">
 							<div class="left">
@@ -348,16 +317,16 @@ async function EventPopup(props, context) {
 									<i class="icon material-icons md-only">close</i>
 								</a>
 							</div>
-							<div class="title">${props.event ? 'Edita' : 'Afegeix'}</div>
+							<div class="title">${props.event ? 'Edita' : 'Acte nou'}</div>
 							${!removed &&
 							$h`<div class="right">
-								<a href="#" class=${saveClass($theme, canSave())} id="event-save" @click.prevent=${save}><b>Desa</b></a>
+								<a href="#" class=${saveClass(canSave())} id="event-save" @click.prevent=${save}><b>Desa</b></a>
 							</div>`}
 						</div>
 					</div>
 					<div class="page-content">
 						${removed
-							? $h`<div class="block text-align-center" id="removed">Això ja no hi és: algú ho ha esborrat.</div>`
+							? emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: 'Això ja no hi és: algú ho ha esborrat.' })
 							: $h`<form class="list list-strong-ios inset-ios list-dividers-ios" @submit.prevent=${save}>
 								<ul>
 									${field('title', 'Què', 'text')}
@@ -372,17 +341,7 @@ async function EventPopup(props, context) {
 		</div>`;
 }
 
-// Framework7 measures how far a page scrolls only as it opens, when it may still
-// be empty, and then iOS's large title never shrinks: without it, it does.
-document.addEventListener('scroll', ({ target }) => delete target.f7ScrollableDistance, true);
-
-const app = new Framework7({
-	el: '#app',
-	// The look chosen in the app, which it puts in the tool's address.
-	theme: new URLSearchParams(location.search).get('theme') ?? 'auto',
-	darkMode: 'auto',
-	// Framework7's own buttons, which only its prompts show here.
-	dialog: { buttonOk: 'Desa', buttonCancel: 'Cancel·la' },
+const app = startApp({
 	routes: [
 		{ path: '/', component: Month },
 		{ path: '/event/new/:day/', popup: { component: EventPopup } },
@@ -390,40 +349,3 @@ const app = new Framework7({
 		{ path: '/event/:event/edit/', popup: { component: EventPopup } },
 	],
 });
-
-// The first screen is in: the loading screen goes.
-app.once('pageInit', () => document.getElementById('loading')?.remove());
-
-// Opened from its link on the web, where only looking is possible: a bar
-// along the bottom of every page says so, as the app's own bars look, and
-// tapping it offers the app.
-if (readOnly) {
-	const bar = document.createElement('div');
-	bar.className = 'toolbar toolbar-bottom';
-	bar.id = 'read-only';
-	bar.innerHTML = `
-		<div class="toolbar-inner justify-content-center">
-			<a href="#" class="link">
-				<i class="icon f7-icons if-not-md">eye</i>
-				<i class="icon material-icons md-only">visibility</i>
-				<span class="margin-left-half">Només de lectura</span>
-			</a>
-		</div>`;
-	bar.querySelector('a').addEventListener('click', event => {
-		event.preventDefault();
-		offerApp();
-	});
-	// Before the pages: Framework7 makes room for it under each of them.
-	app.views.main.el.prepend(bar);
-}
-
-// Opened from one of its notifications, or from a link: at the route it
-// named, once the first page is in. The router drops a move asked for while
-// it still puts that one in.
-const route = new URLSearchParams(location.search).get('route');
-if (route) {
-	app.once('pageInit', () => setTimeout(() => app.views.main.router.navigate(route)));
-}
-// A link to the tool opens where the person is.
-// The path alone: the first page's address carries what the app put in it.
-app.views.main.router.on('routeChanged', newRoute => showingRoute(newRoute.path));

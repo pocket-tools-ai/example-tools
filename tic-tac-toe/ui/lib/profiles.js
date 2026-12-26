@@ -58,7 +58,7 @@ function loadAgainInAMoment({ target }) {
 export function avatarOf($h, profiles, person) {
 	const { name = '', avatar } = profiles.get(person) ?? {};
 	return $h`
-		<span class="avatar" key=${`avatar-${person}`} style=${{ backgroundColor: colorOf(person) }} aria-hidden="true">
+		<span class="avatar display-inline-flex align-items-center justify-content-center flex-shrink-0" key=${`avatar-${person}`} style=${{ backgroundColor: colorOf(person) }} aria-hidden="true">
 			${initialsOf(name) || '?'}
 			${avatar && $h`<img key=${avatar} src=${blobUrl(avatar)} alt="" @error=${loadAgainInAMoment} />`}
 		</span>`;
@@ -81,6 +81,9 @@ async function publishIfChanged(name, avatarBase64) {
 	await createOperation(profilesTopic, 'set-profile', { name }, { blobs: avatar ? [avatar] : [] });
 }
 
+// Cut in the middle of an emoji, it could not be written.
+const shortened = name => name.trim().slice(0, 40).replace(/[\ud800-\udbff]$/, '').trim();
+
 /** Whether the app said who the person is, which they may not allow. */
 async function copyProfileFromTheApp() {
 	let identity;
@@ -89,7 +92,7 @@ async function copyProfileFromTheApp() {
 	} catch {
 		return false;
 	}
-	const name = identity.name.trim().slice(0, 40);
+	const name = shortened(identity.name);
 	if (!name) return false;
 	await publishIfChanged(name, identity.avatar);
 	return true;
@@ -100,7 +103,7 @@ const askForMyName = () =>
 		Framework7.instance.dialog.prompt(
 			'És el que veuran els altres.',
 			'Com et dius?',
-			value => resolve(value.trim().slice(0, 40)),
+			value => resolve(shortened(value)),
 			() => resolve(''),
 		);
 	});
