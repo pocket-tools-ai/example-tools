@@ -164,7 +164,7 @@ async function Month(props, context) {
 				<a href=${newEvent} id="add-button" aria-label="Afegeix"><i class="icon material-icons">add</i></a>
 			</div>`}
 			<div class="page-content">
-				<div class="display-flex justify-content-space-between align-items-center padding-horizontal">
+				<div class="display-flex justify-content-space-between align-items-center" id="month-bar">
 					<a href="#" class="link icon-only" id="previous" aria-label="Mes anterior" @click.prevent=${() => calendar.prevMonth()}><i class="icon icon-prev"></i></a>
 					<strong id="month-title">${monthTitle(month.value)}</strong>
 					<a href="#" class="link icon-only" id="next" aria-label="Mes següent" @click.prevent=${() => calendar.nextMonth()}><i class="icon icon-next"></i></a>

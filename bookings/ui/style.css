@@ -8,10 +8,21 @@
 	height: 48px;
 }
 
-/* As large as each platform asks of what is tapped. */
-#week .link {
+/* As large as each platform asks of what is tapped, so the shade a tap leaves
+   stays in the bar; the arrow, not the box, lines up 16px from the edge. */
+#week-bar {
+	padding: 0 4px;
+}
+
+#week-bar .link {
+	justify-content: center;
 	min-width: 48px;
 	min-height: 48px;
+}
+
+.ios #week-bar .link {
+	min-width: 44px;
+	min-height: 44px;
 }
 
 /* As wide as they need, all alike, and moved with a finger when they do not fit. */

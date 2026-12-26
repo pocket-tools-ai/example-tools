@@ -158,7 +158,7 @@ async function Slots(props, context) {
 			`calendar-day ${day === today() ? 'calendar-day-today' : ''} ${day === dayShown() ? 'calendar-day-selected' : ''}`;
 		return $h`
 			<div id="week" key="week">
-				<div class="display-flex justify-content-space-between align-items-center">
+				<div class="display-flex justify-content-space-between align-items-center" id="week-bar">
 					<a href="#" class=${`link icon-only ${isThisWeek ? 'disabled' : ''}`} id="previous" aria-label="Setmana anterior" @click.prevent=${() => (pickedDay.value = daysAfter(dayShown(), -7))}><i class="icon icon-prev"></i></a>
 					<strong>${monthTitle(dayShown())}</strong>
 					<a href="#" class="link icon-only" id="next" aria-label="Setmana següent" @click.prevent=${() => (pickedDay.value = daysAfter(dayShown(), 7))}><i class="icon icon-next"></i></a>
