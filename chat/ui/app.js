@@ -48,9 +48,11 @@ async function Conversations(props, context) {
 	const { $h, $f7router, $ref, $theme, $onMounted, $onUpdated } = context;
 	const { people } = await peopleOf(context);
 	const { profiles } = await profilesOf(context);
+	await listConversations();
+	// Nothing is awaited from here on: a ref that changes before the first
+	// drawing breaks Framework7's redraws for good.
 	const conversations = $ref(new Map());
 	onConversationsChanged(now => (conversations.value = now));
-	await listConversations();
 
 	// Whoever has said who they are can be written to.
 	let publishing = false;

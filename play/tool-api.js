@@ -33,8 +33,10 @@ export async function topic(topicType, key = '') {
 	await answering('topic', topicType, key);
 	return `${topicType}/${key}`;
 }
-export const listTopics = async () =>
-	[...shared.members.keys()].filter(id => reads(id) || keptBy(id)).map(id => ({ kind: 'space', id, topicType: typeOf(id) }));
+export async function listTopics() {
+	await answering('listTopics');
+	return [...shared.members.keys()].filter(id => reads(id) || keptBy(id)).map(id => ({ kind: 'space', id, topicType: typeOf(id) }));
+}
 
 export async function createOperation(topicId, type, payload, { blobs = [] } = {}) {
 	if (readOnly) {
