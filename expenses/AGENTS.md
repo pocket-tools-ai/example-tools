@@ -37,8 +37,11 @@ whoever takes part without it:
 Anyone may change or remove anything, as on a sheet of paper on the fridge. To let
 only its author, compare `ctx.get(expense).author` with `op.author` in the rules.
 
-`functions/expenses` gives other tools what was spent, and `functions/balances` what the
-person and the others owe each other.
+Other tools have the expenses: `functions/expenses` lists those between two days, `expense`
+gives one, and `add-expense`, `change-expense` and `remove-expense` write the same operations
+as the page. They say people by their names: a name of someone here is that person, and any
+other is `name:…`. `functions/balances` gives what the person and the others owe each other.
+Payments are not offered: settling up is what the tool shows, and others read it in `balances`.
 
 In `ui/`, `ledger.js` works everything out from the operations and knows nothing of the
 screen, `people.js` says who is who and who paid whom, `money.js` and `days.js` read and
@@ -130,9 +133,8 @@ Patterns this one shows, to reuse:
   before someone's first expense, which is not written without a name.
   `refreshMyProfile` copies again each time the tool opens. Show people with
   `avatarOf` and the sentences of `people.js`, which say "tu" for this person.
-- **A function cannot import**: `functions/expenses/index.js` and
-  `functions/balances/index.js` have their own copies of `inOrder` and of what they need of
-  `ui/ledger.js`. Change them together.
+- **A function cannot import**: each `functions/*/index.js` has its own copy of `inOrder`
+  and of what it needs of `ui/ledger.js` and `ui/people.js`. Change them together.
 
 ## The look: each platform's own
 

@@ -1,0 +1,19 @@
+{
+	"name": "remove-expense",
+	"title": "Esborrar una despesa",
+	"description": "Removes the expense with that `id`. Answers whether there was such an expense.",
+	"inputSchema": {
+		"type": "object",
+		"required": ["id"],
+		"properties": { "id": { "type": "string" } },
+		"additionalProperties": false,
+		"examples": [{ "id": "bf61903cf0d7178d5de8456b139e537d2128e5e967126d42a7634c0fdc74b6b2" }]
+	},
+	"outputSchema": {
+		"type": "object",
+		"required": ["removed"],
+		"properties": { "removed": { "type": "boolean" } },
+		"examples": [{ "removed": true }]
+	},
+	"annotations": {}
+}

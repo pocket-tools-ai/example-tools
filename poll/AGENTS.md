@@ -34,6 +34,12 @@ Polls that everyone who has it votes in. Two public topic types:
 `external-functions/events.json` asks the person's other tools what they have on the days of
 a poll, and `external-functions/add-event.json` puts the day that won in one.
 
+Other tools have the polls: `functions/polls` lists them, open or closed, with how many
+voted each option and what the person chose, `poll` gives one, `add-poll` asks, `change-poll`
+votes for the person or closes the poll as the page does, naming the votes that count, and
+`remove-poll` removes it. A function cannot import: each `functions/*/index.js` has its own
+copy of `inOrder` and of `pollsFrom` in `polls.js`. Change them together.
+
 `polls.js` works the polls and their results out from the operations, `new-poll.js`
 is the form, `days.js` writes days, and `app.js` has the list and the page of a poll.
 

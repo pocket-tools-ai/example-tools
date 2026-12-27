@@ -62,7 +62,7 @@ try {
 
 	// What the person's other tools are told is what the page says.
 	assert.deepEqual(await answersAs(balancesFunction, 'marta', {}), { balances: [{ name: 'Pere', amount: 10, currency: 'EUR' }] }); assert.deepEqual(await answersAs(balancesFunction, 'joan', {}), { balances: [] });
-	assert.deepEqual(await answersAs(expensesFunction, 'joan', { from: '2026-03-01', to: '2026-03-14' }), { expenses: [{ title: 'Sopar de peix', day: '2026-03-14', amount: 66, currency: 'EUR', share: 33, paid_by: 'Marta Puig', by_the_person: false }] });
+	const { expenses } = await answersAs(expensesFunction, 'joan', { from: '2026-03-01', to: '2026-03-14' }); assert.deepEqual({ expenses: expenses.map(({ id, ...expense }) => (assert.match(id, /^hash/), expense)) }, { expenses: [{ title: 'Sopar de peix', day: '2026-03-14', amount: 66, currency: 'EUR', share: 33, paid_by: 'Marta Puig', by_the_person: false }] });
 
 	// A payment has a page too, and undoing it brings the debt back, to both.
 	await openEntry('joan', 'Has pagat a\u00a0Marta'); await openEntry('marta', 'Sopar'); await t.shot('payment'); await click('joan', '.page-current #entry-remove'); await t.shot('remove'); await button('joan', 'Esborra'); await says('joan', '.page-current #balance', 'Has de pagar 13,00 €');

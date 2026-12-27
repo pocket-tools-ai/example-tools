@@ -1,5 +1,5 @@
-// A function cannot import: `inOrder` is as in ui/lib/logs.js, and the rest down
-// to `opsOf` as in ui/ledger.js.
+// A function cannot import: `inOrder` is as in ui/lib/logs.js, the rest down
+// to `opsOf` as in ui/ledger.js, and `peopleFrom` as in ui/people.js.
 function inOrder(logs) {
 	const known = new Set(logs.flatMap(log => log.ops.map(op => op.hash)));
 	const timeOf = new Map();
@@ -101,20 +101,54 @@ function namesFrom(ops, { ownerOfName }) {
 	return person => nameWithoutTool(person) ?? names.get(person) ?? 'algú';
 }
 
-export function call({ from, to }, ctx) {
+// Everyone who can share an expense, by person, with their name.
+function peopleFrom(profileOps, { entries, ownerOfName }, me) {
+	const named = namesFrom(profileOps, { ownerOfName });
+	const people = new Set([me]);
+	for (const entry of entries) for (const person of entry.isExpense ? [entry.payer, ...entry.shares.keys()] : [entry.from, entry.to]) people.add(person);
+	for (const { author } of profileOps) people.add(author);
+	return { nameOf: named, everyone: [...people] };
+}
+
+// A name of someone here is that person, and any other is someone without the tool.
+function personNamed(name, { nameOf, everyone }) {
+	const tidy = name.trim().replace(/\s+/g, ' ');
+	return everyone.find(person => nameOf(person).toLowerCase() === tidy.toLowerCase()) ?? personByName(tidy);
+}
+
+function ledgerOf(ctx) {
 	const ledger = ledgerFrom(opsOf('expenses', ctx));
-	const nameOf = namesFrom(opsOf('profiles', ctx), ledger);
+	const people = peopleFrom(opsOf('profiles', ctx), ledger, ctx.me());
+	return { ledger, people, topicId: ctx.topic('expenses') };
+}
+
+function shownExpense({ hash, title, day, amount, shares, payer }, { nameOf }, me) {
+	return {
+		id: hash,
+		title: title.trim(),
+		day,
+		amount: amount / 100,
+		currency: 'EUR',
+		share: (shares.get(me) ?? 0) / 100,
+		paid_by: nameOf(payer),
+		by_the_person: payer === me,
+	};
+}
+
+// What another tool says in names and in the currency's unit, as the page writes it.
+function written({ title, amount, day, paid_by, among }, people) {
+	return {
+		...(title !== undefined && { title: title.trim() }),
+		...(amount !== undefined && { amount: Math.round(amount * 100) }),
+		...(day !== undefined && { day }),
+		...(paid_by !== undefined && { payer: personNamed(paid_by, people) }),
+		...(among !== undefined && { among: [...new Set(among.map(name => personNamed(name, people)))].sort() }),
+	};
+}
+
+export function call({ from, to }, ctx) {
+	const { ledger, people } = ledgerOf(ctx);
 	const me = ctx.me();
-	const expenses = ledger.entries
-		.filter(({ isExpense, day }) => isExpense && day >= from && day <= to)
-		.map(({ title, day, amount, shares, payer }) => ({
-			title: title.trim(),
-			day,
-			amount: amount / 100,
-			currency: 'EUR',
-			share: (shares.get(me) ?? 0) / 100,
-			paid_by: nameOf(payer),
-			by_the_person: payer === me,
-		}));
-	return { expenses };
+	const inDays = ({ isExpense, day }) => isExpense && day >= from && day <= to;
+	return { expenses: ledger.entries.filter(inDays).map(expense => shownExpense(expense, people, me)) };
 }

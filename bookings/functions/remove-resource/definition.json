@@ -1,0 +1,19 @@
+{
+	"name": "remove-resource",
+	"title": "Treure una cosa per reservar",
+	"description": "Removes the thing booked by slots with that `id`, and its bookings with it; only who added it may. Answers whether there was such a thing.",
+	"inputSchema": {
+		"type": "object",
+		"required": ["id"],
+		"properties": { "id": { "type": "string" } },
+		"additionalProperties": false,
+		"examples": [{ "id": "98bfffb7aa9bc5a8eb1e644cfb512938787e6061ab93d200e36e370218593625" }]
+	},
+	"outputSchema": {
+		"type": "object",
+		"required": ["removed"],
+		"properties": { "removed": { "type": "boolean" } },
+		"examples": [{ "removed": true }]
+	},
+	"annotations": {}
+}

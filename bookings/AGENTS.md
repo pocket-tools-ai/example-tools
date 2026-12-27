@@ -36,6 +36,11 @@ already booked would no longer be of its slots.
 the others: it is what they have to attend to. `external-functions/events.json`, word
 for word the same definition, asks what they have elsewhere.
 
+Other tools also have the things and the bookings: `functions/resources` and `resource`
+(with the slots of a day, and whether each is free), `add-resource` and `remove-resource`;
+`functions/bookings` (whoever has each slot, between two days), `booking`, `add-booking`, which
+books only a free slot, and `remove-booking`. Neither can be changed, as on the page.
+
 In `ui/`, `bookings.js` works out whose each slot is, `slots.js` which slots a thing has
 and when they are over, `days.js` has the week and writes days, `other-tools.js` asks what
 else the person has, `new-thing.js` is the form and `app.js` has the screens.
@@ -130,7 +135,7 @@ Patterns this one shows, to reuse:
   `refreshMyProfile` copies again each time the tool opens. Show people with
   `avatarOf` and `nameOf`, which says "tu" for this person and tells apart
   two with the same name.
-- **A function cannot import**: `functions/events/index.js` has its own copy of
+- **A function cannot import**: each `functions/*/index.js` has its own copy of
   `inOrder` and of what `bookingsFrom` does, and the rules of `add-thing` and `book-slot`
   of which slots there are. Change them together with `ui/bookings.js` and `ui/slots.js`.
 

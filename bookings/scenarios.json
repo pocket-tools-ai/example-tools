@@ -28,6 +28,8 @@
 		{ "author": "joan", "type": "cancel-booking", "payload": { "booking": { "$step": "tard" } } },
 		{ "author": "marta", "type": "remove-thing", "payload": { "thing": { "$step": "cotxe" } }, "refused": true },
 		{ "author": "marta", "type": "remove-thing", "payload": { "thing": { "$step": "rentadora" } }, "refused": true },
-		{ "author": "joan", "type": "remove-thing", "payload": { "thing": { "$step": "cotxe" } } }
+		{ "author": "joan", "type": "remove-thing", "payload": { "thing": { "$step": "cotxe" } } },
+		{ "name": "traster", "type": "add-thing", "payload": { "name": "Traster", "opens": "08:00", "closes": "20:00", "slotMinutes": 60 } },
+		{ "name": "assecadora", "type": "book-slot", "payload": { "thing": { "$step": "bugaderia" }, "day": "2026-03-14", "start": "12:00" } }
 	]
 }

@@ -10,6 +10,7 @@ What several people share, such as a laundry room, a car or a court, booked by s
 
 With the person's other tools:
 
-- **Gives** the slots that the person has booked (`events`)
+- **Gives** the slots that the person has booked (`events`), who has booked what (`bookings`, `booking`), and what there is to book, with its free slots (`resources`, `resource`)
+- **Lets** them book a free slot and cancel one (`add-booking`, `remove-booking`), and add or remove something to book (`add-resource`, `remove-resource`)
 - **Asks** them what the person already has at that time, to warn before booking (`events`)
 - **Asks** who the person is (`identity`)

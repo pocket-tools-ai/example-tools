@@ -1,0 +1,19 @@
+{
+	"name": "remove-booking",
+	"title": "Anul·lar una reserva",
+	"description": "Cancels the booking with that `id`, which only who booked it may, and leaves its slot to whoever is next or free. Answers whether there was such a booking.",
+	"inputSchema": {
+		"type": "object",
+		"required": ["id"],
+		"properties": { "id": { "type": "string" } },
+		"additionalProperties": false,
+		"examples": [{ "id": "2cca75a7080c1e2d23bf3d98631362442e2563d14204645882ef9b1c1a839518" }]
+	},
+	"outputSchema": {
+		"type": "object",
+		"required": ["removed"],
+		"properties": { "removed": { "type": "boolean" } },
+		"examples": [{ "removed": true }]
+	},
+	"annotations": {}
+}

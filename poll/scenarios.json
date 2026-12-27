@@ -39,6 +39,7 @@
 
 		{"author":"joan","type":"remove-poll","payload":{"poll":{"$step":"pizza"}},"refused":true},
 		{"author":"marta","type":"remove-poll","payload":{"poll":{"$step":"marta-regal"}},"refused":true},
-		{"author":"marta","type":"remove-poll","payload":{"poll":{"$step":"pizza"}}}
+		{"author":"marta","type":"remove-poll","payload":{"poll":{"$step":"pizza"}}},
+		{"name":"excursio","type":"add-poll","payload":{"question":"On anem d’excursió?","kind":"text","options":["Montserrat","El Montseny"],"allowsSeveral":false}}
 	]
 }

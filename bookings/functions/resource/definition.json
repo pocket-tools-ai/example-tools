@@ -1,0 +1,39 @@
+{
+	"name": "resource",
+	"title": "Veure una cosa per reservar",
+	"description": "The thing booked by slots with that `id`, as `resources` gives it, or none if there is no such thing. With `day`, YYYY-MM-DD, also its slots that day, HH:MM, and whether each is free.",
+	"inputSchema": {
+		"type": "object",
+		"required": ["id"],
+		"properties": { "id": { "type": "string" }, "day": { "type": "string" } },
+		"additionalProperties": false,
+		"examples": [{ "id": "a53aa74cbcc9d5076b444b80e0923a9f3173533ba59317f6cd3d1654147dfa5c", "day": "2026-03-14" }]
+	},
+	"outputSchema": {
+		"type": "object",
+		"required": [],
+		"properties": {
+			"resource": {
+					"type": "object",
+					"required": ["id", "name", "opens", "closes", "slot_minutes"],
+					"properties": {
+						"id": { "type": "string" },
+						"name": { "type": "string" },
+						"opens": { "type": "string" },
+						"closes": { "type": "string" },
+						"slot_minutes": { "type": "integer" },
+						"slots": {
+							"type": "array",
+							"items": {
+								"type": "object",
+								"required": ["start", "end", "free"],
+								"properties": { "start": { "type": "string" }, "end": { "type": "string" }, "free": { "type": "boolean" } }
+							}
+						}
+					}
+				}
+		},
+		"examples": [{ "resource": { "id": "a53aa74cbcc9d5076b444b80e0923a9f3173533ba59317f6cd3d1654147dfa5c", "name": "Bugaderia", "opens": "08:00", "closes": "22:00", "slot_minutes": 120, "slots": [{ "start": "08:00", "end": "10:00", "free": true }, { "start": "10:00", "end": "12:00", "free": false }] } }]
+	},
+	"annotations": { "readOnlyHint": true }
+}

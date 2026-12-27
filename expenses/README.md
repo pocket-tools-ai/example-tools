@@ -10,5 +10,6 @@ What a flat or a trip spends together, and who has to pay whom.
 
 With the person's other tools:
 
-- **Gives** what was spent between two days (`expenses`) and what the person and the others owe each other (`balances`)
+- **Gives** what was spent between two days (`expenses`), one expense (`expense`), and what the person and the others owe each other (`balances`)
+- **Lets** them add, change and remove expenses (`add-expense`, `change-expense`, `remove-expense`)
 - **Asks** who the person is (`identity`)

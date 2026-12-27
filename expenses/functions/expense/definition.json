@@ -1,0 +1,35 @@
+{
+	"name": "expense",
+	"title": "Veure una despesa",
+	"description": "The expense with that `id`, as `expenses` gives it and with the names of those who share it in equal parts, or none if there is no such expense.",
+	"inputSchema": {
+		"type": "object",
+		"required": ["id"],
+		"properties": { "id": { "type": "string" } },
+		"additionalProperties": false,
+		"examples": [{ "id": "bf61903cf0d7178d5de8456b139e537d2128e5e967126d42a7634c0fdc74b6b2" }]
+	},
+	"outputSchema": {
+		"type": "object",
+		"required": [],
+		"properties": {
+			"expense": {
+				"type": "object",
+				"required": ["id", "title", "day", "amount", "currency", "share", "by_the_person", "among"],
+				"properties": {
+					"id": { "type": "string" },
+					"title": { "type": "string" },
+					"day": { "type": "string" },
+					"amount": { "type": "number" },
+					"currency": { "type": "string" },
+					"share": { "type": "number" },
+					"paid_by": { "type": "string" },
+					"by_the_person": { "type": "boolean" },
+					"among": { "type": "array", "items": { "type": "string" } }
+				}
+			}
+		},
+		"examples": [{ "expense": { "id": "bf61903cf0d7178d5de8456b139e537d2128e5e967126d42a7634c0fdc74b6b2", "title": "Sopar", "day": "2026-03-14", "amount": 48.5, "currency": "EUR", "share": 24.25, "paid_by": "Marta", "by_the_person": false, "among": ["Marta", "Joan"] } }]
+	},
+	"annotations": { "readOnlyHint": true }
+}

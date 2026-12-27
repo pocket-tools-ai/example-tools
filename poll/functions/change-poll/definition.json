@@ -1,0 +1,24 @@
+{
+	"name": "change-poll",
+	"title": "Votar o tancar una votació",
+	"description": "In the open poll with that `id`, `vote` is all the person chooses, by the positions of the options from 0, in place of what they chose before: one, unless the poll allows several, where none takes the vote back. `closed: true` makes the result final, which only who asked may. Answers whether there was such a poll still open.",
+	"inputSchema": {
+		"type": "object",
+		"required": ["id"],
+		"properties": {
+			"id": { "type": "string" },
+			"vote": { "type": "array", "maxItems": 20, "uniqueItems": true, "items": { "type": "integer", "minimum": 0 } },
+			"closed": { "const": true }
+		},
+		"not": { "required": ["vote", "closed"] },
+		"additionalProperties": false,
+		"examples": [{ "id": "5afb74597a55b4241f6ee0e774031cf9318ff3817579bcea5b8aec3a35594d0c", "vote": [1, 2] }]
+	},
+	"outputSchema": {
+		"type": "object",
+		"required": ["changed"],
+		"properties": { "changed": { "type": "boolean" } },
+		"examples": [{ "changed": true }]
+	},
+	"annotations": {}
+}
