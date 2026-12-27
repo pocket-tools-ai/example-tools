@@ -25,7 +25,9 @@ A recipe book everyone who has it shares. One public topic, `topic('recipes')`:
 Anyone may edit or remove any recipe, as in a notebook in the kitchen. To let
 only its author, compare `ctx.get(recipe).author` with `op.author` in both rules.
 
-`functions/recipes` gives other tools the recipes. From `external-functions/`, it asks
+`functions/recipes` gives other tools the recipes, `functions/recipe` one with its steps, and
+`add-recipe`, `change-recipe` and `remove-recipe` let them write one, without a picture: a function
+cannot store blobs. `change-recipe` writes `servings` and `ingredients` together, as the form does. From `external-functions/`, it asks
 them what there is at home (`stock`) and adds what is missing to a list (`add-tasks`).
 
 In `ui/`: `app.js` has the list, a recipe and what to buy of it; `recipe-form.js`, adding

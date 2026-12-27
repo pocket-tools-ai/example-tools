@@ -24,20 +24,24 @@ function inOrder(logs) {
 		.sort((a, b) => timeOf.get(a.hash) - timeOf.get(b.hash) || (a.hash < b.hash ? -1 : 1));
 }
 
-const plainText = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-
-export function call({ ingredient = '' }, ctx) {
+function recipesFrom(ctx) {
 	const topicId = ctx.topic('recipes');
 	const logs = ctx.allLogsForTopic(topicId).map(log => ({ ops: ctx.getLog(topicId, log.logId, 0, log.length) }));
 	const byHash = new Map();
 	for (const { hash, type, payload } of inOrder(logs)) {
-		const { recipe, ...changes } = payload;
+		const { recipe, after, withoutPicture, ...changes } = payload;
 		if (type === 'add-recipe') byHash.set(hash, payload);
-		if (type === 'edit-recipe' && byHash.has(recipe)) byHash.set(recipe, { ...byHash.get(recipe), ...changes });
+		if (type === 'edit-recipe' && byHash.has(recipe)) byHash.set(recipe, { ...byHash.get(recipe), ...changes, lastEdit: hash });
 		if (type === 'remove-recipe') byHash.delete(recipe);
 	}
+	return { topicId, byHash };
+}
+
+const plainText = text => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+export function call({ ingredient = '' }, ctx) {
 	const wanted = plainText(ingredient);
 	const hasIt = ({ ingredients }) => !wanted || ingredients.some(({ name }) => plainText(name).includes(wanted));
-	const known = ({ title, servings, ingredients }) => ({ title, servings, ingredients });
-	return { recipes: [...byHash.values()].filter(hasIt).map(known) };
+	const recipes = [...recipesFrom(ctx).byHash].filter(([, recipe]) => hasIt(recipe));
+	return { recipes: recipes.map(([id, { title, servings, ingredients }]) => ({ id, title, servings, ingredients })) };
 }

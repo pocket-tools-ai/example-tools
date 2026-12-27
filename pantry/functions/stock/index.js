@@ -26,13 +26,16 @@ function inOrder(logs) {
 
 const rounded = quantity => Math.round(quantity * 1000) / 1000;
 
-function itemsFrom(ops) {
+function itemsFrom(ctx) {
+	const topicId = ctx.topic('items');
+	const logs = ctx.allLogsForTopic(topicId).map(log => ({ ops: ctx.getLog(topicId, log.logId, 0, log.length) }));
 	const byHash = new Map();
-	for (const { hash, type, payload } of ops) {
+	for (const { hash, type, payload } of inOrder(logs)) {
 		if (type === 'add-item') byHash.set(hash, { ...payload, name: payload.name.trim(), quantity: rounded(payload.quantity) });
 		if (type === 'remove-item') byHash.delete(payload.item);
 		const item = byHash.get(payload.item);
 		if (!item) continue;
+		item.lastChange = hash;
 		if (type === 'edit-item') {
 			const { name = item.name, unit = item.unit, expires = item.expires } = payload;
 			Object.assign(item, { name: name.trim(), unit, expires });
@@ -42,19 +45,15 @@ function itemsFrom(ops) {
 			if (item.quantity === 0) item.expires = null;
 		}
 	}
-	return [...byHash.values()];
+	return { topicId, byHash };
 }
 
-export function call(_input, ctx) {
-	const topicId = ctx.topic('items');
-	const logs = ctx.allLogsForTopic(topicId).map(log => ({ ops: ctx.getLog(topicId, log.logId, 0, log.length) }));
-	const items = itemsFrom(inOrder(logs)).filter(({ quantity }) => quantity > 0);
-	return {
-		items: items.map(({ name, quantity, unit, expires }) => ({
-			name,
-			quantity,
-			...(unit !== 'unitats' && { unit }),
-			...(expires && { expires }),
-		})),
-	};
+const known = (id, { name, quantity, unit, expires }) => ({ id, name, quantity, ...(unit !== 'unitats' && { unit }), ...(expires && { expires }) });
+
+const plainText = text => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+export function call({ name = '', run_out = false }, ctx) {
+	const wanted = plainText(name);
+	const items = [...itemsFrom(ctx).byHash].filter(([, item]) => item.quantity === 0 === run_out && plainText(item.name).includes(wanted));
+	return { items: items.map(([id, item]) => known(id, item)) };
 }

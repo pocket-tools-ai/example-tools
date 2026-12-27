@@ -9,6 +9,7 @@ What there is at home, that everyone who has it shares.
 
 With the person's other tools:
 
-- **Gives** what there is (`stock`), and the days on which something expires (`events`)
+- **Gives** what there is or what has run out (`stock`), one thing (`stock-item`), and the days on which something expires (`events`)
+- **Lets** them add something, change how much there is of it, its name, unit or expiry day, and remove it (`add-stock-item`, `change-stock-item`, `remove-stock-item`)
 - **Adds** what has run out to a list, such as the shopping list (`add-tasks`)
 - **Asks** them for recipes with something there is (`recipes`)

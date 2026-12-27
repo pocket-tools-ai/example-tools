@@ -31,8 +31,10 @@ remove anything, as in a kitchen.
 What has run out stays, with 0, to be bought again. It loses its `expires`, for
 what is bought next will have another; that is worked out, not written.
 
-`functions/stock` gives other tools what there is, and `functions/events` the days on
-which something expires. `external-functions/add-tasks.json` puts what has run out on
+`functions/stock` gives other tools what there is, or what has run out, and `functions/events` the days on
+which something expires. `functions/stock-item` gives one, even at 0, and `add-stock-item`,
+`change-stock-item` (by how much more or less, as `change-quantity`) and `remove-stock-item` write
+the same operations as the page, after the last change of the item. `external-functions/add-tasks.json` puts what has run out on
 a list of another tool, and `external-functions/recipes.json` asks what can be made
 with something.
 

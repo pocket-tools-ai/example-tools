@@ -1,0 +1,19 @@
+{
+	"name": "remove-stock-item",
+	"title": "Treure una cosa de casa",
+	"description": "Removes the thing at home with that `id`, which is then no longer kept even as run out. Answers whether there was such a thing.",
+	"inputSchema": {
+		"type": "object",
+		"required": ["id"],
+		"properties": { "id": { "type": "string" } },
+		"additionalProperties": false,
+		"examples": [{ "id": "1ff8966d40dfcf95d68200d11de684f8853e341c59abe40c4dad88b65046e8f5" }]
+	},
+	"outputSchema": {
+		"type": "object",
+		"required": ["removed"],
+		"properties": { "removed": { "type": "boolean" } },
+		"examples": [{ "removed": true }]
+	},
+	"annotations": {}
+}

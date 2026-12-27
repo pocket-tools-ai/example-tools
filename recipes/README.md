@@ -9,6 +9,7 @@ A recipe book that everyone who has it shares.
 
 With the person's other tools:
 
-- **Gives** the recipes, all of them or those with an ingredient (`recipes`)
+- **Gives** the recipes, all of them or those with an ingredient (`recipes`), and one with its steps (`recipe`)
+- **Lets** them add a recipe, change it and remove it (`add-recipe`, `change-recipe`, `remove-recipe`)
 - **Asks** them what there is at home, to mark what is missing (`stock`)
 - **Adds** the ingredients you choose to a shopping list (`add-tasks`)

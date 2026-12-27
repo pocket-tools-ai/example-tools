@@ -1,0 +1,25 @@
+{
+	"name": "change-recipe",
+	"title": "Canviar una recepta",
+	"description": "Changes what is given of the recipe with that `id`, and leaves the rest as it was. `ingredients` and `steps` are each the whole list as it is to be, and the quantities are for `servings` people. Answers whether there was such a recipe.",
+	"inputSchema": {
+		"type": "object",
+		"required": ["id"],
+		"properties": {
+			"id": { "type": "string" },
+			"title": { "type": "string", "minLength": 1, "maxLength": 100 },
+			"servings": { "type": "integer", "minimum": 1, "maximum": 100 },
+			"ingredients": { "type": "array", "maxItems": 50, "items": { "type": "object", "required": ["name"], "additionalProperties": false, "properties": { "name": { "type": "string", "minLength": 1, "maxLength": 100 }, "quantity": { "type": "number", "exclusiveMinimum": 0, "maximum": 100000 }, "unit": { "type": "string", "minLength": 1, "maxLength": 20 } } } },
+			"steps": { "type": "array", "maxItems": 50, "items": { "type": "string", "minLength": 1, "maxLength": 1000 } }
+		},
+		"additionalProperties": false,
+		"examples": [{ "id": "47c80dea7dc0ce5ac5ef1d3049b3d592964396696067df2c31cdec5667bc10d8", "title": "Truita de patates i ceba" }]
+	},
+	"outputSchema": {
+		"type": "object",
+		"required": ["changed"],
+		"properties": { "changed": { "type": "boolean" } },
+		"examples": [{ "changed": true }]
+	},
+	"annotations": {}
+}
