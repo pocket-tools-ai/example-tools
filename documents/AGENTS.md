@@ -44,9 +44,12 @@ In Loro, a document is one text, `body`, with the marks `bold` and `italic` on l
 `line` (`heading`, `bullet`, `todo`, `done`) on the line break that ends a line. The last line has
 no break and so is always plain: making a list of it adds one after.
 
-`functions/documents` gives other tools the documents, with the text of the `sum-up` that has
-the most edits: what was written in the last seconds, or by two people without a
-connection, is there once someone writes in that document again.
+`functions/documents` gives other tools the documents, and `functions/document` one, with the text
+of the `sum-up` that has the most edits: what was written in the last seconds, or by two people
+without a connection, is there once someone writes in that document again.
+`functions/change-document` renames one and `functions/remove-document` removes one. None adds
+one: it would have no title, which needs the hash of its `add-document`, and no text, which
+needs Loro.
 
 In `ui/`: `app.js` has the list; `document-page.js`, a document, its title and the
 bar of formats; `text-editor.js`, writing in the page; `lines.js`, the text as elements and back;
@@ -155,7 +158,7 @@ Patterns this one shows, to reuse:
 - **A title is changed where it is read** (`#title`): touching it is enough, and
   Enter or leaving it saves it. What is being typed is never written over, and
   stays if it could not be saved.
-- **A function cannot import** nor load WebAssembly: `functions/documents/index.js` has its own copy of
+- **A function cannot import** nor load WebAssembly: each `functions/*/index.js` has its own copy of
   `inOrder` and of what `documentsFrom` does with titles, to be changed together, and
   reads the text from `sum-up`.
 

@@ -1,0 +1,19 @@
+{
+	"name": "remove-document",
+	"title": "Esborrar un document",
+	"description": "Removes the document with that `id`, for everyone. Answers whether there was such a document.",
+	"inputSchema": {
+		"type": "object",
+		"required": ["id"],
+		"properties": { "id": { "type": "string" } },
+		"additionalProperties": false,
+		"examples": [{ "id": "e854285c4d29520673f4cdda4282c786df557fdaa9fcc4d70ccf8a739d2b21bc" }]
+	},
+	"outputSchema": {
+		"type": "object",
+		"required": ["removed"],
+		"properties": { "removed": { "type": "boolean" } },
+		"examples": [{ "removed": true }]
+	},
+	"annotations": {}
+}

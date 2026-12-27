@@ -1,0 +1,25 @@
+{
+	"name": "document",
+	"title": "Llegir un document",
+	"description": "The document with that `id`, as `documents` gives it: its title and its text, without the format. None if there is no such document.",
+	"inputSchema": {
+		"type": "object",
+		"required": ["id"],
+		"properties": { "id": { "type": "string" } },
+		"additionalProperties": false,
+		"examples": [{ "id": "b9f9cca521154100ba15018aecdfa070051b7de95b05751fef2b8118e7ecff26" }]
+	},
+	"outputSchema": {
+		"type": "object",
+		"required": [],
+		"properties": {
+			"document": {
+				"type": "object",
+				"required": ["id", "title", "text"],
+				"properties": { "id": { "type": "string" }, "title": { "type": "string" }, "text": { "type": "string" } }
+			}
+		},
+		"examples": [{ "document": { "id": "b9f9cca521154100ba15018aecdfa070051b7de95b05751fef2b8118e7ecff26", "title": "Acta de la reunió", "text": "Hem quedat dissabte." } }]
+	},
+	"annotations": { "readOnlyHint": true }
+}

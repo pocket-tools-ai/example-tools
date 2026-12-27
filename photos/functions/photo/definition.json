@@ -1,0 +1,64 @@
+{
+	"name": "photo",
+	"title": "Veure una foto",
+	"description": "The photo with that `id`, as `photos` gives it but whole: `image` is a JPEG in base64, missing while it has not reached this device. None if there is no such photo.",
+	"inputSchema": {
+		"type": "object",
+		"required": [
+			"id"
+		],
+		"properties": {
+			"id": {
+				"type": "string"
+			}
+		},
+		"additionalProperties": false,
+		"examples": [
+			{
+				"id": "4e1d7a9c3b2f8e6d5a4c3b2a1f0e9d8c7b6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e"
+			}
+		]
+	},
+	"outputSchema": {
+		"type": "object",
+		"required": [],
+		"properties": {
+			"photo": {
+				"type": "object",
+				"required": [
+					"id",
+					"day"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"day": {
+						"type": "string"
+					},
+					"album": {
+						"type": "string"
+					},
+					"image": {
+						"type": "string",
+						"contentEncoding": "base64",
+						"contentMediaType": "image/jpeg"
+					}
+				}
+			}
+		},
+		"examples": [
+			{
+				"photo": {
+					"id": "4e1d7a9c3b2f8e6d5a4c3b2a1f0e9d8c7b6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e",
+					"day": "2026-03-14",
+					"album": "Vacances",
+					"image": "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AN//Z"
+				}
+			}
+		]
+	},
+	"annotations": {
+		"readOnlyHint": true
+	}
+}

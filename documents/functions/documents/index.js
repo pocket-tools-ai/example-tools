@@ -43,19 +43,26 @@ function textOf(document, ctx) {
 
 const plainText = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
-export function call({ text = '' }, ctx) {
+function documentsFrom(ctx) {
 	const topicId = ctx.topic('documents');
 	const logs = ctx.allLogsForTopic(topicId).map(log => ({ ops: ctx.getLog(topicId, log.logId, 0, log.length) }));
-	const titles = new Map();
-	for (const { hash, type, payload } of inOrder(logs)) {
-		if (type === 'add-document') titles.set(hash, '');
-		if (type === 'rename-document' && titles.has(payload.document)) titles.set(payload.document, payload.title.trim());
-		if (type === 'remove-document') titles.delete(payload.document);
+	const ops = inOrder(logs);
+	const byHash = new Map();
+	for (const { hash, type, payload } of ops) {
+		if (type === 'add-document') byHash.set(hash, { id: hash, title: '' });
+		if (type === 'rename-document' && byHash.has(payload.document)) byHash.get(payload.document).title = payload.title.trim();
+		if (type === 'remove-document') byHash.delete(payload.document);
 	}
+	// As the page's `afterLatest`: naming the latest puts what is written after it.
+	const afterLatest = ops.length > 0 ? { after: ops.at(-1).hash } : {};
+	return { topicId, byHash, afterLatest };
+}
+
+export function call({ text = '' }, ctx) {
 	const wanted = plainText(text);
 	return {
-		documents: [...titles]
-			.map(([hash, title]) => ({ title, text: textOf(hash, ctx) }))
+		documents: [...documentsFrom(ctx).byHash.values()]
+			.map(({ id, title }) => ({ id, title, text: textOf(id, ctx) }))
 			.filter(document => plainText(`${document.title}\n${document.text}`).includes(wanted)),
 	};
 }

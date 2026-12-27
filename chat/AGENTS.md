@@ -47,6 +47,13 @@ A conversation is a group once anything about a group was written in it, or whil
 more than two are in it, as those made before groups had names are. One without a
 name, and one of two, is called after the others in it.
 
+`functions/conversations` gives other tools the conversations the person is in, `functions/messages`
+the newest messages and `functions/message` one; `functions/add-message` sends one and
+`functions/remove-message` deletes one of the person's. A function cannot ask the app who is in a
+conversation, so they go by who was invited and who wrote in it, and cannot `createSpace`, so none
+starts a conversation. Each `functions/*/index.js` has its own copy of `inOrder` and of what
+`conversationFrom` and `groupFrom` do: change them together.
+
 What the app cannot do today, so do not offer it:
 
 - **Change someone's access.** `addMember` refuses who is in already. So who will be an

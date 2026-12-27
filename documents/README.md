@@ -10,5 +10,6 @@ Texts that everyone who has it writes together, at the same time.
 
 With the person's other tools:
 
-- **Gives** the documents with their text, all of them or those that say something (`documents`)
+- **Gives** the documents with their text, all of them or those that say something (`documents`), or one (`document`)
+- **Lets** them rename a document (`change-document`) or remove it (`remove-document`)
 - **Asks** who the person is (`identity`)

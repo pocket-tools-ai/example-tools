@@ -14,6 +14,7 @@
 		{"name":"esborrany","author":"joan","type":"add-document","payload":{}},
 		{"author":"marta","type":"remove-document","payload":{"document":{"$step":"esborrany"}},"refused":true},
 		{"author":"joan","type":"remove-document","payload":{"document":{"$step":"esborrany"}}},
+		{"name":"notes","type":"add-document","payload":{}},
 		{"author":"joan","type":"add-document","payload":{"after":"no-existeix"},"refused":true},
 		{"author":"joan","type":"add-document","payload":{"title":"Acta"},"refused":true},
 		{"author":"joan","type":"rename-document","payload":{"document":{"$step":"acta"},"title":"  "},"refused":true},

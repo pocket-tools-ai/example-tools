@@ -43,7 +43,10 @@ Everyone in an album is added with `manage`, so that anyone can add more people 
 no album depends on who started it. The app would let them remove others too,
 which this tool does not offer.
 
-`functions/photos` gives other tools the thumbnails of the albums the person is in.
+`functions/photos` gives other tools the thumbnails of the albums the person is in, `functions/photo`
+one photo whole, and `functions/remove-photo` removes one of the person's. `functions/albums` and
+`functions/album` give the albums, by the id of their topic, and `functions/change-album` renames one.
+None adds a photo or an album: a function cannot `storeBlob` nor `createSpace`.
 
 In `ui/`: `albums.js` works the albums out and starts, joins and leaves them,
 `people.js` has who can be added, `uploads.js` the photos on their way, `pictures.js`
@@ -151,7 +154,7 @@ Patterns this one shows, to reuse:
   stays if it could not be saved.
 - **`scenarios.json` cannot name blobs**, so it has no `add-photo` that is accepted, nor a
   `remove-photo`: `check` notes both as never accepted, and that is as it should be.
-- **A function cannot import**: `functions/photos/index.js` has its own copy of
+- **A function cannot import**: each `functions/*/index.js` has its own copy of
   `inOrder` and of what `albumFrom` does. Change them together.
 
 ## The look: each platform's own

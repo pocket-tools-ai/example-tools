@@ -1,7 +1,7 @@
 {
 	"name": "photos",
 	"title": "Veure les fotos",
-	"description": "The photos of the days between two, YYYY-MM-DD and both included, the newest first and at most `limit`. `image` is a JPEG in base64, small enough for a list of them.",
+	"description": "The photos of the days between two, YYYY-MM-DD and both included, the newest first and at most `limit`. `image` is a JPEG in base64, small enough for a list of them. `id` is what the tool that has it knows it by.",
 	"inputSchema": {
 		"type": "object",
 		"required": [
@@ -42,10 +42,14 @@
 				"items": {
 					"type": "object",
 					"required": [
+						"id",
 						"day",
 						"image"
 					],
 					"properties": {
+						"id": {
+							"type": "string"
+						},
 						"day": {
 							"type": "string"
 						},
@@ -65,6 +69,7 @@
 			{
 				"photos": [
 					{
+						"id": "4e1d7a9c3b2f8e6d5a4c3b2a1f0e9d8c7b6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e",
 						"day": "2026-03-14",
 						"album": "Vacances",
 						"image": "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AN//Z"

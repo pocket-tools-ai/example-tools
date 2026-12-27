@@ -24,13 +24,14 @@ function inOrder(logs) {
 		.sort((a, b) => timeOf.get(a.hash) - timeOf.get(b.hash) || (a.hash < b.hash ? -1 : 1));
 }
 
-function habitsFrom(ops) {
+function habitsFrom(ops, topicId) {
 	const byHash = new Map();
 	for (const { hash, type, payload } of ops) {
-		if (type === 'add-habit') byHash.set(hash, { name: payload.name.trim(), isArchived: false, doneDays: new Set() });
+		if (type === 'add-habit') byHash.set(hash, { id: hash, topicId, name: payload.name.trim(), isArchived: false, doneDays: new Set() });
 		if (type === 'remove-habit') byHash.delete(payload.habit);
 		const habit = byHash.get(payload.habit);
 		if (!habit) continue;
+		habit.lastChange = hash;
 		if (type === 'edit-habit') {
 			const { name = habit.name, archived = habit.isArchived } = payload;
 			Object.assign(habit, { name: name.trim(), isArchived: archived });
@@ -43,20 +44,24 @@ function habitsFrom(ops) {
 	return [...byHash.values()];
 }
 
-export function call({ from, to }, ctx) {
-	const topicIds = ctx
+// They are private, in a topic of the person's own: usually one, two if two devices each started theirs.
+function myTopics(ctx) {
+	return ctx
 		.listTopics()
 		.filter(({ kind, topicType }) => kind === 'space' && topicType === 'habits')
 		.map(({ id }) => id)
 		.sort();
-	const habits = topicIds.flatMap(topicId =>
-		habitsFrom(inOrder(ctx.allLogsForTopic(topicId).map(log => ({ ops: ctx.getLog(topicId, log.logId, 0, log.length) })))),
-	);
+}
+
+const allHabits = ctx =>
+	myTopics(ctx).flatMap(topicId => habitsFrom(inOrder(ctx.allLogsForTopic(topicId).map(log => ({ ops: ctx.getLog(topicId, log.logId, 0, log.length) }))), topicId));
+
+export function call({ from, to }, ctx) {
 	return {
-		habits: habits
-			.map(({ name, isArchived, doneDays }) => ({ name, isArchived, days: [...doneDays].filter(day => day >= from && day <= to).sort() }))
+		habits: allHabits(ctx)
+			.map(({ id, name, isArchived, doneDays }) => ({ id, name, isArchived, days: [...doneDays].filter(day => day >= from && day <= to).sort() }))
 			// One given up still counts on the days it was done.
 			.filter(({ isArchived, days }) => !isArchived || days.length > 0)
-			.map(({ name, days }) => ({ name, days })),
+			.map(({ id, name, days }) => ({ id, name, days })),
 	};
 }

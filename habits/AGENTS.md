@@ -34,7 +34,10 @@ Streaks and the days of each week are worked out, never written. A streak breaks
 it was planned for and not done, today not until it is over, and a day
 it was done without being planned counts too.
 
-`functions/habits` gives other tools the habits with the days they were done.
+`functions/habits` gives other tools the habits with the days they were done, and `functions/habit`
+one. `functions/add-habit`, `functions/change-habit` (its name, archiving it, and a day done or not)
+and `functions/remove-habit` let them change them. A function cannot `createSpace`, so
+`add-habit` adds nothing until the person has added a habit here.
 
 In `ui/`, `habits.js` finds, reads and changes the habits, `progress.js` counts streaks and
 weeks, and `days.js` has the days. `habit-page.js` is a habit's page, with `habit-month.js` and
@@ -124,7 +127,7 @@ Patterns this one shows, to reuse:
   stays if it could not be saved.
 - **Days are text**, compared and sorted as they are. A `Date` is only for the
   screen and to count, inside `days.js`: never `toISOString()`, which can give the day before.
-- **A function cannot import**: `functions/habits/index.js` has its own copy of
+- **A function cannot import**: each `functions/*/index.js` has its own copy of
   `inOrder` and of what `habitsFrom` does. Change them together.
 
 ## The look: each platform's own

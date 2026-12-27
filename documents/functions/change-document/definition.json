@@ -1,0 +1,19 @@
+{
+	"name": "change-document",
+	"title": "Canviar el títol d’un document",
+	"description": "Gives the document with that `id` a new title, and leaves its text as it is. Answers whether there was such a document.",
+	"inputSchema": {
+		"type": "object",
+		"required": ["id"],
+		"properties": { "id": { "type": "string" }, "title": { "type": "string", "minLength": 1, "maxLength": 200 } },
+		"additionalProperties": false,
+		"examples": [{ "id": "b9f9cca521154100ba15018aecdfa070051b7de95b05751fef2b8118e7ecff26", "title": "Acta de la reunió de març" }]
+	},
+	"outputSchema": {
+		"type": "object",
+		"required": ["changed"],
+		"properties": { "changed": { "type": "boolean" } },
+		"examples": [{ "changed": true }]
+	},
+	"annotations": {}
+}

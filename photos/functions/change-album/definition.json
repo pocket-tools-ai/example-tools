@@ -1,0 +1,45 @@
+{
+	"name": "change-album",
+	"title": "Canviar el nom d’un àlbum",
+	"description": "Gives the photo album with that `id` a new name. Answers whether there was such an album.",
+	"inputSchema": {
+		"type": "object",
+		"required": [
+			"id"
+		],
+		"properties": {
+			"id": {
+				"type": "string"
+			},
+			"name": {
+				"type": "string",
+				"minLength": 1,
+				"maxLength": 60
+			}
+		},
+		"additionalProperties": false,
+		"examples": [
+			{
+				"id": "0c9a8b7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b",
+				"name": "Menorca, agost"
+			}
+		]
+	},
+	"outputSchema": {
+		"type": "object",
+		"required": [
+			"changed"
+		],
+		"properties": {
+			"changed": {
+				"type": "boolean"
+			}
+		},
+		"examples": [
+			{
+				"changed": true
+			}
+		]
+	},
+	"annotations": {}
+}
