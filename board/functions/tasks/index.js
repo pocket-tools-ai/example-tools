@@ -88,7 +88,15 @@ function readColumns(topicId, ctx) {
 	return columnsFrom(inOrder(logs));
 }
 
+function cardsFrom(ctx) {
+	const topicId = ctx.topic('board');
+	const cards = new Map(readColumns(topicId, ctx).flatMap(column => column.cards.map(card => [card.hash, card])));
+	return { topicId, cards };
+}
+
+const known = ({ hash, title, done, due }) => ({ id: hash, title, done, ...(due && { due }) });
+
 export function call({ done }, ctx) {
-	const cards = readColumns(ctx.topic('board'), ctx).flatMap(column => column.cards);
-	return { tasks: cards.filter(card => done === undefined || card.done === done).map(({ title, done }) => ({ title, done })) };
+	const { cards } = cardsFrom(ctx);
+	return { tasks: [...cards.values()].filter(card => done === undefined || card.done === done).map(known) };
 }

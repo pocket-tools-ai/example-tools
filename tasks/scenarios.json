@@ -17,7 +17,10 @@
 		{"author":"joan","type":"edit-item","payload":{"item":{"$step":"pomes"},"text":"peres","after":{"$step":"fet"}},"refused":true},
 		{"author":"marta","type":"edit-item","payload":{"item":{"$step":"pomes"},"text":"  "},"refused":true},
 		{"author":"joan","type":"remove-item","payload":{"item":{"$step":"pomes"}},"refused":true},
-		{"author":"marta","type":"remove-item","payload":{"item":{"$step":"pomes"}}}
+		{"author":"marta","type":"remove-item","payload":{"item":{"$step":"pomes"}}},
+		{"name":"llet","type":"add-item","payload":{"text":"Llet"}},
+		{"name":"pa","author":"joan","type":"add-item","payload":{"text":"Pa"}},
+		{"author":"marta","type":"check-item","payload":{"item":{"$step":"pa"},"done":true}}
 	],
 	"comments": [
 		{"author":"joan","type":"add-comment","payload":{"text":"Que siguin madures"}},

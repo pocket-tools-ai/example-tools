@@ -11,5 +11,6 @@ Columns with cards, that everyone who has it shares.
 With the person's other tools:
 
 - **Gives** what is on the board, all of it or only what is left to do (`tasks`), and the cards with a day (`events`)
-- **Lets** them add cards to the first column (`add-tasks`)
+- **Gives** one card, with its notes (`task`)
+- **Lets** them add cards to the first column (`add-tasks`), change one (`change-task`) and remove it (`remove-task`)
 - **Asks** who the person is (`identity`)

@@ -26,13 +26,16 @@ function inOrder(logs) {
 
 const rounded = quantity => Math.round(quantity * 1000) / 1000;
 
-function itemsFrom(ops) {
+function itemsFrom(ctx) {
+	const topicId = ctx.topic('items');
+	const logs = ctx.allLogsForTopic(topicId).map(log => ({ ops: ctx.getLog(topicId, log.logId, 0, log.length) }));
 	const byHash = new Map();
-	for (const { hash, type, payload } of ops) {
+	for (const { hash, type, payload } of inOrder(logs)) {
 		if (type === 'add-item') byHash.set(hash, { ...payload, name: payload.name.trim(), quantity: rounded(payload.quantity) });
 		if (type === 'remove-item') byHash.delete(payload.item);
 		const item = byHash.get(payload.item);
 		if (!item) continue;
+		item.lastChange = hash;
 		if (type === 'edit-item') {
 			const { name = item.name, unit = item.unit, expires = item.expires } = payload;
 			Object.assign(item, { name: name.trim(), unit, expires });
@@ -42,14 +45,12 @@ function itemsFrom(ops) {
 			if (item.quantity === 0) item.expires = null;
 		}
 	}
-	return [...byHash.values()];
+	return { topicId, byHash };
 }
 
+const known = (id, { name, quantity, unit, expires }) => ({ id, name, quantity, ...(unit !== 'unitats' && { unit }), ...(expires && { expires }) });
+
 export function call({ from, to }, ctx) {
-	const topicId = ctx.topic('items');
-	const logs = ctx.allLogsForTopic(topicId).map(log => ({ ops: ctx.getLog(topicId, log.logId, 0, log.length) }));
-	const expiring = itemsFrom(inOrder(logs)).filter(
-		({ quantity, expires }) => quantity > 0 && expires && expires >= from && expires <= to,
-	);
-	return { events: expiring.map(({ name, expires }) => ({ title: `Caduca: ${name}`, day: expires })) };
+	const expiring = [...itemsFrom(ctx).byHash].filter(([, { quantity, expires }]) => quantity > 0 && expires && expires >= from && expires <= to);
+	return { events: expiring.map(([id, { name, expires }]) => ({ id, title: `Caduca: ${name}`, day: expires })) };
 }

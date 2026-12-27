@@ -9,7 +9,7 @@ const says = (who, start, text) => until(who, `${rowAt(start)}?.textContent.incl
 const tap = (who, start, times = 1) => run(who, `const e = ${rowAt(start)}.querySelector('a'); for (let i = 0; i < a[0]; i++) e.click()`, times).then(() => b.pause(450));
 const called = who => run('marta', 'return (w.top.shared.called ?? []).filter(c => c.name === "events" && c.who === a[0]).map(c => c.input)', who);
 // What the function gives other tools, on the operations there are, for one of them.
-const eventsOf = async (who, from, to) => { const ops = await run('marta', 'return w.top.shared.ops.get("bookings/")'); const logOf = id => ops.filter(o => o.logId === id); return events({ from, to }, { topic: () => T, me: () => who, allLogsForTopic: () => [...new Set(ops.map(o => o.logId))].map(logId => ({ logId, author: logId, length: logOf(logId).length })), getLog: (_topic, id, start, end) => logOf(id).slice(start, end) }).events; };
+const eventsOf = async (who, from, to) => { const ops = await run('marta', 'return w.top.shared.ops.get("bookings/")'); const logOf = id => ops.filter(o => o.logId === id); return events({ from, to }, { topic: () => T, me: () => who, allLogsForTopic: () => [...new Set(ops.map(o => o.logId))].map(logId => ({ logId, author: logId, length: logOf(logId).length })), getLog: (_topic, id, start, end) => logOf(id).slice(start, end) }).events.map(({ id, ...event }) => (assert.match(id, /^hash/), event)); };
 const none = () => b.execute(() => (window.answers = { events: () => ({ events: [] }) }));
 const toastSays = (who, text) => until(who, `$('.toast.modal-in')?.textContent.includes('${text}')`);
 const toTop = who => run(who, '$(".page-current .page-content").scrollTop = 0').then(() => b.pause(300));

@@ -1,0 +1,19 @@
+{
+	"name": "remove-task",
+	"title": "Treure una cosa per fer",
+	"description": "Removes the thing to do or to get with that `id`. Answers whether there was such a thing.",
+	"inputSchema": {
+		"type": "object",
+		"required": ["id"],
+		"properties": { "id": { "type": "string" } },
+		"additionalProperties": false,
+		"examples": [{ "id": "b558c21618c45df886afaae9b0ccff358292a205cfea6be1c22f2a322816be19" }]
+	},
+	"outputSchema": {
+		"type": "object",
+		"required": ["removed"],
+		"properties": { "removed": { "type": "boolean" } },
+		"examples": [{ "removed": true }]
+	},
+	"annotations": {}
+}

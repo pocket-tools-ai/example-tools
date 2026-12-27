@@ -1,5 +1,5 @@
-// A function cannot import: `inOrder` is as in ui/lib/logs.js, and whose each
-// slot is, as bookingsFrom has it in ui/bookings.js.
+// A function cannot import: `inOrder` is as in ui/lib/logs.js, the slots as in
+// ui/slots.js, and things and whose each slot is as ui/bookings.js has them.
 function inOrder(logs) {
 	const known = new Set(logs.flatMap(log => log.ops.map(op => op.hash)));
 	const timeOf = new Map();
@@ -31,38 +31,61 @@ function minutesOf(time) {
 
 const timeOf = minutes => [Math.floor(minutes / 60), minutes % 60].map(part => String(part).padStart(2, '0')).join(':');
 
-// An event ends on the day it starts, and there is no 24:00.
+// Closing at 00:00 is at the end of the day, and there is no 24:00 in an end.
+const closingMinutes = closes => minutesOf(closes) || 24 * 60;
 const endOf = ({ slotMinutes }, start) => timeOf(Math.min(minutesOf(start) + slotMinutes, 24 * 60 - 1));
 
-// Only what the person has booked: what the others have is nothing of theirs to
-// attend to.
-export function call({ from, to }, ctx) {
+function slotsOf(thing) {
+	const starts = [];
+	for (let startsAt = minutesOf(thing.opens); startsAt + thing.slotMinutes <= closingMinutes(thing.closes); startsAt += thing.slotMinutes) starts.push(timeOf(startsAt));
+	return starts;
+}
+
+const slotKey = (thing, day, start) => [thing, day, start].join();
+
+// Each slot has a queue: whoever booked it first has it, and the next one once they cancel.
+function bookingsFrom(ctx) {
 	const topicId = ctx.topic('bookings');
 	const logs = ctx.allLogsForTopic(topicId).map(log => ({ ops: ctx.getLog(topicId, log.logId, 0, log.length) }));
 	const things = new Map();
 	const booked = new Map();
 	const queues = new Map();
 	const queueOf = ({ thing, day, start }) => {
-		const key = [thing, day, start].join();
+		const key = slotKey(thing, day, start);
 		return queues.get(key) ?? queues.set(key, new Map()).get(key);
 	};
 	for (const { hash, author, type, payload } of inOrder(logs)) {
-		if (type === 'add-thing') things.set(hash, payload);
+		if (type === 'add-thing') things.set(hash, { ...payload, name: payload.name.trim(), hash, author });
 		if (type === 'remove-thing') things.delete(payload.thing);
 		if (type === 'book-slot') {
-			booked.set(hash, payload);
+			booked.set(hash, { ...payload, hash, author });
 			const queue = queueOf(payload);
 			if (![...queue.values()].includes(author)) queue.set(hash, author);
 		}
 		if (type === 'cancel-booking') queueOf(booked.get(payload.booking)).delete(payload.booking);
 	}
-	const events = [];
-	for (const queue of queues.values()) {
-		const [first] = queue;
-		if (!first || first[1] !== ctx.me()) continue;
-		const { thing: thingHash, day, start } = booked.get(first[0]);
-		const thing = things.get(thingHash);
-		if (thing && day >= from && day <= to) events.push({ title: thing.name.trim(), day, start, end: endOf(thing, start) });
-	}
-	return { events };
+	const holderOf = (thing, day, start) => queues.get(slotKey(thing, day, start))?.values().next().value;
+	// Those that have their slot, of a thing that is still there.
+	const bookings = [...queues.values()].flatMap(queue => {
+		const [first] = queue.keys();
+		const booking = first && booked.get(first);
+		return booking && things.has(booking.thing) ? [booking] : [];
+	});
+	const inQueue = hash => booked.has(hash) && queues.get(slotKey(booked.get(hash).thing, booked.get(hash).day, booked.get(hash).start)).has(hash);
+	return { topicId, things, bookings, booked, holderOf, inQueue };
+}
+
+function namesFrom(ctx) {
+	const topicId = ctx.topic('profiles');
+	const logs = ctx.allLogsForTopic(topicId).map(log => ({ ops: ctx.getLog(topicId, log.logId, 0, log.length) }));
+	const names = new Map();
+	for (const { author, payload } of inOrder(logs)) names.set(author, payload.name.trim());
+	return person => names.get(person) ?? '';
+}
+
+// Only what the person has booked: what the others have is nothing of theirs to attend to.
+export function call({ from, to }, ctx) {
+	const { things, bookings } = bookingsFrom(ctx);
+	const mine = bookings.filter(({ author, day }) => author === ctx.me() && day >= from && day <= to);
+	return { events: mine.map(({ hash, thing, day, start }) => ({ id: hash, title: things.get(thing).name, day, start, end: endOf(things.get(thing), start) })) };
 }

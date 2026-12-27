@@ -10,5 +10,6 @@ A calendar that everyone who has it shares.
 With the person's other tools:
 
 - **Gives** the events between two days (`events`)
-- **Lets** them add one (`add-event`)
+- **Gives** one of them (`event`)
+- **Lets** them add one (`add-event`), change it (`change-event`) and remove it (`remove-event`)
 - **Asks** them for the events they have (`events`)

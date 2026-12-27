@@ -44,8 +44,12 @@ word. A renamed `done` is still `done`.
 - `set-profile` `{ name }`, with at most one picture in `blobs`: a copy of who
   someone is in the app, or a name they wrote. The latest one counts.
 
-`functions/tasks` gives other tools the cards, `functions/events` those with a day, and
-`functions/add-tasks` lets them add cards to the first column.
+Other tools reach the cards as tasks, each by the hash of its `add-card` as `id`:
+`functions/tasks` lists them, done or not, `functions/task` gives one with its notes,
+`functions/add-tasks` adds cards to the first column, and `functions/change-task` and
+`functions/remove-task` change or remove one with the same `edit-card` and `remove-card` as
+the page. `functions/events` gives those with a day. Columns and who does each card stay
+in the tool: another tool has nothing to do with them.
 
 In `ui/`, `board.js` works the columns out and says where a card goes,
 `board-page.js` and `card-page.js` are the two pages, `carrying.js` moves a card with the finger,
@@ -147,7 +151,7 @@ Patterns this one shows, to reuse:
   two with the same name.
 - **Days are text**, compared and sorted as they are. A `Date` is only for the
   screen, inside `days.js`: never `toISOString()`, which can give the day before.
-- **A function cannot import**: the three in `functions/` have their own copy of `inOrder`
+- **A function cannot import**: those in `functions/` have their own copy of `inOrder`
   and of `columnsFrom`, word for word. Change them together.
 
 ## The look: each platform's own

@@ -88,8 +88,16 @@ function readColumns(topicId, ctx) {
 	return columnsFrom(inOrder(logs));
 }
 
+function cardsFrom(ctx) {
+	const topicId = ctx.topic('board');
+	const cards = new Map(readColumns(topicId, ctx).flatMap(column => column.cards.map(card => [card.hash, card])));
+	return { topicId, cards };
+}
+
+const known = ({ hash, title, done, due }) => ({ id: hash, title, done, ...(due && { due }) });
+
 export function call({ from, to }, ctx) {
-	const cards = readColumns(ctx.topic('board'), ctx).flatMap(column => column.cards);
-	const events = cards.filter(({ due }) => due && due >= from && due <= to);
-	return { events: events.map(({ title, due, done }) => ({ title, day: due, done })) };
+	const { cards } = cardsFrom(ctx);
+	const events = [...cards.values()].filter(({ due }) => due && due >= from && due <= to);
+	return { events: events.map(({ hash, title, due, done }) => ({ id: hash, title, day: due, done })) };
 }

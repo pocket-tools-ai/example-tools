@@ -24,7 +24,7 @@ function inOrder(logs) {
 		.sort((a, b) => timeOf.get(a.hash) - timeOf.get(b.hash) || (a.hash < b.hash ? -1 : 1));
 }
 
-export function call({ from, to }, ctx) {
+function eventsFrom(ctx) {
 	const topicId = ctx.topic('events');
 	const logs = ctx.allLogsForTopic(topicId).map(log => ({ ops: ctx.getLog(topicId, log.logId, 0, log.length) }));
 	const byHash = new Map();
@@ -34,6 +34,12 @@ export function call({ from, to }, ctx) {
 		if (type === 'edit-event' && byHash.has(event)) byHash.set(event, { ...byHash.get(event), ...changes });
 		if (type === 'remove-event') byHash.delete(event);
 	}
-	const known = ({ title, day, start, end }) => ({ title, day, ...(start && { start }), ...(start && end >= start && { end }) });
-	return { events: [...byHash.values()].filter(({ day }) => day >= from && day <= to).map(known) };
+	return { topicId, byHash };
+}
+
+const known = (id, { title, day, start, end }) => ({ id, title, day, ...(start && { start }), ...(start && end >= start && { end }) });
+
+export function call({ from, to }, ctx) {
+	const { byHash } = eventsFrom(ctx);
+	return { events: [...byHash].filter(([, { day }]) => day >= from && day <= to).map(([id, event]) => known(id, event)) };
 }

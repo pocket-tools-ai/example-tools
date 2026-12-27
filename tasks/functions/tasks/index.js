@@ -24,16 +24,23 @@ function inOrder(logs) {
 		.sort((a, b) => timeOf.get(a.hash) - timeOf.get(b.hash) || (a.hash < b.hash ? -1 : 1));
 }
 
-export function call({ done }, ctx) {
+function itemsFrom(ctx) {
 	const topicId = ctx.topic('items');
 	const logs = ctx.allLogsForTopic(topicId).map(log => ({ ops: ctx.getLog(topicId, log.logId, 0, log.length) }));
 	const byHash = new Map();
 	for (const { hash, type, payload } of inOrder(logs)) {
-		if (type === 'add-item') byHash.set(hash, { title: payload.text.trim(), done: false });
+		if (type === 'add-item') byHash.set(hash, { id: hash, title: payload.text.trim(), done: false });
 		if (type === 'remove-item') byHash.delete(payload.item);
 		const item = byHash.get(payload.item);
-		if (type === 'edit-item' && item) item.title = payload.text.trim();
-		if (type === 'check-item' && item) item.done = payload.done;
+		if (type === 'edit-item' && item) Object.assign(item, { title: payload.text.trim(), lastEdit: hash });
+		if (type === 'check-item' && item) Object.assign(item, { done: payload.done, lastCheck: hash });
 	}
-	return { tasks: [...byHash.values()].filter(item => done === undefined || item.done === done) };
+	return { topicId, byHash };
+}
+
+const known = ({ id, title, done }) => ({ id, title, done });
+
+export function call({ done }, ctx) {
+	const items = [...itemsFrom(ctx).byHash.values()];
+	return { tasks: items.filter(item => done === undefined || item.done === done).map(known) };
 }

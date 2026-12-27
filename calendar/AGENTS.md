@@ -23,9 +23,11 @@ A calendar everyone who has it shares. One public topic, `topic('events')`:
 Anyone may edit or remove any event, as on a calendar on the fridge. To let
 only its author, compare `ctx.get(event).author` with `op.author` in both rules.
 
-`functions/events` gives other tools its events, `functions/add-event` lets them add one, and
-`external-functions/events.json`, word for word the same definition, asks them
-for theirs.
+Other tools reach the events by the hash of their `add-event` as `id`: `functions/events`
+lists those between two days, `functions/event` gives one, and `functions/add-event`,
+`functions/change-event` and `functions/remove-event` add, change and remove one with the same
+operations as the page. `external-functions/events.json`, word for word the same definition,
+asks the other tools for theirs.
 
 ## How it is built
 
@@ -99,8 +101,8 @@ Patterns this one shows, to reuse:
 - **Reading the person's other tools** (`readOthers`): by itself, for the
   month on screen, each event with the tool it came from. The first time, the app
   asks the person which may answer.
-- **A function cannot import**: `functions/events/index.js` has its own copy of
-  `inOrder` and of what `eventsFrom` does. Change them together.
+- **A function cannot import**: each `functions/*/index.js` but `add-event` has its own
+  copy of `inOrder` and of what `eventsFrom` does. Change them together.
 
 ## The look: each platform's own
 

@@ -31,8 +31,12 @@ A shared list where each item has comments. Three public topic types:
 
 - `add-comment` `{ text }`.
 
-`functions/tasks` gives other tools what is in the list, and `functions/add-tasks` lets them
-add to it, such as what is missing for a recipe.
+Other tools reach the items as tasks, each by the hash of its `add-item` as `id`:
+`functions/tasks` lists them, done or not, `functions/task` gives one, `functions/add-tasks`
+adds some, such as what is missing for a recipe, and `functions/change-task` and
+`functions/remove-task` change or remove one with the same operations as the page, so the
+rules judge them alike: only its author removes an item. The list keeps no notes or days, so
+`change-task` leaves those out.
 
 ## How it is built
 
@@ -113,8 +117,8 @@ Patterns this one shows, to reuse:
 - **A name is changed where it is read** (`#item-name`): touching it is enough, and
   Enter or leaving it saves it. What is being typed is never written over, and
   stays if it could not be saved.
-- **A function cannot import**: `functions/tasks/index.js` has its own copy of
-  `inOrder` and of what `itemsFrom` does. Change them together.
+- **A function cannot import**: each `functions/*/index.js` but `add-tasks` has its own
+  copy of `inOrder` and of what `itemsFrom` does. Change them together.
 
 ## The look: each platform's own
 

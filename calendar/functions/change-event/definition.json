@@ -1,0 +1,25 @@
+{
+	"name": "change-event",
+	"title": "Canviar un esdeveniment",
+	"description": "Changes what is given of the event with that `id`, and leaves the rest as it was. The day is YYYY-MM-DD and the times HH:MM; `start: null` makes it last all day, and `end: null` takes its end away. `end` is not before the start. Answers whether there was such an event.",
+	"inputSchema": {
+		"type": "object",
+		"required": ["id"],
+		"properties": {
+			"id": { "type": "string" },
+			"title": { "type": "string", "minLength": 1, "maxLength": 100 },
+			"day": { "type": "string" },
+			"start": { "type": ["string", "null"] },
+			"end": { "type": ["string", "null"] }
+		},
+		"additionalProperties": false,
+		"examples": [{ "id": "c2ce41a3fb54740b28f919d0716430fa7fbec98f8cd180cc8f150e8cf7d76a57", "start": "21:30" }]
+	},
+	"outputSchema": {
+		"type": "object",
+		"required": ["changed"],
+		"properties": { "changed": { "type": "boolean" } },
+		"examples": [{ "changed": true }]
+	},
+	"annotations": {}
+}
