@@ -1,0 +1,19 @@
+{
+	"name": "remove-quiz",
+	"title": "Esborrar un concurs",
+	"description": "Removes the quiz with that `id`. Only who wrote a quiz may remove it. Answers whether there was such a quiz.",
+	"inputSchema": {
+		"type": "object",
+		"required": ["id"],
+		"properties": { "id": { "type": "string" } },
+		"additionalProperties": false,
+		"examples": [{ "id": "b18d60c963a5cbb8c679b0a9831be949c14eba2f8c8aa56d077f37f3083c5421" }]
+	},
+	"outputSchema": {
+		"type": "object",
+		"required": ["removed"],
+		"properties": { "removed": { "type": "boolean" } },
+		"examples": [{ "removed": true }]
+	},
+	"annotations": {}
+}

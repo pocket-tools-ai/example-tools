@@ -26,6 +26,12 @@ Tic-tac-toe for two. Two public topic types:
 The first screen is the matches: first those someone has started and this person
 has not moved in, then those waiting for them; + chooses someone for another. Two people have one match at a time.
 
+`functions/games` gives other tools the matches of the person with each of the others,
+as the first page finds them, by the profiles: whether each is over and who won, or
+whose turn it is. Matches are only made by playing, so no function adds or changes one.
+It has its own copy of `inOrder`, `matchesOfPair` and `standingOf`, for a function
+cannot import: change them together.
+
 ## How it is built
 
 Framework7's core, with nothing on top, loaded as the global `Framework7` from

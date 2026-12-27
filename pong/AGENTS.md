@@ -33,6 +33,12 @@ The first screen is the players, those who have it open now first: touching one
 asks them to play. Two people have one match at a time, and one left halfway goes
 on the next time.
 
+`functions/games` gives other tools the matches of the person with each of the others,
+as the first page finds them, by the profiles: whether each is over and who won. Matches
+are only made by playing, so no function adds or changes one. It has its own copy of
+`inOrder`, `matchesOfPair` and `standingOf`, for a function cannot import: change them
+together.
+
 ## How it is built
 
 Framework7's core, with nothing on top, loaded as the global `Framework7` from

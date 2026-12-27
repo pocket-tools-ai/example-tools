@@ -43,6 +43,13 @@ of one, `fingers.js` tells drawing from moving, `strokes.js` has the shape of a
 stroke, `view.js` what part of the board is seen, `paint.js` draws on a canvas,
 `live.js` sends and hears what is being drawn, and `menu.js` opens the menu.
 
+`functions/drawings` gives other tools the boards, `functions/drawing` one with an SVG
+of it, drawn as the small pictures of the first screen are, and
+`functions/change-drawing` and `functions/remove-drawing` let them rename one or remove
+one of the person's. None adds one: a board is named after it is added, by its hash,
+which a function does not get back. Each has its own copy of `inOrder` and of what
+`boardsFrom` does, for a function cannot import: change them together.
+
 ## How it is built
 
 Framework7's core, with nothing on top, loaded as the global `Framework7` from

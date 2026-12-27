@@ -54,6 +54,7 @@
 		{"name":"buida","author":"marta","type":"add-board","payload":{}},
 		{"refused":true,"author":"joan","type":"remove-board","payload":{"board":{"$step":"buida"}}},
 		{"refused":true,"author":"marta","type":"remove-board","payload":{"board":{"$step":"casa-1"}}},
-		{"author":"marta","type":"remove-board","payload":{"board":{"$step":"buida"}}}
+		{"author":"marta","type":"remove-board","payload":{"board":{"$step":"buida"}}},
+		{"name":"nota","type":"add-board","payload":{}}
 	]
 }

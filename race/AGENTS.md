@@ -44,6 +44,11 @@ What each file is for:
 - `landscape.js`: the shapes of the land, the road and the cars. `scene.js`: the camera, and drawing them.
 - `race-page.js`: the race on screen, with the fingers. `room-page.js`, `results-page.js` and `app.js`: the rest of the pages.
 
+`functions/lap-times` gives other tools the best lap of each person on each circuit.
+Laps are only made by racing, so no function adds one. It has its own copy of `inOrder`,
+of `bestLapsFrom` and of the names of the circuits, for a function cannot import: change
+them together, and add a new circuit there too.
+
 ## How it is built
 
 Framework7's core, with nothing on top, loaded as the global `Framework7` from

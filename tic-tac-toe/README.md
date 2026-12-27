@@ -9,4 +9,5 @@ The game for two, each playing when they can.
 
 With the person's other tools:
 
+- **Gives** what the person has played with each of the others, and whether it is their turn (`games`)
 - **Asks** who the person is (`identity`)

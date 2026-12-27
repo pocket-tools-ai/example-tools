@@ -10,4 +10,5 @@ A game of one finger for a night without sleep: a flea jumps from sheep to sheep
 
 With the person's other tools:
 
+- **Gives** the best score of each player (`scores`)
 - **Asks** who the person is (`identity`)

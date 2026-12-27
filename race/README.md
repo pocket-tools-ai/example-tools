@@ -9,4 +9,5 @@ Car races in 3D, alone or with others.
 
 With the person's other tools:
 
+- **Gives** the best lap of each person on each circuit (`lap-times`)
 - **Asks** who the person is (`identity`)

@@ -30,6 +30,7 @@
 		{"author":"marta","type":"add-result","payload":{"quiz":{"$step":"capitals"},"scores":[{"player":"joan","points":-1}]},"refused":true},
 		{"author":"marta","type":"remove-quiz","payload":{"quiz":{"$step":"plats"}},"refused":true},
 		{"author":"joan","type":"remove-quiz","payload":{"quiz":{"$step":"resultat"}},"refused":true},
-		{"author":"joan","type":"remove-quiz","payload":{"quiz":{"$step":"plats"}}}
+		{"author":"joan","type":"remove-quiz","payload":{"quiz":{"$step":"plats"}}},
+		{"name":"endevinalles","type":"add-quiz","payload":{"title":"Endevinalles","questions":[{"text":"Què té dents i no menja?","answers":["Una pinta","Un gat"],"right":0,"seconds":30}]}}
 	]
 }

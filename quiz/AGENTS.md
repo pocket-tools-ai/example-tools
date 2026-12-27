@@ -46,6 +46,13 @@ taken for the points. That is fine among friends, and not for an exam.
 all the messages and what the host decides, without drawing anything, `game.js` draws a
 game, and `app.js` has the list, the page of a quiz and the invitation.
 
+`functions/quizzes` gives other tools the quizzes, `functions/quiz` one with its
+questions and how each time it was played ended, and `functions/add-quiz`,
+`functions/change-quiz` and `functions/remove-quiz` let them add one and change or
+remove one of the person's: the rules keep that to its author. Each has its own copy of
+`inOrder` and of what `quizzesFrom` does, for a function cannot import: change them
+together.
+
 ## How it is built
 
 Framework7's core, with nothing on top, loaded as the global `Framework7` from

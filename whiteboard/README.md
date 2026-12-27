@@ -11,4 +11,6 @@ Boards that everyone who has it draws on together.
 
 With the person's other tools:
 
+- **Gives** the boards, and a picture of each (`drawings`, `drawing`)
+- **Lets** them rename a board, or remove one of the person's (`change-drawing`, `remove-drawing`)
 - **Asks** who the person is (`identity`)

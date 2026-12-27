@@ -1,0 +1,19 @@
+{
+	"name": "remove-drawing",
+	"title": "Esborrar un dibuix",
+	"description": "Removes the drawing with that `id`. Only who started a drawing may remove it. Answers whether there was such a drawing.",
+	"inputSchema": {
+		"type": "object",
+		"required": ["id"],
+		"properties": { "id": { "type": "string" } },
+		"additionalProperties": false,
+		"examples": [{ "id": "296f8e6e1fbebf513dde3baae846b0305ef81e99f5f0b3c6955a960c5e66d31b" }]
+	},
+	"outputSchema": {
+		"type": "object",
+		"required": ["removed"],
+		"properties": { "removed": { "type": "boolean" } },
+		"examples": [{ "removed": true }]
+	},
+	"annotations": {}
+}

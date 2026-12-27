@@ -39,6 +39,10 @@ The code of the page, by what it does:
 - `play.js`: the page where it is played: the loop, the taps, the pause and the end.
 - `scores.js`: the scores and what is worked out from them. `app.js`: the first page.
 
+`functions/scores` gives other tools the best score of each player of all time. Scores
+are only made by playing, so no function adds one. It has its own copy of `inOrder` and
+of `rankingOf`, for a function cannot import: change them together.
+
 ## How it is built
 
 Framework7's core, with nothing on top, loaded as the global `Framework7` from
