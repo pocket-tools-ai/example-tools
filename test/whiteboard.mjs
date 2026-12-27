@@ -61,7 +61,7 @@ try {
 	// Leaving at once loses nothing, and says what could not be written.
 	await click('marta', '[data-color=blue]'); const ofNow = await count('add-stroke'); await sim('{ delay: 700 }'); await touch('marta', [{ path: line([-100, 130], [100, 130]) }]); await click('marta', '.page-current .back'); await written('add-stroke', ofNow + 1); await sim('{}'); await until('marta', "$('.page-current #boards')"); await b.pause(500); await click('marta', '.page-current .open-board'); await untilInked('marta', some); await b.pause(500);
 	// The boards, with what they have.
-	const steps = JSON.parse(readFileSync(new URL('../whiteboard/scenarios.json', import.meta.url))).boards.filter(s => !s.refused); const hashes = {};
+	const steps = JSON.parse(readFileSync(new URL('../whiteboard/scenarios.json', import.meta.url))).boards.filter(s => !s.refused && s.author); const hashes = {};
 	const filled = value => value?.$step ? hashes[value.$step] : Array.isArray(value) ? value.map(filled) : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, filled(v)])) : value;
 	for (const s of steps) { const hash = await op(s.author, T, s.type, filled(s.payload)); if (s.name) hashes[s.name] = hash; }
 	await click('marta', '.page-current .back'); await until('marta', "all('.page-current .open-board').length === 4"); await b.pause(600); assert.ok(await run('marta', 'return all(".preview path").length > 10')); await shot('boards');
