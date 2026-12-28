@@ -82,7 +82,7 @@ try {
 	// Opened by its address, slowly, and only to look.
 	const reopen = async (query, expr) => { await run('joan', 'w.location.href = "/bookings/?theme=" + a[0] + a[1]', theme, query); await until('joan', expr); };
 	await sim('{ delay: 150 }'); await reopen('&as=joan&route=/mine/', "$('.page-current #none-mine')"); await sim('{}');
-	await reopen('&readOnly=1', "$('#read-only') && $('#slots')"); await b.pause(400); await pickDay('joan', 1); await says('joan', '10:00', 'Marta'); const before = (await written('book-slot')).length; await tap('joan', '14:00'); assert.equal((await written('book-slot')).length, before); assert.ok(await run('joan', 'return w.top.shared.offers > 0 && !$(".toast.modal-in") && !$("#my-bookings")')); await toTop('joan'); await t.shot('read-only');
+	await reopen('&readOnly=1', "$('#download-app') && $('#slots')"); await b.pause(400); await pickDay('joan', 1); await says('joan', '10:00', 'Marta'); const before = (await written('book-slot')).length; await tap('joan', '14:00'); assert.equal((await written('book-slot')).length, before); assert.ok(await run('joan', 'return w.top.shared.offers > 0 && !$(".toast.modal-in") && !$("#my-bookings")')); await toTop('joan'); await t.shot('read-only');
 
 	// Removing the last ones leaves it as at the start.
 	await pickThing('marta', 'Sala'); await run('marta', '$("#thing-remove").click()'); await b.pause(500); await t.shot('removing'); await button('marta', 'Esborra'); await until('joan', "all('#things button').length === 2"); for (const { hash, name } of await written('add-thing')) if (!/Sala|Cotxe/.test(name)) await op('marta', T, 'remove-thing', { thing: hash }); await until('marta', "$('#empty')");

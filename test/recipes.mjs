@@ -80,6 +80,6 @@ try {
 	await sim('{ delay: 150 }'); for (const screen of ['edit', 'shopping']) { await goTo('joan', `&route=/recipe/${omelette}/${screen}/`); await until('joan', "$('.popup #removed')"); } await sim('{}');
 
 	// Only looking.
-	await goTo('joan', '&readOnly=1'); await until('joan', "$('#read-only') && $('#recipes li')"); await openRecipe('joan', rice); assert.ok(await run('joan', 'return !$(".page-current #recipe-edit") && !$("#shop") && !$("#ask-at-home")')); await click('joan', '.page-current .stepper-button-plus'); assert.equal(await text('joan', '.servings'), '6'); await t.shot('read-only');
+	await goTo('joan', '&readOnly=1'); await until('joan', "$('#download-app') && $('#recipes li')"); await openRecipe('joan', rice); assert.ok(await run('joan', 'return !$(".page-current #recipe-edit") && !$("#shop") && !$("#ask-at-home")')); await click('joan', '.page-current .stepper-button-plus'); assert.equal(await text('joan', '.servings'), '6'); await t.shot('read-only');
 	assert.deepEqual(await t.errors(), []); console.log('recipes', theme, dark ?? 'light', 'all good');
 } catch (e) { console.log('recipes', theme, 'FAILED', e.stack.slice(0, 700), await t.errors()); await t.shot('failed'); process.exitCode = 1; } finally { await t.close(); }

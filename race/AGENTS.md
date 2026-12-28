@@ -104,7 +104,7 @@ What to keep to:
   come out, for the app offers to fix what nothing caught. So never a
   `catch` that says nothing.
 - Keep the loading screen (`#loading`), and start with `startApp`: it takes that away, and
-  adds the read-only bar for whoever opens the tool's link without the app.
+  adds the bar to download the app for whoever opens the tool's link without the app.
 
 Patterns this one shows, to reuse:
 
@@ -135,7 +135,7 @@ Patterns this one shows, to reuse:
 - **Everything is given back on leaving** (`close`): shapes, paints and the WebGL context, of which a page gets few.
 - **Fingers, not buttons** (`touch`, `lift`): each does what it touched first until it is lifted, so one turns
   while another brakes. Held sideways, the phone has a brake by each thumb.
-- **Nothing opaque over an edge of the canvas**: the read-only bar has its own place under it, since Chrome
+- **Nothing opaque over an edge of the canvas**: the bar to download the app has its own place under it, since Chrome
   left blank a strip as tall at the other end.
 - **A write that failed is kept** (`unsavedLapOn`) and offered again with the results.
 - **People** (`lib/profiles.js`): the names and pictures of whoever has said who

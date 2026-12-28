@@ -79,6 +79,6 @@ try {
 	// Without the ships, it says so instead of making an answer up.
 	await click(shooter, '.page-current #ready'); await statusIs(shooter, 'Et toca: tria on dispares'); await b.execute(liar => { for (const [id, ops] of window.shared.ops) if (id.startsWith('fleets/') && ops[0]?.author === liar) window.shared.ops.set(id, []); }, liar); await reopen(liar); await shoot(shooter, 0); await click(liar, '#my-turn .match'); await statusIs(liar, 'Falten els teus vaixells'); await b.pause(500); await t.shot('ships-missing');
 
-	await run('joan', 'w.location.href = "/battleship/?readOnly=1&theme=" + a[0]', theme); await until('joan', "$('#read-only') && $('#empty')"); assert.ok(!(await run('joan', 'return $("#permission") || $("#new-match")'))); await t.shot('read-only');
+	await run('joan', 'w.location.href = "/battleship/?readOnly=1&theme=" + a[0]', theme); await until('joan', "$('#download-app') && $('#empty')"); assert.ok(!(await run('joan', 'return $("#permission") || $("#new-match")'))); await t.shot('read-only');
 	assert.deepEqual(await t.errors(), []); console.log('battleship', theme, dark ?? 'light', 'all good');
 } catch (e) { console.log('battleship', theme, 'FAILED', e.stack.slice(0, 900), await t.errors()); await t.shot('failed'); process.exitCode = 1; } finally { await t.close(); }
