@@ -85,6 +85,6 @@ try {
 	// An invite to nowhere shows nothing.
 	await op('joan', 'people/', 'invite', { conversation: 'conversations/enlloc', member: 'marta' }); await click('marta', '.page-current .back'); await b.pause(500); assert.equal(await run('marta', 'return all("#conversations li").length'), 1); await t.shot('list');
 	await playGroups();
-	await run('joan', 'w.location.href = "/chat/?readOnly=1&theme=" + a[0]', theme); await until('joan', "$('#read-only')");
+	await run('joan', 'w.location.href = "/chat/?readOnly=1&theme=" + a[0]', theme); await until('joan', "$('#download-app')");
 	assert.deepEqual(await t.errors(), []); console.log('chat', theme, dark ?? 'light', 'all good', pages, 'pages');
 } catch (e) { console.log('chat', theme, 'FAILED', e.message.slice(0, 500), await t.errors()); await t.shot('failed'); process.exitCode = 1; } finally { await t.close(); }
