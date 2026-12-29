@@ -52,12 +52,6 @@
 	-webkit-user-select: none;
 }
 
-/* It ends where the bar begins that whoever has no app sees along the bottom:
-   what a bar covers of a canvas, Chrome leaves blank at its other end. */
-#download-app ~ .page .race {
-	height: calc(100% - var(--f7-toolbar-height) - var(--f7-safe-area-bottom));
-}
-
 .race-panel {
 	border-radius: 16px;
 	background: #10131a99;

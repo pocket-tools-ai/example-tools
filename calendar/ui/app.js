@@ -151,15 +151,14 @@ async function Month(props, context) {
 				<div class="navbar-inner">
 					${$theme.ios && $h`<div class="left"><a href="#" class="link" id="today" @click.prevent=${goToToday}>Avui</a></div>`}
 					<div class="title">${name}</div>
-					${($theme.md || !readOnly) && $h`<div class="right">
+					<div class="right">
 						${$theme.md && $h`<a href="#" class="link icon-only" id="today" aria-label="Avui" @click.prevent=${goToToday}><i class="icon material-icons">today</i></a>`}
-						${$theme.ios && !readOnly && $h`<a href=${newEvent} class="link icon-only" id="add-button" aria-label="Afegeix"><i class="icon f7-icons">plus</i></a>`}
-					</div>`}
+						${$theme.ios && $h`<a href=${newEvent} class="link icon-only" id="add-button" aria-label="Afegeix"><i class="icon f7-icons">plus</i></a>`}
+					</div>
 					${$theme.ios && $h`<div class="title-large"><div class="title-large-text">${name}</div></div>`}
 				</div>
 			</div>
 			${$theme.md &&
-			!readOnly &&
 			$h`<div class="fab fab-right-bottom">
 				<a href=${newEvent} id="add-button" aria-label="Afegeix"><i class="icon material-icons">add</i></a>
 			</div>`}

@@ -128,12 +128,11 @@ async function Pantry(props, context) {
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
 					<div class="title">${name}</div>
-					${$theme.ios && !readOnly && $h`<div class="right"><a href="/item/new/" class="link icon-only" id="add-button" aria-label="Afegeix"><i class="icon f7-icons">plus</i></a></div>`}
+					${$theme.ios && $h`<div class="right"><a href="/item/new/" class="link icon-only" id="add-button" aria-label="Afegeix"><i class="icon f7-icons">plus</i></a></div>`}
 					${$theme.ios && $h`<div class="title-large"><div class="title-large-text">${name}</div></div>`}
 				</div>
 			</div>
 			${$theme.md &&
-			!readOnly &&
 			$h`<div class="fab fab-right-bottom">
 				<a href="/item/new/" id="add-button" aria-label="Afegeix"><i class="icon material-icons">add</i></a>
 			</div>`}
