@@ -110,7 +110,7 @@ What to keep to:
   come out, for the app offers to fix what nothing caught. So never a
   `catch` that says nothing.
 - Keep the loading screen (`#loading`), and start with `startApp`: it takes that away, and
-  adds the bar to download the app for whoever opens the tool's link without the app.
+  makes `#add-button` offer the app to whoever opens the tool's link without it. So show that button to them too.
 
 Patterns this one shows, to reuse:
 

@@ -99,7 +99,7 @@ try {
 	await sim('{ fails: m => m === "createOperation" }'); await run('marta', '$(".page-current #add-button").click()'); await until('marta', "$('.toast.modal-in')"); assert.ok(await run('marta', 'return $(".page-current #documents")'), 'nothing opens'); await sim('{}');
 
 	// Slow, and then only to look.
-	const list = `w.location.href = "/documents/?readOnly=1&theme=" + a[0] + a[1]`; await sim('{ delay: 150 }'); await run('joan', list, theme, ''); await until('joan', "$('#download-app') && $('#documents li')"); assert.ok(!(await run('joan', 'return $("#add-button")')));
+	const list = `w.location.href = "/documents/?readOnly=1&theme=" + a[0] + a[1]`; await sim('{ delay: 150 }'); await run('joan', list, theme, ''); await until('joan', "w.location.search.includes('readOnly') && $('#documents li')"); await t.addingOffersTheApp('joan');
 	await run('joan', list, theme, `&route=/document/${other}/`); await until('joan', "$('#text')"); assert.equal(await run('joan', 'return $("#text").contentEditable'), 'false'); assert.ok(!(await run('joan', 'return $("#format, #title, #remove")'))); await sim('{}'); await b.pause(600); await t.shot('read-only');
 
 	const errors = await t.errors(); assert.deepEqual(errors, []); console.log('documents', theme, dark ?? 'light', 'all good');

@@ -1,4 +1,4 @@
-import { manifest, me, onEphemeral, readOnly, sendEphemeral, topic } from './__api.js';
+import { manifest, me, offerApp, onEphemeral, readOnly, sendEphemeral, topic } from './__api.js';
 import { PADDLE, paint, serve, step } from './court.js';
 import { topicStores } from './lib/logs.js';
 import { avatarOf, introduceMyself, nameOf, offerToIntroduceMyself, profilesOf, refreshMyProfile } from './lib/profiles.js';
@@ -128,7 +128,7 @@ async function Players(props, context) {
 			</div>`;
 		return $h`
 			<li key=${person}>
-				${readOnly ? $h`<div class="item-content player-row">${inside}</div>` : $h`<a href=${`/ask/${person}/`} class="item-link item-content player-row">${inside}</a>`}
+				${readOnly ? $h`<a href="#" class="item-link item-content player-row" @click.prevent=${offerApp}>${inside}</a>` : $h`<a href=${`/ask/${person}/`} class="item-link item-content player-row">${inside}</a>`}
 			</li>`;
 	};
 

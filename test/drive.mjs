@@ -1,4 +1,5 @@
 // A tool's play page, driven as Marta and Joan. `test/run.sh` starts it all.
+import assert from 'node:assert/strict';
 import { remote } from 'webdriverio';
 export async function open(tool, theme, { dark = false } = {}) {
 	const b = await remote({ logLevel: 'error', capabilities: { browserName: 'chrome', 'goog:loggingPrefs': { browser: 'ALL' }, 'goog:chromeOptions': { binary: process.env.CHROME_BIN, args: ['--headless=new', '--no-sandbox', '--window-size=860,900'] }, 'wdio:chromedriverOptions': { binary: process.env.CHROMEDRIVER } } });
@@ -14,5 +15,13 @@ export async function open(tool, theme, { dark = false } = {}) {
 	const writeName = async (who, name) => { await click(who, '#permission #deny'); await until(who, "$('.dialog input')"); await b.pause(400); await type(who, '.dialog input', name); await button(who, 'Desa'); };
 	const sim = body => b.execute(new Function(`window.sim = ${body}`));
 	const op = (who, topic, type, payload) => run(who, 'return w.eval("import(\'./__api.js\')").then(api => api.createOperation(a[0], a[1], a[2])).then(() => w.top.shared.ops.get(a[0]).at(-1).hash)', topic, type, payload);
-	return { b, allow, writeName, run, until, click, type, button, sim, op, shot: n => b.saveScreenshot(`${process.env.SHOTS ?? '/tmp'}/${tool}-${theme}${dark ? '-dark' : ''}-${n}.png`), errors: async () => (await b.getLogs('browser')).filter(l => l.level === 'SEVERE' && !l.message.includes('favicon')).map(l => l.message), close: () => b.deleteSession() };
+	/** On the web, without the app: the button that adds is there, and offers it. */
+	const addingOffersTheApp = async (who, button = '#add-button') => {
+		const offers = () => b.execute(() => window.shared.offers);
+		const before = await offers(), address = await run(who, 'return w.shownRoute');
+		await click(who, button);
+		assert.equal(await offers(), before + 1, 'adding offers the app');
+		assert.equal(await run(who, 'return w.shownRoute'), address, 'and opens nothing');
+	};
+	return { b, addingOffersTheApp, allow, writeName, run, until, click, type, button, sim, op, shot: n => b.saveScreenshot(`${process.env.SHOTS ?? '/tmp'}/${tool}-${theme}${dark ? '-dark' : ''}-${n}.png`), errors: async () => (await b.getLogs('browser')).filter(l => l.level === 'SEVERE' && !l.message.includes('favicon')).map(l => l.message), close: () => b.deleteSession() };
 }

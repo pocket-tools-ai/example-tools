@@ -68,6 +68,6 @@ try {
 	// Removed on this page or meanwhile: it says so.
 	await openHabit('marta', stretching); await shot('long-name'); await click('marta', '#habit-remove'); await shot('remove'); await button('marta', 'Esborra'); await until('marta', `$('.page-current[data-name=today]') && !$('${card(stretching)}')`); await b.pause(400); await openHabit('marta', watering); assert.equal(await run('marta', 'return $("#best-streak").textContent'), '0 dies'); await shot('nothing-done'); await op('marta', T, 'remove-habit', { habit: watering }); await until('marta', "$('.page-current #removed')"); await b.pause(200); await shot('removed'); await back('marta');
 	await sim('{ delay: 300 }'); await reopen('marta', '&as=marta', "$('#today')"); await sim('{}');
-	await reopen('joan', '&readOnly=1', "$('#download-app') && $('#empty')?.textContent.includes('privats')"); assert.ok(!(await run('joan', 'return $("#add-button")'))); await shot('read-only');
+	await reopen('joan', '&readOnly=1', "w.location.search.includes('readOnly') && $('#empty')?.textContent.includes('privats')"); await t.addingOffersTheApp('joan'); await shot('read-only');
 	assert.deepEqual(await t.errors(), []); console.log('habits', theme, dark ?? 'light', 'all good');
 } catch (e) { console.log('habits', theme, 'FAILED', e.message.slice(0, 600), e.stack.split('\n').filter(l => l.includes('habits.mjs')).join(), await t.errors()); await shot('failed'); process.exitCode = 1; } finally { await t.close(); }

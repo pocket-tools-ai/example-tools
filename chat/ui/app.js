@@ -104,13 +104,11 @@ async function Conversations(props, context) {
 				<div class="navbar-inner">
 					<div class="title">${name}</div>
 					${$theme.ios &&
-					!readOnly &&
 					$h`<div class="right"><a href="#" class="link icon-only" id="add-button" aria-label="Conversa nova" @click.prevent=${choosePeople}><i class="icon f7-icons">square_pencil</i></a></div>`}
 					${$theme.ios && $h`<div class="title-large"><div class="title-large-text">${name}</div></div>`}
 				</div>
 			</div>
 			${$theme.md &&
-			!readOnly &&
 			$h`<div class="fab fab-right-bottom">
 				<a href="#" id="add-button" aria-label="Conversa nova" @click.prevent=${choosePeople}><i class="icon material-icons">edit</i></a>
 			</div>`}
