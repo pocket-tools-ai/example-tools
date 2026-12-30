@@ -1,4 +1,5 @@
 import { callAll, manifest, readOnly, topic } from './__api.js';
+import { bringIn } from './bring-in.js';
 import { dayOf, longDay, monthTitle, startOf, today } from './days.js';
 import { topicStores } from './lib/logs.js';
 import {
@@ -59,6 +60,7 @@ async function Month(props, context) {
 	async function readOthers() {
 		// Only looking, there are no other tools.
 		if (readOnly) return;
+		await broughtIn;
 		const asked = month.value;
 		try {
 			const results = await callAll('events', { from: `${asked}-01`, to: `${asked}-31` });
@@ -339,6 +341,9 @@ async function EventPopup(props, context) {
 			</div>
 		</div>`;
 }
+
+// Before what the other tools have on each day, for the app asks one thing at a time.
+const broughtIn = bringIn(eventsTopic);
 
 const app = startApp({
 	routes: [

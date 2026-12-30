@@ -28,6 +28,8 @@ const listen = (listeners, listener) => (listeners.add(listener), () => listener
 export const offerApp = () => void shared.offers++;
 export const showingRoute = route => (window.shownRoute = route);
 export const me = async () => who;
+/** Nobody, for nothing to be brought in, unless `top.author` says who. */
+export const author = async () => top.author ?? null;
 export const manifest = async () => (await fetch('manifest.json')).json();
 export async function topic(topicType, key = '') {
 	await answering('topic', topicType, key);
