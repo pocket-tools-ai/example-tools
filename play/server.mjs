@@ -29,7 +29,7 @@ http
 		if (pathname === '/') return response.writeHead(200, { 'content-type': 'text/html' }).end(page());
 		const [, tool, ...rest] = pathname.split('/');
 		const file = rest.join('/') || 'index.html';
-		const from = { '__api.js': path.join(root, 'play/tool-api.js'), 'manifest.json': path.join(root, tool, 'manifest.json') }[file] ?? path.join(root, tool, /^(rules|external-functions)\//.test(file) ? '' : 'ui', file);
+		const from = { '__api.js': path.join(root, 'play/tool-api.js'), 'manifest.json': path.join(root, tool, 'manifest.json') }[file] ?? path.join(root, tool, /^(rules|functions|external-functions)\//.test(file) ? '' : 'ui', file);
 		if (!from.startsWith(root + path.sep) || !existsSync(from) || !statSync(from).isFile()) return response.writeHead(404).end();
 		response.writeHead(200, { 'content-type': types[path.extname(from)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
 		createReadStream(from).pipe(response);

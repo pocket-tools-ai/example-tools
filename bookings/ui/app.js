@@ -1,5 +1,6 @@
 import { manifest, me, offerApp, readOnly } from './__api.js';
 import { bookingsOf, bookingsTopic, slotKey } from './bookings.js';
+import { bringIn } from './bring-in.js';
 import { capitalized, daysAfter, longDay, monthTitle, nearDay, numberOf, shortWeekday, today, weekWith } from './days.js';
 import { avatarOf, nameOf, offerToIntroduceMyself, profilesOf, refreshMyProfile } from './lib/profiles.js';
 import { confirmDestructive, emptyScreen, escaped, firstNavbarClass, navbarClass, startApp, toast, write } from './lib/screens.js';
@@ -303,4 +304,5 @@ startApp({
 	],
 });
 
+bringIn();
 refreshMyProfile();

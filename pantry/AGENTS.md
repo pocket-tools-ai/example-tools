@@ -42,6 +42,15 @@ In `ui/`, `items.js` works the items out, `quantity-taps.js` gathers the taps on
 the steppers, `quantities.js` has the units, their steps and how a number is
 written and read, and `days.js` when something expires.
 
+**In a clone.** A clone starts empty. When whoever cloned it opens it, `ui/bring-in.js` asks the tool
+it was cloned from for each thing and how much there is of it, with
+`functions/export-pantry`, whose definition is also in `external-functions/`, for the clone to call it on the
+original. The app asks the person first.
+In a tool of your own, give it a name and a description of its own, the same in both places: with
+these, it would ask every other tool that started from this example. Once people have it, never change
+them, or the clones there are no longer find it. When there is something new to keep, export it
+too, if it is as useful with other people or alone.
+
 ## How it is built
 
 Framework7's core, with nothing on top, loaded as the global `Framework7` from

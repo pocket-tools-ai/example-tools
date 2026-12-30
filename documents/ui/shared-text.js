@@ -24,11 +24,23 @@ const startOf = (text, length) => text.slice(0, length).replace(/[\ud800-\udbff]
 
 let loroIsLoaded;
 
-export async function openSharedText(documentHash) {
+async function newDoc() {
 	await (loroIsLoaded ??= loadLoro());
-	const topicId = await topic('document', documentHash);
 	const doc = new LoroDoc();
 	doc.configTextStyle({ bold: { expand: 'after' }, italic: { expand: 'after' }, line: { expand: 'none' } });
+	return doc;
+}
+
+/** The text, as `toDelta` gives it, that these updates in base64 add up to. */
+export async function textFromUpdates(updates) {
+	const doc = await newDoc();
+	doc.importBatchDetailed(updates.map(fromBase64));
+	return doc.getText('body').toDelta();
+}
+
+export async function openSharedText(documentHash) {
+	const doc = await newDoc();
+	const topicId = await topic('document', documentHash);
 	const text = doc.getText('body');
 
 	// ---- Reading ----

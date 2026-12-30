@@ -38,6 +38,15 @@ adds some, such as what is missing for a recipe, and `functions/change-task` and
 rules judge them alike: only its author removes an item. The list keeps no notes or days, so
 `change-task` leaves those out.
 
+**In a clone.** A clone starts empty. When whoever cloned it opens it, `ui/bring-in.js` asks the tool
+it was cloned from for what is in the list, done or not, with
+`functions/export-task-list`, whose definition is also in `external-functions/`, for the clone to call it on the
+original. The app asks the person first. Who added each thing and the comments stay: they are of the people who are there.
+In a tool of your own, give it a name and a description of its own, the same in both places: with
+these, it would ask every other tool that started from this example. Once people have it, never change
+them, or the clones there are no longer find it. When there is something new to keep, export it
+too, if it is as useful with other people or alone.
+
 ## How it is built
 
 Framework7's core, with nothing on top, loaded as the global `Framework7` from

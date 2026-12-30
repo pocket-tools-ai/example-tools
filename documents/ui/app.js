@@ -1,4 +1,5 @@
 import { createOperation, manifest, me, readOnly, topic } from './__api.js';
+import { bringIn } from './bring-in.js';
 import { DocumentPage } from './document-page.js';
 import { afterLatest, askToRemoveDocument, documentsOf, documentsTopic, titleOf } from './documents.js';
 import { offerToIntroduceMyself, refreshMyProfile } from './lib/profiles.js';
@@ -96,4 +97,5 @@ startApp({
 	],
 });
 
+bringIn();
 refreshMyProfile();

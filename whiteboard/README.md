@@ -14,3 +14,4 @@ With the person's other tools:
 - **Gives** the boards, and a picture of each (`drawings`, `drawing`)
 - **Lets** them rename a board, or remove one of the person's (`change-drawing`, `remove-drawing`)
 - **Asks** who the person is (`identity`)
+- **Brings in**, when it is a clone just made, the boards, with their drawings, from the tool it was cloned from (`export-whiteboards`)

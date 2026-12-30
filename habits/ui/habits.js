@@ -91,7 +91,7 @@ export function redrawWithHabits({ $update, $onMounted, $onBeforeUnmount }) {
 
 // ---- Writing them ----
 
-async function topicForNewHabits() {
+export async function topicForNewHabits() {
 	await followMyTopics();
 	if (myTopics().length === 0) follow(await createSpace('habits'));
 	return myTopics()[0];
