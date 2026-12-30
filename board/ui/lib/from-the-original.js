@@ -4,6 +4,9 @@ import { toast } from './screens.js';
 // `author` is missing in an app from before it.
 const isMine = async () => !api.readOnly && Boolean(api.author) && (await api.author()) === (await api.me());
 
+// What the app says when no other tool has the function, or the person lets none.
+const NO_TOOL_ANSWERS = 'no other tool answers this';
+
 /** Whether nobody has written anything in the topic. */
 export const isTopicEmpty = async topicId => (await api.allLogsForTopic(topicId)).every(({ length }) => length === 0);
 
@@ -21,8 +24,8 @@ export async function bringInFromTheOriginal({ exportName, isEmpty, writeAll }) 
 	try {
 		part = await api.callOne(exportName);
 	} catch (error) {
-		// No other tool has it, or the person does not want to.
 		console.warn(error);
+		if (error.message !== NO_TOOL_ANSWERS) toast('No s’han pogut portar les dades de l’altra eina');
 		return;
 	}
 	// Something may have been written here while the app asked.

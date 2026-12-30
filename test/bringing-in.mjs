@@ -61,7 +61,10 @@ for (const tool of exporting) {
 		await b.execute(parts => { const { ops, members } = window.shared; ops.clear(); members.clear(); window.parts = parts; window.partAt = {}; }, parts);
 		await b.execute(name => { window.answers = { [name]: ({ from = 0 }) => { let at = 0; while (at < window.parts.length && from !== (at === 0 ? 0 : window.parts[at - 1].next)) at++; return window.parts[at]; } }; }, name);
 		await reload(t, 'joan'); assert.deepEqual(await askedFor(t, name), [], 'who was invited is not asked');
-		await sim('{ fails: (m, name) => m === "callOne" && name.startsWith("export-") }'); await reload(t, 'marta'); assert.equal(await operationCount(t), 0, 'the person said no'); assert.ok(!(await run('marta', 'return !!$(".dialog.modal-in, .toast.modal-in")')), 'and nothing is said'); await sim('{}');
+		await b.execute(name => { window.kept = window.answers; window.answers = { [name]: () => { throw new Error('no other tool answers this'); } }; }, name);
+		await reload(t, 'marta'); assert.equal(await operationCount(t), 0, 'the person said no'); assert.ok(!(await run('marta', 'return !!$(".dialog.modal-in, .toast.modal-in")')), 'and nothing is said');
+		await b.execute(() => { window.answers = window.kept; window.shared.called = []; });
+		await sim('{ fails: (m, name) => m === "callOne" && name.startsWith("export-") }'); await reload(t, 'marta'); assert.equal(await operationCount(t), 0, 'the original could not answer'); assert.match(await run('marta', 'return $(".toast.modal-in")?.textContent ?? ""'), /No s’han pogut portar/); await sim('{}');
 
 		await reload(t, 'marta'); await b.waitUntil(async () => (await operationCount(t)) > 0, { timeout: 8000, timeoutMsg: 'it is brought in' }); await until('marta', "!$('.dialog.modal-in')"); await b.pause(300);
 		assert.deepEqual(await comparable(t, tool, together(await exported(t, name))), original); await t.shot('brought-in');
