@@ -1,5 +1,4 @@
 import { manifest, me, offerApp, readOnly } from './__api.js';
-import { bringIn } from './bring-in.js';
 import { Game } from './game.js';
 import { followGames, gamesOfOthersNow, startHosting } from './live.js';
 import { avatarOf, introduceMyself, nameOf, profilesOf, refreshMyProfile } from './lib/profiles.js';
@@ -242,5 +241,4 @@ const app = startApp({
 	],
 });
 
-bringIn();
 refreshMyProfile();

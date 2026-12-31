@@ -13,11 +13,11 @@ for tool in "${@:-$(node -p "JSON.parse(require('fs').readFileSync('index.json')
 		node "test/$name.mjs" ios & running+=($!)
 		node "test/$name.mjs" md dark & running+=($!)
 		node test/at-bad-moments.mjs "$name" md & running+=($!)
+		[ "$name" = recipes ] && { node test/importing-recipes.mjs ios & running+=($!); node test/importing-recipes.mjs md dark & running+=($!); }
 	done
 done
 failed=0
 node test/definitions.mjs || failed=1
-node test/bringing-in.mjs "$@" || failed=1
 for pid in "${running[@]}"; do wait "$pid" || failed=1; done
 echo "screenshots: $SHOTS"
 exit $failed

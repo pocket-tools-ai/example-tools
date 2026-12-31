@@ -53,14 +53,10 @@ remove one of the person's: the rules keep that to its author. Each has its own 
 `inOrder` and of what `quizzesFrom` does, for a function cannot import: change them
 together.
 
-**In a clone.** A clone starts empty. When whoever cloned it opens it, `ui/bring-in.js` asks the tool
-it was cloned from for the quizzes, with their questions, with
-`functions/export-quizzes`, whose definition is also in `external-functions/`, for the clone to call it on the
-original. The app asks the person first. How those played ended stays: it is of the people who played.
-In a tool of your own, give it a name and a description of its own, the same in both places: with
-these, it would ask every other tool that started from this example. Once people have it, never change
-them, or the clones there are no longer find it. When there is something new to keep, export it
-too, if it is as useful with other people or alone.
+**For its clones.** A clone starts empty. `functions/export-quizzes` gives the quizzes, with their questions,
+for one to import from its original. How those played ended stays: it is of the people who played.
+This example does not import them yet: `recipes` shows how. In a tool of your own, give the function a name
+and a description of its own.
 
 ## How it is built
 

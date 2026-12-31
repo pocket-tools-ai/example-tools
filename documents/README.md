@@ -13,4 +13,4 @@ With the person's other tools:
 - **Gives** the documents with their text, all of them or those that say something (`documents`), or one (`document`)
 - **Lets** them rename a document (`change-document`) or remove it (`remove-document`)
 - **Asks** who the person is (`identity`)
-- **Brings in**, when it is a clone just made, the documents, with their text and formats, from the tool it was cloned from (`export-documents`)
+- **Gives** its clones the documents, with their text and formats (`export-documents`)

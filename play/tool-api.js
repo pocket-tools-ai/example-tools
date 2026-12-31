@@ -28,8 +28,8 @@ const listen = (listeners, listener) => (listeners.add(listener), () => listener
 export const offerApp = () => void shared.offers++;
 export const showingRoute = route => (window.shownRoute = route);
 export const me = async () => who;
-/** Nobody, for nothing to be brought in, unless `top.author` says who. */
-export const author = async () => top.author ?? null;
+/** `top.clonedFrom` says of which tool it is a clone for each one: `{ marta: 'original' }`. */
+export const clonedFrom = async () => top.clonedFrom?.[who] ?? null;
 export const manifest = async () => (await fetch('manifest.json')).json();
 export async function topic(topicType, key = '') {
 	await answering('topic', topicType, key);
@@ -195,18 +195,18 @@ const allowsIdentity = () =>
 
 // The other tools answer with the example that the definition of each function
 // gives, and `top.shared.called` has what they were asked. `top.answers` changes it: `{ stock: input => output }`.
-async function answerOf(name, input) {
+async function answerOf(name, input, tool) {
 	const response = await fetch(`external-functions/${name}.json`);
 	if (!response.ok) throw new Error(`${name} is not in external-functions/`);
 	const { outputSchema } = await response.json();
-	(shared.called ??= []).push({ who, name, input: copy(input) });
+	(shared.called ??= []).push({ who, name, input: copy(input), ...(tool && { tool }) });
 	return copy(top.answers?.[name] ? top.answers[name](input) : outputSchema.examples[0]);
 }
 
-export async function callOne(name, input = {}) {
+export async function callOne(name, input = {}, { tool } = {}) {
 	await answering('callOne', name);
 	if (readOnly) throw new Error(`no tool answers ${name}`);
-	if (name !== 'identity') return answerOf(name, input);
+	if (name !== 'identity') return answerOf(name, input, tool);
 	if (!shared.mayReadIdentity.has(who)) shared.mayReadIdentity.set(who, await allowsIdentity());
 	if (!shared.mayReadIdentity.get(who)) throw new Error('the person does not allow it');
 	return copy(identities()[who] ?? { name: '' });

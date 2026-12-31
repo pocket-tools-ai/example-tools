@@ -13,4 +13,4 @@ With the person's other tools:
 - **Lets** them add a recipe, change it and remove it (`add-recipe`, `change-recipe`, `remove-recipe`)
 - **Asks** them what there is at home, to mark what is missing (`stock`)
 - **Adds** the ingredients you choose to a shopping list (`add-tasks`)
-- **Brings in**, when it is a clone just made, the recipes, with their steps and photos, from the tool it was cloned from (`export-recipe-book`)
+- **Imports**, when it is an empty clone, the recipes you choose of the tool it was cloned from (`export-recipe-book`)

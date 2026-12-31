@@ -1,6 +1,5 @@
 import { manifest } from './__api.js';
 import { Board, NewCard, NewColumn } from './board-page.js';
-import { bringIn } from './bring-in.js';
 import { Card } from './card-page.js';
 import { refreshMyProfile } from './lib/profiles.js';
 import { startApp, theme } from './lib/screens.js';
@@ -20,5 +19,4 @@ startApp({
 	],
 });
 
-bringIn();
 refreshMyProfile();

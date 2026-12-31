@@ -1,5 +1,4 @@
 import { manifest, readOnly } from './__api.js';
-import { bringIn } from './bring-in.js';
 import { WEEKDAYS, daysAfter, longDay, today, weekdayOf } from './days.js';
 import { dayButtons } from './day-buttons.js';
 import { HabitPage } from './habit-page.js';
@@ -121,5 +120,3 @@ startApp({
 		{ path: '/habit/:habit/', component: HabitPage },
 	],
 });
-
-bringIn();

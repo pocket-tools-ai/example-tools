@@ -1,7 +1,6 @@
 import { createOperation, manifest, readOnly } from './__api.js';
 import { BoardPage } from './board-page.js';
 import { boardOpsOf, boardsFrom, boardsTopic, titleOf } from './boards.js';
-import { bringIn } from './bring-in.js';
 import { refreshMyProfile } from './lib/profiles.js';
 import { emptyScreen, firstNavbarClass, sayItWasNotSaved, startApp } from './lib/screens.js';
 import { boundsOf, linesOf } from './strokes.js';
@@ -81,5 +80,4 @@ startApp({
 	],
 });
 
-bringIn();
 refreshMyProfile();

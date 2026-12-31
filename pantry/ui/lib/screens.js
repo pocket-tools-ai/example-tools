@@ -60,11 +60,12 @@ export function confirmDiscard(onDiscard) {
 
 // ---- Screens ----
 
-/** A screen with nothing to show: why, or what to do, in the middle under an icon. */
-export const emptyScreen = ($h, { id, iosIcon, mdIcon, text }) => $h`
+/** A screen with nothing to show: why, or what to do, in the middle under an icon. `action` is a button under it, if there is one. */
+export const emptyScreen = ($h, { id, iosIcon, mdIcon, text, action = '' }) => $h`
 	<div class="empty display-flex flex-direction-column align-items-center justify-content-center text-align-center" id=${id} key=${id}>
 		${theme === 'ios' ? $h`<i class="icon f7-icons">${iosIcon}</i>` : $h`<i class="icon material-icons">${mdIcon}</i>`}
 		${text}
+		${action}
 	</div>`;
 
 // ---- Bars ----

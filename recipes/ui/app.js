@@ -1,8 +1,8 @@
 import { callOne, manifest, readOnly } from './__api.js';
 import { amountText, ingredientsFor } from './amounts.js';
 import { askWhatIsAtHome, atHomeOf } from './at-home.js';
-import { bringIn } from './bring-in.js';
 import { goneScreen } from './gone-screen.js';
+import { ImportRecipes, importButton } from './import-recipes.js';
 import {
 	confirmDestructive,
 	detailNavbarClass,
@@ -44,7 +44,7 @@ async function RecipeList(props, context) {
 		</li>`;
 
 	const emptyBook = () =>
-		emptyScreen($h, { id: 'empty', iosIcon: 'book', mdIcon: 'menu_book', text: readOnly ? 'Encara no hi ha cap recepta.' : 'Encara no hi ha cap recepta. Toca + per escriure la primera.' });
+		emptyScreen($h, { id: 'empty', iosIcon: 'book', mdIcon: 'menu_book', text: readOnly ? 'Encara no hi ha cap recepta.' : 'Encara no hi ha cap recepta. Toca + per escriure la primera.', action: importButton($h, context) });
 
 	const foundRecipes = () => {
 		const found = recipes.value.filter(recipe => hasInTitleOrIngredients(recipe, searched.value));
@@ -292,11 +292,10 @@ startApp({
 	colors: { primary: '#d9480f' },
 	routes: [
 		{ path: '/', component: RecipeList },
+		{ path: '/import/', popup: { component: ImportRecipes } },
 		{ path: '/recipe/new/', popup: { component: RecipeForm } },
 		{ path: '/recipe/:recipe/', component: Recipe },
 		{ path: '/recipe/:recipe/edit/', popup: { component: RecipeForm } },
 		{ path: '/recipe/:recipe/shopping/', popup: { component: Shopping } },
 	],
 });
-
-bringIn();
