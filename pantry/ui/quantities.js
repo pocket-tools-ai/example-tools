@@ -1,5 +1,14 @@
+import { language, translate } from './__api.js';
+
 // The rules accept these units and no other.
-export const UNIT_NAMES = { unitats: 'unitats', kg: 'quilos', g: 'grams', l: 'litres', ml: 'mil·lilitres', paquets: 'paquets' };
+export const UNIT_NAMES = {
+	unitats: translate('units'),
+	kg: translate('kilos'),
+	g: translate('grams'),
+	l: translate('litres'),
+	ml: translate('millilitres'),
+	paquets: translate('packets'),
+};
 
 const STEPS = { kg: 0.5, l: 0.5, g: 100, ml: 100 };
 export const stepOf = unit => STEPS[unit] ?? 1;
@@ -11,7 +20,7 @@ export const rounded = quantity => Math.round(quantity * 1000) / 1000;
 export const quantityAfter = (quantity, by) => Math.max(0, rounded(quantity + by));
 
 // Without the dot of the thousands, which would be read back as a decimal.
-export const quantityText = quantity => quantity.toLocaleString('ca', { useGrouping: false, maximumFractionDigits: 3 });
+export const quantityText = quantity => quantity.toLocaleString(language, { useGrouping: false, maximumFractionDigits: 3 });
 
 /** What someone typed, with a comma or a dot, or `null` if it is no quantity. */
 export function quantityFrom(text) {
@@ -22,5 +31,5 @@ export function quantityFrom(text) {
 /** Beside the number, `unitats` says nothing. */
 export function unitText(unit, quantity) {
 	if (unit === 'unitats') return '';
-	return unit === 'paquets' && quantity === 1 ? 'paquet' : unit;
+	return unit === 'paquets' ? translate('unit_packets', { count: quantity }) : unit;
 }

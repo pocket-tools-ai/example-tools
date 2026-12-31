@@ -1,4 +1,4 @@
-import { manifest, me, offerApp, readOnly } from './__api.js';
+import { manifest, me, offerApp, readOnly, translate } from './__api.js';
 import { bookingsOf, bookingsTopic, slotKey } from './bookings.js';
 import { bringIn } from './bring-in.js';
 import { capitalized, daysAfter, longDay, monthTitle, nearDay, numberOf, shortWeekday, today, weekWith } from './days.js';
@@ -24,9 +24,9 @@ const whenIs = ({ day, slot }) => `${nearDay(day)}, ${slot.times}`;
 
 const askToCancel = booking =>
 	confirmDestructive({
-		title: 'Alliberar el torn?',
-		text: `${escaped(booking.thing.name)}, ${whenIs(booking)}. El podrà reservar algú altre.`,
-		action: 'Allibera',
+		title: translate('free_slot_title'),
+		text: translate('free_slot_text', { thing: escaped(booking.thing.name), when: whenIs(booking) }),
+		action: translate('free_slot'),
 		onConfirm: () => write(bookingsTopic, 'cancel-booking', { booking: booking.hash }),
 	});
 
@@ -45,9 +45,9 @@ const askToBookAnyway = ($f7, events) =>
 		const lines = events.map(({ title, start, end, from }) => escaped(`${title}, ${end > start ? timesText(start, end) : start} (${from})`));
 		$f7.dialog
 			.create({
-				title: 'Ja tens una altra cosa',
+				title: translate('already_have_another'),
 				text: lines.join('<br>'),
-				buttons: [{ text: 'Cancel·la' }, { text: 'Reserva igualment', onClick: () => (isBooking = true) }],
+				buttons: [{ text: translate('cancel') }, { text: translate('book_anyway'), onClick: () => (isBooking = true) }],
 				verticalButtons: true,
 				on: { closed: () => resolve(isBooking) },
 			})
@@ -99,8 +99,8 @@ async function Slots(props, context) {
 		if (events.length === 0 || (await askToBookAnyway($f7, events))) {
 			await offerToIntroduceMyself();
 			// Each question may have been open for a while.
-			if (!things.value.some(({ hash }) => hash === thing.hash)) toast('Algú ho ha esborrat mentrestant');
-			else if (holderOf(thing, day, slot)) toast('Algú l’ha reservat mentrestant');
+			if (!things.value.some(({ hash }) => hash === thing.hash)) toast(translate('removed_meanwhile'));
+			else if (holderOf(thing, day, slot)) toast(translate('booked_meanwhile'));
 			else await write(bookingsTopic, 'book-slot', { thing: thing.hash, day, start: slot.start });
 		}
 		slotBeingBooked.value = null;
@@ -108,9 +108,9 @@ async function Slots(props, context) {
 
 	const askToRemove = thing =>
 		confirmDestructive({
-			title: 'Esborrar-ho?',
-			text: `«${escaped(thing.name)}» i totes les reserves que té desapareixeran per a tothom.`,
-			action: 'Esborra',
+			title: translate('remove_title'),
+			text: translate('remove_thing_text', { name: escaped(thing.name) }),
+			action: translate('remove'),
 			onConfirm: () => write(bookingsTopic, 'remove-thing', { thing: thing.hash }),
 		});
 
@@ -124,11 +124,13 @@ async function Slots(props, context) {
 	const lostBooking = booking => $h`
 		<div class="card lost" key=${booking.hash}>
 			<div class="card-content card-content-padding">
-				<div class="margin-bottom-half"><b>Aquest torn no és teu</b></div>
-				${booking.thing.name}, ${whenIs(booking)}: ${nameOf(profiles.value, booking.holder)} l’havia reservat abans. ${booking.isNext ? 'Si l’allibera, serà per a tu.' : 'I encara hi ha algú més abans que tu.'}
+				<div class="margin-bottom-half"><b>${translate('slot_not_yours')}</b></div>
+				${booking.isNext
+					? translate('lost_but_next', { thing: booking.thing.name, when: whenIs(booking), name: nameOf(profiles.value, booking.holder) })
+					: translate('lost_behind_others', { thing: booking.thing.name, when: whenIs(booking), name: nameOf(profiles.value, booking.holder) })}
 			</div>
 			<div class="card-footer justify-content-flex-end">
-				<a href="#" class="link" @click.prevent=${() => write(bookingsTopic, 'cancel-booking', { booking: booking.hash })}>Ja no el vull</a>
+				<a href="#" class="link" @click.prevent=${() => write(bookingsTopic, 'cancel-booking', { booking: booking.hash })}>${translate('no_longer_wanted')}</a>
 			</div>
 		</div>`;
 
@@ -137,8 +139,8 @@ async function Slots(props, context) {
 			<a href="/mine/" class="item-link item-content" id="my-bookings">
 				<div class="item-inner">
 					<div class="item-title">
-						Les teves reserves
-						<div class="item-footer">${mine.length > 0 ? `${mine[0].thing.name}, ${whenIs(mine[0])}` : 'Encara no en tens cap'}</div>
+						${translate('your_bookings')}
+						<div class="item-footer">${mine.length > 0 ? `${mine[0].thing.name}, ${whenIs(mine[0])}` : translate('none_yours_yet')}</div>
 					</div>
 					<div class="item-after">${mine.length > 0 && $h`<span class="badge">${mine.length}</span>`}</div>
 				</div>
@@ -160,9 +162,9 @@ async function Slots(props, context) {
 		return $h`
 			<div id="week" key="week">
 				<div class="display-flex justify-content-space-between align-items-center" id="week-bar">
-					<a href="#" class=${`link icon-only ${isThisWeek ? 'disabled' : ''}`} id="previous" aria-label="Setmana anterior" @click.prevent=${() => (pickedDay.value = daysAfter(dayShown(), -7))}><i class="icon icon-prev"></i></a>
+					<a href="#" class=${`link icon-only ${isThisWeek ? 'disabled' : ''}`} id="previous" aria-label=${translate('previous_week')} @click.prevent=${() => (pickedDay.value = daysAfter(dayShown(), -7))}><i class="icon icon-prev"></i></a>
 					<strong>${monthTitle(dayShown())}</strong>
-					<a href="#" class="link icon-only" id="next" aria-label="Setmana següent" @click.prevent=${() => (pickedDay.value = daysAfter(dayShown(), 7))}><i class="icon icon-next"></i></a>
+					<a href="#" class="link icon-only" id="next" aria-label=${translate('next_week')} @click.prevent=${() => (pickedDay.value = daysAfter(dayShown(), 7))}><i class="icon icon-next"></i></a>
 				</div>
 				<div class="calendar calendar-inline">
 					<div class="calendar-week-header">${days.map(day => $h`<div class="calendar-week-day" key=${day}>${shortWeekday(day)}</div>`)}</div>
@@ -196,10 +198,10 @@ async function Slots(props, context) {
 		}
 		return isMine
 			? $h`<li key=${`${slot.start}-mine`}><a href="#" class="item-link item-content" @click.prevent=${() => askToCancel(booking)}>
-				${content(icon('checkmark_circle_fill', 'check_circle'), $h`<b class="text-color-primary">Teu</b>`)}
+				${content(icon('checkmark_circle_fill', 'check_circle'), $h`<b class="text-color-primary">${translate('yours')}</b>`)}
 			</a></li>`
 			: $h`<li key=${`${slot.start}-free`}><a href="#" class="item-link item-content" @click.prevent=${() => book(thing, day, slot)}>
-				${content(icon('plus_circle', 'add_circle_outline'), isBeingBooked ? 'Reservant…' : 'Lliure')}
+				${content(icon('plus_circle', 'add_circle_outline'), isBeingBooked ? translate('booking_it') : translate('free'))}
 			</a></li>`;
 	};
 
@@ -209,10 +211,10 @@ async function Slots(props, context) {
 			<div class="block-title" id="picked-day">${capitalized(longDay(day))}</div>
 			${slots.length > 0
 				? $h`<div class="list list-strong inset list-dividers-ios no-chevron" key="some"><ul id="slots">${slots.map(slot => slotRow(thing, day, slot))}</ul></div>`
-				: $h`<div class="block text-align-center" id="no-slots" key="none">Avui ja no queda cap torn.</div>`}
+				: $h`<div class="block text-align-center" id="no-slots" key="none">${translate('no_slots_left')}</div>`}
 			${thing.author === myId &&
 			$h`<div class="list list-strong inset" key="remove"><ul>
-				<li><a href="#" class="list-button color-red" id="thing-remove" @click.prevent=${() => askToRemove(thing)}>Esborra «${thing.name}»</a></li>
+				<li><a href="#" class="list-button color-red" id="thing-remove" @click.prevent=${() => askToRemove(thing)}>${translate('remove_thing', { name: thing.name })}</a></li>
 			</ul></div>`}
 		</div>`;
 	};
@@ -239,18 +241,18 @@ async function Slots(props, context) {
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
 					<div class="title">${name}</div>
-					${$theme.ios && $h`<div class="right"><a href="/thing/new/" class="link icon-only" id="add-button" aria-label="Afegeix"><i class="icon f7-icons">plus</i></a></div>`}
+					${$theme.ios && $h`<div class="right"><a href="/thing/new/" class="link icon-only" id="add-button" aria-label=${translate('add')}><i class="icon f7-icons">plus</i></a></div>`}
 					${$theme.ios && $h`<div class="title-large"><div class="title-large-text">${name}</div></div>`}
 				</div>
 			</div>
 			${$theme.md &&
 			$h`<div class="fab fab-right-bottom">
-				<a href="/thing/new/" id="add-button" aria-label="Afegeix"><i class="icon material-icons">add</i></a>
+				<a href="/thing/new/" id="add-button" aria-label=${translate('add')}><i class="icon material-icons">add</i></a>
 			</div>`}
 			<div class="page-content">
 				${things.value.length > 0
 					? whatThereIsToBook()
-					: emptyScreen($h, { id: 'empty', iosIcon: 'calendar_badge_plus', mdIcon: 'event_available', text: readOnly ? 'No hi ha res per reservar.' : 'Encara no hi ha res per reservar. Toca + per afegir una bugaderia, un cotxe, una pista o el que compartiu.' })}
+					: emptyScreen($h, { id: 'empty', iosIcon: 'calendar_badge_plus', mdIcon: 'event_available', text: readOnly ? translate('empty_to_look_at') : translate('empty') })}
 			</div>
 		</div>`;
 }
@@ -270,7 +272,7 @@ async function MyBookings(props, context) {
 						${booking.thing.name}
 						<div class="item-footer">${capitalized(whenIs(booking))}</div>
 					</div>
-					<div class="item-after"><a href="#" class="button button-large" @click.prevent=${() => askToCancel(booking)}>Allibera</a></div>
+					<div class="item-after"><a href="#" class="button button-large" @click.prevent=${() => askToCancel(booking)}>${translate('free_slot')}</a></div>
 				</div>
 			</div>
 		</li>`;
@@ -282,14 +284,14 @@ async function MyBookings(props, context) {
 			<div class=${navbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
-					<div class="left"><a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a></div>
-					<div class="title">Les teves reserves</div>
+					<div class="left"><a href="#" class="link back" aria-label=${translate('back')}><i class="icon icon-back"></i></a></div>
+					<div class="title">${translate('your_bookings')}</div>
 				</div>
 			</div>
 			<div class="page-content">
 				${mine.length > 0
 					? $h`<div class="list list-strong inset list-dividers-ios" key="some"><ul id="mine">${mine.map(row)}</ul></div>`
-					: emptyScreen($h, { id: 'none-mine', iosIcon: 'calendar', mdIcon: 'event_available', text: 'No tens cap reserva. Toca un torn lliure i serà teu.' })}
+					: emptyScreen($h, { id: 'none-mine', iosIcon: 'calendar', mdIcon: 'event_available', text: translate('no_bookings') })}
 			</div>
 		</div>`;
 	};

@@ -1,3 +1,5 @@
+import { language, translate } from './__api.js';
+
 // When a photo was taken is text, `2026-03-14T10:22:05`, as the clock where it
 // was taken said: it sorts and compares as it is, and no time zone moves it.
 // A Date is only for the screen.
@@ -21,11 +23,11 @@ const capitalized = text => text[0].toUpperCase() + text.slice(1);
 
 export function shownDay(taken) {
 	const day = dayOf(taken);
-	if (day === daysAgo(0)) return 'Avui';
-	if (day === daysAgo(1)) return 'Ahir';
+	if (day === daysAgo(0)) return translate('today');
+	if (day === daysAgo(1)) return translate('yesterday');
 	const isThisYear = day.slice(0, 4) === daysAgo(0).slice(0, 4);
 	return capitalized(
-		new Date(taken).toLocaleDateString('ca', { weekday: 'long', day: 'numeric', month: 'long', ...(!isThisYear && { year: 'numeric' }) }),
+		new Date(taken).toLocaleDateString(language, { weekday: 'long', day: 'numeric', month: 'long', ...(!isThisYear && { year: 'numeric' }) }),
 	);
 }
 

@@ -1,1 +1,10 @@
-{"name": "Enfonsar la flota", "icon": "icon.svg"}
+{
+	"name": "Enfonsar la flota",
+	"icon": "icon.svg",
+	"language": "ca",
+	"translations": {
+		"en": {
+			"name": "Battleship"
+		}
+	}
+}

@@ -1,3 +1,4 @@
+import { translate } from './__api.js';
 import { toast } from './lib/screens.js';
 
 const SIDE = 320;
@@ -34,7 +35,7 @@ export async function choosePicture(input) {
 		return { blob, url: await addressOf(blob) };
 	} catch (error) {
 		console.warn(error);
-		toast('No s’ha pogut obrir aquesta imatge');
+		toast(translate('picture_not_opened'));
 		return null;
 	}
 }

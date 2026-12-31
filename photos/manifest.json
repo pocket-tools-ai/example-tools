@@ -1,1 +1,10 @@
-{"name": "Fotos", "icon": "icon.svg"}
+{
+	"name": "Fotos",
+	"icon": "icon.svg",
+	"language": "ca",
+	"translations": {
+		"en": {
+			"name": "Photos"
+		}
+	}
+}

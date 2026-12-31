@@ -1,3 +1,4 @@
+import { language, translate } from './__api.js';
 import { dayOf, monthTitle, startOf, today } from './days.js';
 import { habitWith, markOrUnmark, redrawWithHabits } from './habits.js';
 
@@ -32,7 +33,7 @@ export function HabitMonth(props, context) {
 
 	$onMounted(() => {
 		calendar = $f7.calendar.create({
-			locale: 'ca',
+			locale: language,
 			containerEl: $el.value.find('.month-days')[0],
 			multiple: true,
 			toolbar: false,
@@ -53,9 +54,9 @@ export function HabitMonth(props, context) {
 	return () => $h`
 		<div id="habit-month">
 			<div class="display-flex justify-content-space-between align-items-center padding-horizontal">
-				<a href="#" class="link icon-only" id="previous" aria-label="Mes anterior" @click.prevent=${() => calendar.prevMonth()}><i class="icon icon-prev"></i></a>
+				<a href="#" class="link icon-only" id="previous" aria-label=${translate('previous_month')} @click.prevent=${() => calendar.prevMonth()}><i class="icon icon-prev"></i></a>
 				<strong id="month-title">${monthTitle(month.value)}</strong>
-				<a href="#" class=${`link icon-only ${month.value >= today().slice(0, 7) ? 'disabled' : ''}`} id="next" aria-label="Mes següent" @click.prevent=${() => calendar.nextMonth()}><i class="icon icon-next"></i></a>
+				<a href="#" class=${`link icon-only ${month.value >= today().slice(0, 7) ? 'disabled' : ''}`} id="next" aria-label=${translate('next_month')} @click.prevent=${() => calendar.nextMonth()}><i class="icon icon-next"></i></a>
 			</div>
 			<div class="month-days"></div>
 		</div>`;

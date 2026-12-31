@@ -16,6 +16,10 @@ Open a pull request with a folder and its entry in `index.json`:
 that the others do not show. Keep it small, and give it a `scenarios.json`
 with what its rules must accept and refuse.
 
+Each is in Catalan and in English: no text is in the code, all of it is in
+`translations/`, the same messages in both, and its name in `manifest.json`. A
+tool started from one keeps only the language of whoever starts it.
+
 Tools ask each other for things through `functions/` and `external-functions/`, and
 meet only on a definition that is word for word the same. Before writing one, look
 for it in the others: `grep -rl '"name": "events"' .`. A function is about a kind of
@@ -32,7 +36,7 @@ edits them, so every pull request is read by a person first.
 ## Trying them
 
 `node play/server.mjs` shows them at http://localhost:4180, as two people side
-by side, on a stand-in for the app that keeps everything in memory.
+by side, in either language, on a stand-in for the app that keeps everything in memory.
 
 ## Testing them
 

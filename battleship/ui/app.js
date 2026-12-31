@@ -1,4 +1,4 @@
-import { manifest, me, readOnly } from './__api.js';
+import { manifest, me, readOnly, translate } from './__api.js';
 import { avatarOf, nameOf, offerToIntroduceMyself, profilesOf, refreshMyProfile } from './lib/profiles.js';
 import { emptyScreen, firstNavbarClass, navbarClass, startApp } from './lib/screens.js';
 import { Match, resultText } from './match-page.js';
@@ -57,21 +57,21 @@ async function Matches(props, context) {
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
 					<div class="title">${name}</div>
-					${$theme.ios && $h`<div class="right"><a href="/new/" class="link icon-only" id="new-match" aria-label="Partida nova"><i class="icon f7-icons">plus</i></a></div>`}
+					${$theme.ios && $h`<div class="right"><a href="/new/" class="link icon-only" id="new-match" aria-label=${translate('new_match')}><i class="icon f7-icons">plus</i></a></div>`}
 					${$theme.ios && $h`<div class="title-large"><div class="title-large-text">${name}</div></div>`}
 				</div>
 			</div>
 			${$theme.md &&
 			$h`<div class="fab fab-right-bottom">
-				<a href="/new/" id="new-match" aria-label="Partida nova"><i class="icon material-icons">add</i></a>
+				<a href="/new/" id="new-match" aria-label=${translate('new_match')}><i class="icon material-icons">add</i></a>
 			</div>`}
 			<div class="page-content">
-				${group('requests', 'Volen jugar amb tu', matches.filter(({ history }) => isRequest(history.now)))}
-				${group('my-turn', 'Et toca', matches.filter(({ history }) => isMyTurn(history.now) && !isRequest(history.now)))}
-				${group('their-turn', 'Esperant', matches.filter(({ history }) => isGoingOn(history.now) && !isMyTurn(history.now)))}
-				${group('over', 'Acabades', matches.filter(({ history }) => !isGoingOn(history.now)))}
+				${group('requests', translate('want_to_play'), matches.filter(({ history }) => isRequest(history.now)))}
+				${group('my-turn', translate('your_turn'), matches.filter(({ history }) => isMyTurn(history.now) && !isRequest(history.now)))}
+				${group('their-turn', translate('waiting'), matches.filter(({ history }) => isGoingOn(history.now) && !isMyTurn(history.now)))}
+				${group('over', translate('finished'), matches.filter(({ history }) => !isGoingOn(history.now)))}
 				${matches.length === 0 &&
-				emptyScreen($h, { id: 'empty', iosIcon: 'gamecontroller', mdIcon: 'sports_esports', text: readOnly ? 'Aquí hi ha les partides de cadascú. Per jugar cal l’app.' : 'Encara no tens cap partida. Toca + per començar-ne una.' })}
+				emptyScreen($h, { id: 'empty', iosIcon: 'gamecontroller', mdIcon: 'sports_esports', text: readOnly ? translate('matches_need_the_app') : translate('no_matches') })}
 			</div>
 		</div>`;
 	};
@@ -95,7 +95,7 @@ async function ChoosePlayer(props, context) {
 				<div class="item-media">${avatarOf($h, profiles.value, person)}</div>
 				<div class="item-inner">
 					<div class="item-title">${nameOf(profiles.value, person)}
-						${isGoingOn(historyWith(person).now) && $h`<div class="item-footer">Ja teniu una partida</div>`}</div>
+						${isGoingOn(historyWith(person).now) && $h`<div class="item-footer">${translate('you_have_a_match')}</div>`}</div>
 				</div>
 			</a>
 		</li>`;
@@ -109,18 +109,18 @@ async function ChoosePlayer(props, context) {
 					<div class="navbar-bg"></div>
 					<div class="navbar-inner">
 						<div class="left">
-							<a href="#" class="link popup-close" aria-label="Cancel·la">
-								<span class="if-not-md">Cancel·la</span>
+							<a href="#" class="link popup-close" aria-label=${translate('cancel')}>
+								<span class="if-not-md">${translate('cancel')}</span>
 								<i class="icon material-icons md-only">close</i>
 							</a>
 						</div>
-						<div class="title">Amb qui?</div>
+						<div class="title">${translate('with_whom')}</div>
 					</div>
 				</div>
 				<div class="page-content">
 					${people.length > 0
 						? $h`<div class=${`list list-strong-ios inset-ios list-dividers-ios ${$theme.md ? 'no-chevron' : ''}`}><ul id="people">${people.map(row)}</ul></div>`
-						: emptyScreen($h, { id: 'nobody', iosIcon: 'person_2', mdIcon: 'group', text: 'Encara no hi ha ningú més. Comparteix l’eina amb qui vulguis jugar, i sortirà aquí quan l’obri.' })}
+						: emptyScreen($h, { id: 'nobody', iosIcon: 'person_2', mdIcon: 'group', text: translate('nobody_to_play_with') })}
 				</div>
 			</div></div>
 		</div>`;

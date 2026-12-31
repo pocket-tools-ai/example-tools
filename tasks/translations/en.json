@@ -1,0 +1,43 @@
+{
+	"messages": {
+		"add": "Add",
+		"added_by": "Added by {name}",
+		"already_gone": "This is gone: someone deleted it.",
+		"back": "Back",
+		"bringing_in": "Bringing the other tool’s data over",
+		"cancel": "Cancel",
+		"comment": "Comment",
+		"comments": "Comments",
+		"discard": "Discard",
+		"discard_title": "Discard what you’ve written?",
+		"empty": "The list is empty. Tap + to add something.",
+		"empty_to_look_at": "The list is empty.",
+		"example_task": "Apples",
+		"goes_for_everyone": "“{what}” will be gone for everyone.",
+		"keep_editing": "Keep editing",
+		"new_task": "New task",
+		"no_comments": "There are no comments yet.",
+		"not_all_brought_in": "Not all the data could be brought over",
+		"not_saved": "It couldn’t be saved",
+		"original_not_reached": "The other tool’s data couldn’t be brought over",
+		"others_will_see_it": "It’s what the others will see.",
+		"profile_not_saved": "Your profile couldn’t be saved",
+		"remove": "Delete",
+		"remove_title": "Delete it?",
+		"save": "Save",
+		"send": "Send",
+		"someone": "someone",
+		"task_name": "Name of the task",
+		"what": "What",
+		"what_is_your_name": "What’s your name?"
+	},
+	"functionTitles": {
+		"add-tasks": "Add things to the list",
+		"change-task": "Change something to do",
+		"export-task-list": "Bring the list to a copy",
+		"identity": "Know your name and see your picture",
+		"remove-task": "Remove something to do",
+		"task": "See something to do",
+		"tasks": "See what there is to do"
+	}
+}

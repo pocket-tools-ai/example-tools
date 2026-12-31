@@ -1,4 +1,4 @@
-import { topic } from './__api.js';
+import { topic, translate } from './__api.js';
 import { capitalized, dayWithWeekday } from './days.js';
 import { topicStores } from './lib/logs.js';
 
@@ -57,4 +57,4 @@ export function leadersOf(poll) {
 	return most === 0 ? [] : results.filter(({ voters }) => voters.length === most);
 }
 
-export const votesText = count => (count === 1 ? '1 vot' : `${count} vots`);
+export const votesText = count => translate('votes', { count });

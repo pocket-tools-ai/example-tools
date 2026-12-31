@@ -1,4 +1,5 @@
 /* global Framework7 */
+import { translate } from './__api.js';
 import { theme } from './lib/screens.js';
 
 const iconOf = ([iosIcon, mdIcon]) =>
@@ -10,7 +11,7 @@ export function openMenu(button, title, choices) {
 	Framework7.instance.actions
 		.create(
 			theme === 'ios'
-				? { buttons: [[{ text: title, label: true }, ...buttons], [{ text: 'Cancel·la', strong: true }]] }
+				? { buttons: [[{ text: title, label: true }, ...buttons], [{ text: translate('cancel'), strong: true }]] }
 				: { targetEl: button, forceToPopover: true, backdrop: false, cssClass: 'menu', buttons },
 		)
 		.open();

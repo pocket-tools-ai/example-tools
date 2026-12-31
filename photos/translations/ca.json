@@ -1,0 +1,70 @@
+{
+	"messages": {
+		"add": "Afegeix",
+		"add_people": "Afegeix gent",
+		"add_photos": "Afegeix fotos",
+		"adding_photos": "S’estan afegint les fotos",
+		"album_name": "Nom de l’àlbum",
+		"albums_need_the_app": "Els àlbums són privats: només els veuen, amb l’app, les persones que hi són.",
+		"back": "Enrere",
+		"cancel": "Cancel·la",
+		"choose_photos": "Tria fotos",
+		"close": "Tanca",
+		"create": "Crea",
+		"discard": "Descarta",
+		"discard_title": "Descartar el que has escrit?",
+		"empty": "Encara no tens cap àlbum. Toca + i comparteix fotos amb qui vulguis.",
+		"example_album": "Vacances",
+		"how_far": "{number} de {count}",
+		"keep_editing": "Continua editant",
+		"keep_it_open": "Mantén l’eina oberta fins que acabi.",
+		"leave": "Surt",
+		"leave_album": "Surt de l’àlbum",
+		"leave_album_text": "Ja no en veuràs les fotos. Les que hi has afegit s’hi quedaran.",
+		"leave_album_title": "Sortir de l’àlbum?",
+		"leave_as_last_one": "Només hi ets tu: ningú no en podrà tornar a veure les fotos.",
+		"name": "Nom",
+		"new_album": "Àlbum nou",
+		"no_photos": "Cap foto",
+		"no_photos_yet": "Encara no hi ha cap foto. Toca + per afegir les primeres.",
+		"nobody_else_to_add": "No hi ha ningú més per afegir. Comparteix l’eina amb qui vulguis, i sortirà aquí quan l’obri.",
+		"nobody_else_yet": "Encara no hi ha ningú més. Comparteix l’eina amb qui vulguis, i el podràs afegir a l’àlbum quan l’obri.",
+		"not_in_album": "No ets en aquest àlbum. Només el veuen les persones que hi són.",
+		"not_now": "Ara no",
+		"not_saved": "No s’ha pogut desar",
+		"others_will_see_it": "És el que veuran els altres.",
+		"people_not_added": {
+			"one": "No s’ha pogut afegir {names}. Demana-li que obri l’eina i torna-ho a provar.",
+			"other": "No s’ha pogut afegir {names}. Demana’ls que obrin l’eina i torna-ho a provar."
+		},
+		"photos": {
+			"one": "{count} foto",
+			"other": "{count} fotos"
+		},
+		"photos_not_added": {
+			"one": "Una foto no s’ha afegit",
+			"other": "{count} fotos no s’han afegit"
+		},
+		"photos_not_opened": {
+			"one": "Una de les fotos no s’ha pogut obrir",
+			"other": "{count} de les fotos no s’han pogut obrir"
+		},
+		"profile_not_saved": "No s’ha pogut desar el teu perfil",
+		"remove": "Esborra",
+		"remove_photo_text": "Ningú de l’àlbum la podrà tornar a veure.",
+		"remove_photo_title": "Esborrar la foto?",
+		"save": "Desa",
+		"someone": "algú",
+		"take_photo": "Fes una foto",
+		"today": "Avui",
+		"try_again": "Torna-hi",
+		"try_again_question": "Vols tornar-ho a provar?",
+		"what_is_your_name": "Com et dius?",
+		"what_people_can_do": "Tothom qui hi és veu totes les fotos, en pot afegir i pot afegir més gent.",
+		"who_is_in_it": "Qui hi és",
+		"with_whom_label": "Amb qui",
+		"yesterday": "Ahir",
+		"you": "Tu",
+		"you_were_added": "T’han afegit a un àlbum. Obre l’eina per veure’n les fotos."
+	}
+}

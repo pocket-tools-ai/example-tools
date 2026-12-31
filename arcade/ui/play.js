@@ -1,4 +1,4 @@
-import { me, readOnly } from './__api.js';
+import { me, readOnly, translate } from './__api.js';
 import { jump, newGame, step, STEP_SECONDS } from './flock.js';
 import { animate, celebrate, newScene, paint } from './scene.js';
 import { bestPointsOf, ofThisWeek, publishScore, scoresOf } from './scores.js';
@@ -38,11 +38,11 @@ export async function Play(props, context) {
 	};
 
 	const verdictOf = newPoints => {
-		if (newPoints === 0) return 'Salta quan els punts blancs assenyalin l’ovella de dalt.';
+		if (newPoints === 0) return translate('when_to_jump');
 		if (readOnly) return '';
-		if (newPoints > myRecord()) return 'Rècord nou!';
-		if (newPoints > myBestThisWeek()) return 'La teva millor d’aquesta setmana!';
-		return `El teu rècord és ${myRecord()}.`;
+		if (newPoints > myRecord()) return translate('new_record');
+		if (newPoints > myBestThisWeek()) return translate('best_this_week');
+		return translate('your_record_is', { points: myRecord() });
 	};
 
 	let endShown;
@@ -130,27 +130,27 @@ export async function Play(props, context) {
 		<div class="game-veil display-flex flex-direction-column align-items-center justify-content-center text-align-center padding" id="result" key="result">
 			<div class=${`points ${isRecord ? 'points-record' : ''}`}>${total}</div>
 			<div class="verdict">${verdict}</div>
-			${unsavedPoints.value > 0 && $h`<a href="#" class="button button-large button-round button-tonal color-white" id="save-again" key="save-again" @click.prevent=${() => keepIfBest(0)}>Torna a desar els ${unsavedPoints.value} punts</a>`}
-			<a href="#" class="button button-large button-round button-fill" id="again" key="again" @click.prevent=${playAgain}>Torna-hi</a>
-			<a href="#" class="button button-large button-round color-white back" id="leave" key="leave">Classificació</a>
+			${unsavedPoints.value > 0 && $h`<a href="#" class="button button-large button-round button-tonal color-white" id="save-again" key="save-again" @click.prevent=${() => keepIfBest(0)}>${translate('save_points_again', { count: unsavedPoints.value })}</a>`}
+			<a href="#" class="button button-large button-round button-fill" id="again" key="again" @click.prevent=${playAgain}>${translate('play_again')}</a>
+			<a href="#" class="button button-large button-round color-white back" id="leave" key="leave">${translate('leaderboard')}</a>
 		</div>`;
 
 	return () => $h`
 		<div class="page no-navbar no-swipeback" data-name="play">
 			<div class="game">
 				<!-- Phones allow sound when the finger is lifted, not when it touches. -->
-				<canvas id="scene" aria-label="El joc: toca per saltar" @pointerdown=${tapped} @pointerup=${allowSound}></canvas>
+				<canvas id="scene" aria-label=${translate('the_game')} @pointerdown=${tapped} @pointerup=${allowSound}></canvas>
 				${result.value
 					? end(result.value)
 					: $h`<div class="game-score text-align-center" key="score">
 						<div class="points" id="points">${points.value}</div>
-						${myRecord() > 0 && $h`<div>Rècord ${myRecord()}</div>`}
+						${myRecord() > 0 && $h`<div>${translate('record', { points: myRecord() })}</div>`}
 					</div>`}
-				${points.value === 0 && !result.value && !isPaused.value && $h`<div class="game-hint verdict text-align-center" id="how-to" key="how-to">Toca per saltar a l’ovella de dalt</div>`}
-				${isPaused.value && $h`<div class="game-veil verdict display-flex align-items-center justify-content-center" id="paused" key="paused">En pausa. Toca per continuar</div>`}
+				${points.value === 0 && !result.value && !isPaused.value && $h`<div class="game-hint verdict text-align-center" id="how-to" key="how-to">${translate('tap_to_jump')}</div>`}
+				${isPaused.value && $h`<div class="game-veil verdict display-flex align-items-center justify-content-center" id="paused" key="paused">${translate('paused')}</div>`}
 				<div class="game-bar display-flex justify-content-space-between">
-					<a href="#" class="link icon-only back" id="close" aria-label="Surt">${icon('xmark', 'close')}</a>
-					<a href="#" class="link icon-only" id="sound" aria-label=${hasSound.value ? 'Treu el so' : 'Posa el so'} @click.prevent=${switchSound}>
+					<a href="#" class="link icon-only back" id="close" aria-label=${translate('leave')}>${icon('xmark', 'close')}</a>
+					<a href="#" class="link icon-only" id="sound" aria-label=${hasSound.value ? translate('sound_off') : translate('sound_on')} @click.prevent=${switchSound}>
 						${hasSound.value ? icon('speaker_2_fill', 'volume_up') : icon('speaker_slash_fill', 'volume_off')}
 					</a>
 				</div>

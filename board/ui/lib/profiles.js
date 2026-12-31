@@ -1,15 +1,5 @@
 /* global Framework7 */
-import {
-	allLogsForTopic,
-	blobUrl,
-	callOne,
-	createOperation,
-	getLog,
-	me,
-	readOnly,
-	storeBlob,
-	topic,
-} from '../__api.js';
+import { allLogsForTopic, blobUrl, callOne, createOperation, getLog, me, readOnly, storeBlob, topic, translate } from '../__api.js';
 import { topicStores } from './logs.js';
 
 const myId = await me();
@@ -29,7 +19,7 @@ export const profilesOf = topicStores('profiles', { profiles: latestProfiles });
 export function nameOf(profiles, person) {
 	if (person === myId) return 'tu';
 	const name = profiles.get(person)?.name;
-	if (!name) return 'algú';
+	if (!name) return translate('someone');
 	const isShared = [...profiles].some(([other, profile]) => other !== person && profile.name === name);
 	return isShared ? `${name} (${person.slice(0, 4)})` : name;
 }
@@ -101,8 +91,8 @@ async function copyProfileFromTheApp() {
 const askForMyName = () =>
 	new Promise(resolve => {
 		Framework7.instance.dialog.prompt(
-			'És el que veuran els altres.',
-			'Com et dius?',
+			translate('others_will_see_it'),
+			translate('what_is_your_name'),
 			value => resolve(shortened(value)),
 			() => resolve(''),
 		);
@@ -110,7 +100,7 @@ const askForMyName = () =>
 
 function failed(error) {
 	console.warn(error);
-	Framework7.instance.toast.show({ text: 'No s’ha pogut desar el teu perfil', closeTimeout: 2500 });
+	Framework7.instance.toast.show({ text: translate('profile_not_saved'), closeTimeout: 2500 });
 }
 
 /**

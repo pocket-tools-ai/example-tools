@@ -1,3 +1,5 @@
+import { language } from './__api.js';
+
 // Days are text, `2026-03-14`, and months `2026-03`: they sort and compare as
 // they are, and no time zone moves them. A Date is only for the screen, at
 // noon, so a change of hour never lands on another day.
@@ -14,7 +16,7 @@ export const today = () => dayOf(new Date());
 const capitalized = text => text[0].toUpperCase() + text.slice(1);
 
 export const monthTitle = month =>
-	capitalized(dateOf(`${month}-01`).toLocaleDateString('ca', { month: 'long', year: 'numeric' }));
+	capitalized(dateOf(`${month}-01`).toLocaleDateString(language, { month: 'long', year: 'numeric' }));
 
 export const longDay = day =>
-	capitalized(dateOf(day).toLocaleDateString('ca', { weekday: 'long', day: 'numeric', month: 'long' }));
+	capitalized(dateOf(day).toLocaleDateString(language, { weekday: 'long', day: 'numeric', month: 'long' }));

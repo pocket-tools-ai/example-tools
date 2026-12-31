@@ -1,4 +1,4 @@
-import { createOperation, manifest, me, readOnly, topic } from './__api.js';
+import { createOperation, manifest, me, readOnly, topic, translate } from './__api.js';
 import { bringIn } from './bring-in.js';
 import { DocumentPage } from './document-page.js';
 import { afterLatest, askToRemoveDocument, documentsOf, documentsTopic, titleOf } from './documents.js';
@@ -50,7 +50,7 @@ async function List(props, context) {
 		<a href=${`/document/${document.hash}/`} class="item-link item-content">
 			<div class="item-inner">
 				<div class="item-title-row"><div class="item-title">${titleOf(document)}</div></div>
-				<div class="item-text">${document.beginning || 'Encara no hi ha res escrit'}</div>
+				<div class="item-text">${document.beginning || translate('nothing_written')}</div>
 			</div>
 		</a>`;
 
@@ -62,7 +62,7 @@ async function List(props, context) {
 				<li class="swipeout" key=${document.hash}>
 					<div class="swipeout-content">${row(document)}</div>
 					<div class="swipeout-actions-right">
-						<a href="#" class="swipeout-close color-red" @click.prevent=${() => askToRemoveDocument(document)}>Esborra</a>
+						<a href="#" class="swipeout-close color-red" @click.prevent=${() => askToRemoveDocument(document)}>${translate('remove')}</a>
 					</div>
 				</li>`
 			: $h`<li key=${document.hash}>${row(document)}</li>`;
@@ -73,18 +73,18 @@ async function List(props, context) {
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
 					<div class="title">${name}</div>
-					${$theme.ios && $h`<div class="right"><a href="#" class="link icon-only" id="add-button" aria-label="Afegeix" @click.prevent=${add}><i class="icon f7-icons">plus</i></a></div>`}
+					${$theme.ios && $h`<div class="right"><a href="#" class="link icon-only" id="add-button" aria-label=${translate('add')} @click.prevent=${add}><i class="icon f7-icons">plus</i></a></div>`}
 					${$theme.ios && $h`<div class="title-large"><div class="title-large-text">${name}</div></div>`}
 				</div>
 			</div>
 			${$theme.md &&
 			$h`<div class="fab fab-right-bottom">
-				<a href="#" id="add-button" aria-label="Afegeix" @click.prevent=${add}><i class="icon material-icons">add</i></a>
+				<a href="#" id="add-button" aria-label=${translate('add')} @click.prevent=${add}><i class="icon material-icons">add</i></a>
 			</div>`}
 			<div class="page-content">
 				${documents.value.length > 0
 					? $h`<div class=${`list media-list list-strong inset list-dividers-ios ${$theme.md ? 'no-chevron' : ''}`}><ul id="documents">${documents.value.map(listItem)}</ul></div>`
-					: emptyScreen($h, { id: 'empty', iosIcon: 'doc_text', mdIcon: 'description', text: readOnly ? 'No hi ha cap document.' : 'No hi ha cap document. Toca + per començar-ne un.' })}
+					: emptyScreen($h, { id: 'empty', iosIcon: 'doc_text', mdIcon: 'description', text: readOnly ? translate('empty_to_look_at') : translate('empty') })}
 			</div>
 		</div>`;
 }

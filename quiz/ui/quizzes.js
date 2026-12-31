@@ -1,4 +1,4 @@
-import { me, topic } from './__api.js';
+import { language, me, topic, translate } from './__api.js';
 import { topicStores } from './lib/logs.js';
 import { nameOf } from './lib/profiles.js';
 
@@ -29,6 +29,6 @@ export function rankingOf(scores) {
 }
 
 /** Someone's name where it is not in the middle of a sentence. */
-export const nameOnItsOwn = (profiles, person) => (person === myId ? 'Tu' : nameOf(profiles, person));
+export const nameOnItsOwn = (profiles, person) => (person === myId ? translate('you') : nameOf(profiles, person));
 
-export const pointsText = points => (points === 1 ? '1 punt' : `${points.toLocaleString('ca')} punts`);
+export const pointsText = points => translate('points', { count: points, shown: points.toLocaleString(language) });

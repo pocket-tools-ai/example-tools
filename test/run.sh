@@ -2,6 +2,7 @@
 # Plays every example, or those named, in both looks: `test/run.sh pong`.
 # Needs CHROME_BIN and CHROMEDRIVER.
 cd "$(dirname "$0")/.."
+export NODE_OPTIONS="--import ./test/tool-api-in-node.mjs"
 export PORT=${PORT:-4190}
 export SHOTS=$(mktemp -d)
 node play/server.mjs > /dev/null &
@@ -13,10 +14,13 @@ for tool in "${@:-$(node -p "JSON.parse(require('fs').readFileSync('index.json')
 		node "test/$name.mjs" ios & running+=($!)
 		node "test/$name.mjs" md dark & running+=($!)
 		node test/at-bad-moments.mjs "$name" md & running+=($!)
+		node test/in-english.mjs "$name" ios & running+=($!)
+		node test/in-english.mjs "$name" md & running+=($!)
 	done
 done
 failed=0
 node test/definitions.mjs || failed=1
+node test/translations.mjs || failed=1
 node test/bringing-in.mjs "$@" || failed=1
 for pid in "${running[@]}"; do wait "$pid" || failed=1; done
 echo "screenshots: $SHOTS"

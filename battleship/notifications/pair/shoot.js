@@ -1,5 +1,5 @@
 // Only whoever plays with its author follows this topic.
 export function notify(op, ctx) {
 	if (op.author === ctx.me) return null;
-	return { title: 'Enfonsar la flota', body: 'T’han disparat: mira si t’han tocat i torna-hi.' };
+	return { title: ctx.translate('the_game_name'), body: ctx.translate('you_were_shot_at') };
 }

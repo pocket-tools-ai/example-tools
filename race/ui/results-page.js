@@ -1,4 +1,4 @@
-import { me } from './__api.js';
+import { me, translate } from './__api.js';
 import { bestLapsOf, keepLapIfBest, myBestLap, unsavedLapOn } from './laps.js';
 import { avatarOf, nameOf, profilesOf } from './lib/profiles.js';
 import { emptyScreen, navbarClass } from './lib/screens.js';
@@ -38,7 +38,7 @@ export async function Results(props, context) {
 
 	const howItEnded = ({ finishedIn, hasGone }) => {
 		if (finishedIn !== null) return timeText(finishedIn);
-		return hasGone ? 'Ho ha deixat' : 'Encara corre';
+		return hasGone ? translate('has_left') : translate('still_racing');
 	};
 
 	const racer = (standing, index) => $h`
@@ -46,7 +46,7 @@ export async function Results(props, context) {
 			<div class="item-content">
 				<div class="item-media"><span class="rank">${index + 1}</span>${avatarOf($h, profiles.value, standing.person)}</div>
 				<div class="item-inner">
-					<div class="item-title">${standing.person === myId ? $h`<b>Tu</b>` : nameOf(profiles.value, standing.person)}</div>
+					<div class="item-title">${standing.person === myId ? $h`<b>${translate('you')}</b>` : nameOf(profiles.value, standing.person)}</div>
 					<div class="item-after">${howItEnded(standing)}</div>
 				</div>
 			</div>
@@ -57,7 +57,7 @@ export async function Results(props, context) {
 		return $h`
 			<li key=${index}>
 				<div class="item-content"><div class="item-inner">
-					<div class="item-title">Volta ${index + 1}</div>
+					<div class="item-title">${translate('lap_number', { number: index + 1 })}</div>
 					<div class="item-after">${isFastest ? $h`<b>${timeText(time)}</b>` : timeText(time)}</div>
 				</div></div>
 			</li>`;
@@ -66,8 +66,8 @@ export async function Results(props, context) {
 	const verdict = () => {
 		const fastest = Math.min(...race.laps.map(({ time }) => time));
 		const record = myBestLap(bestLaps.value, race.circuit)?.time;
-		if (record === fastest) return `Hi has fet la teva millor volta: ${timeText(record)}`;
-		return record && `La teva millor volta en aquest circuit és de ${timeText(record)}`;
+		if (record === fastest) return translate('new_best_lap', { time: timeText(record) });
+		return record && translate('best_lap_here', { time: timeText(record) });
 	};
 
 	const results = () => {
@@ -79,15 +79,15 @@ export async function Results(props, context) {
 				<div class="block text-align-center">
 					<div class="result" id="result">${isAlone ? timeText(race.finishedIn) : placeText(standings.findIndex(({ person }) => person === myId) + 1)}</div>
 					<div id="verdict">${verdict()}</div>
-					${unsaved && $h`<a href="#" class=${`button button-tonal button-large button-round margin-top ${isSaving.value ? 'disabled' : ''}`} id="save-again" key="save-again" @click.prevent=${saveAgain}>Torna a desar la volta de ${timeText(unsaved.time)}</a>`}
-					<a href="#" class="button button-fill button-large button-round margin-top" id="race-again" key="race-again" @click.prevent=${raceAgain}>Torna-hi</a>
+					${unsaved && $h`<a href="#" class=${`button button-tonal button-large button-round margin-top ${isSaving.value ? 'disabled' : ''}`} id="save-again" key="save-again" @click.prevent=${saveAgain}>${translate('save_lap_again', { time: timeText(unsaved.time) })}</a>`}
+					<a href="#" class="button button-fill button-large button-round margin-top" id="race-again" key="race-again" @click.prevent=${raceAgain}>${translate('play_again')}</a>
 				</div>
 				${!isAlone &&
 				$h`<div key="standings">
-					<div class="block-title">Classificació</div>
+					<div class="block-title">${translate('leaderboard')}</div>
 					<div class="list list-strong inset list-dividers-ios"><ul id="standings">${standings.map(racer)}</ul></div>
 				</div>`}
-				<div class="block-title">Les teves voltes</div>
+				<div class="block-title">${translate('your_laps')}</div>
 				<div class="list list-strong inset list-dividers-ios"><ul id="laps">${race.laps.map(lapRow)}</ul></div>
 			</div>`;
 	};
@@ -97,12 +97,12 @@ export async function Results(props, context) {
 			<div class=${navbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
-					<div class="left"><a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a></div>
-					<div class="title">${race?.circuit.name ?? 'Resultats'}</div>
+					<div class="left"><a href="#" class="link back" aria-label=${translate('back')}><i class="icon icon-back"></i></a></div>
+					<div class="title">${race?.circuit.name ?? translate('results')}</div>
 				</div>
 			</div>
 			<div class="page-content">
-				${race ? results() : emptyScreen($h, { id: 'no-race', iosIcon: 'flag', mdIcon: 'flag', text: 'Aquesta cursa ja s’ha acabat.' })}
+				${race ? results() : emptyScreen($h, { id: 'no-race', iosIcon: 'flag', mdIcon: 'flag', text: translate('race_over') })}
 			</div>
 		</div>`;
 }

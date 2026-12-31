@@ -1,1 +1,10 @@
-{"name": "Concurs", "icon": "icon.svg"}
+{
+	"name": "Concurs",
+	"icon": "icon.svg",
+	"language": "ca",
+	"translations": {
+		"en": {
+			"name": "Quiz"
+		}
+	}
+}

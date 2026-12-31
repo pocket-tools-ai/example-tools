@@ -1,4 +1,4 @@
-import { createOperation, manifest, readOnly } from './__api.js';
+import { createOperation, manifest, readOnly, translate } from './__api.js';
 import { BoardPage } from './board-page.js';
 import { boardOpsOf, boardsFrom, boardsTopic, titleOf } from './boards.js';
 import { bringIn } from './bring-in.js';
@@ -56,18 +56,18 @@ async function Boards(props, context) {
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
 					<div class="title">${name}</div>
-					${$theme.ios && $h`<div class="right"><a href="#" class="link icon-only" id="add-button" aria-label="Afegeix" @click.prevent=${add}><i class="icon f7-icons">plus</i></a></div>`}
+					${$theme.ios && $h`<div class="right"><a href="#" class="link icon-only" id="add-button" aria-label=${translate('add')} @click.prevent=${add}><i class="icon f7-icons">plus</i></a></div>`}
 					${$theme.ios && $h`<div class="title-large"><div class="title-large-text">${name}</div></div>`}
 				</div>
 			</div>
 			${$theme.md &&
 			$h`<div class="fab fab-right-bottom">
-				<a href="#" id="add-button" aria-label="Afegeix" @click.prevent=${add}><i class="icon material-icons">add</i></a>
+				<a href="#" id="add-button" aria-label=${translate('add')} @click.prevent=${add}><i class="icon material-icons">add</i></a>
 			</div>`}
 			<div class="page-content">
 				${boards.length > 0
 					? $h`<div class="block"><div class="grid grid-cols-2 grid-gap" id="boards">${boards.map(card)}</div></div>`
-					: emptyScreen($h, { id: 'empty', iosIcon: 'scribble', mdIcon: 'gesture', text: readOnly ? 'No hi ha cap pissarra.' : 'No hi ha cap pissarra. Toca + per fer la primera.' })}
+					: emptyScreen($h, { id: 'empty', iosIcon: 'scribble', mdIcon: 'gesture', text: readOnly ? translate('empty_to_look_at') : translate('empty') })}
 			</div>
 		</div>`;
 	};

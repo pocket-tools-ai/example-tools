@@ -1,5 +1,5 @@
 // Waiting for company: whoever asked, and who has joined, until the first starts it.
-import { me } from './__api.js';
+import { me, translate } from './__api.js';
 import { circuitWithId } from './circuits.js';
 import { avatarOf, introduceMyself, nameOf, profilesOf } from './lib/profiles.js';
 import { emptyScreen, navbarClass } from './lib/screens.js';
@@ -50,14 +50,14 @@ export async function Room(props, context) {
 		<li key=${person}>
 			<div class="item-content">
 				<div class="item-media">${avatarOf($h, profiles.value, person)}</div>
-				<div class="item-inner"><div class="item-title">${person === myId ? 'Tu' : nameOf(profiles.value, person)}</div></div>
+				<div class="item-inner"><div class="item-title">${person === myId ? translate('you') : nameOf(profiles.value, person)}</div></div>
 			</div>
 		</li>`;
 
 	const statusOf = racers => {
-		if (!isMine) return `Esperant que ${nameOf(profiles.value, host)} doni la sortida…`;
-		if (racers.length === 1) return 'Ho preguntem a qui té l’eina oberta. Quan s’hi apunti algú, podreu començar.';
-		return racers.length === MOST_RACERS ? 'Ja hi sou tots.' : 'Comença quan vulguis, o espera que s’hi apunti algú més.';
+		if (!isMine) return translate('waiting_for_host', { name: nameOf(profiles.value, host) });
+		if (racers.length === 1) return translate('asking_others');
+		return racers.length === MOST_RACERS ? translate('all_here') : translate('start_or_wait');
 	};
 
 	return () => {
@@ -68,22 +68,22 @@ export async function Room(props, context) {
 			<div class=${navbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
-					<div class="left"><a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a></div>
+					<div class="left"><a href="#" class="link back" aria-label=${translate('back')}><i class="icon icon-back"></i></a></div>
 					<div class="title">${circuit?.name}</div>
 				</div>
 			</div>
 			<div class="page-content">
 				${circuit && racers.length > 0
 					? $h`<div key="waiting">
-						<div class="block-title">Hi correran</div>
+						<div class="block-title">${translate('who_will_race')}</div>
 						<div class="list list-strong inset list-dividers-ios"><ul id="racers">${racers.map(racer)}</ul></div>
 						<div class="block text-align-center">
 							${(!isMine || racers.length === 1) && $h`<div class="preloader" key="preloader"></div>`}
 							<div class="margin-top" id="room-status">${statusOf(racers)}</div>
-							${isMine && $h`<a href="#" class=${`button button-fill button-large button-round margin-top ${racers.length > 1 ? '' : 'disabled'}`} id="start-race" key="start" @click.prevent=${() => goToRace({ circuit, racers })}>Comença</a>`}
+							${isMine && $h`<a href="#" class=${`button button-fill button-large button-round margin-top ${racers.length > 1 ? '' : 'disabled'}`} id="start-race" key="start" @click.prevent=${() => goToRace({ circuit, racers })}>${translate('start')}</a>`}
 						</div>
 					</div>`
-					: emptyScreen($h, { id: 'room-gone', iosIcon: 'flag', mdIcon: 'flag', text: 'Aquesta cursa ja ha començat o ja no es fa.' })}
+					: emptyScreen($h, { id: 'room-gone', iosIcon: 'flag', mdIcon: 'flag', text: translate('race_gone') })}
 			</div>
 		</div>`;
 	};

@@ -1,1 +1,10 @@
-{"name": "Pong", "icon": "icon.svg"}
+{
+	"name": "Pong",
+	"icon": "icon.svg",
+	"language": "ca",
+	"translations": {
+		"en": {
+			"name": "Pong"
+		}
+	}
+}

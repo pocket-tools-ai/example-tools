@@ -1,6 +1,12 @@
 // A tool's play page, driven as Marta and Joan. `test/run.sh` starts it all.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { remote } from 'webdriverio';
+/** `ctx.translate` of a tool's functions, in Catalan. */
+export function translateOf(tool) {
+	const { messages } = JSON.parse(readFileSync(`${tool}/translations/ca.json`, 'utf8'));
+	return (key, values = {}) => messages[key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
+}
 export async function open(tool, theme, { dark = false } = {}) {
 	const b = await remote({ logLevel: 'error', capabilities: { browserName: 'chrome', 'goog:loggingPrefs': { browser: 'ALL' }, 'goog:chromeOptions': { binary: process.env.CHROME_BIN, args: ['--headless=new', '--no-sandbox', '--window-size=860,900'] }, 'wdio:chromedriverOptions': { binary: process.env.CHROMEDRIVER } } });
 	if (dark) await b.sendCommandAndGetResult('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });

@@ -73,6 +73,10 @@ The page's own modules: `app.js` has the list and a conversation,
 group's page, `conversations.js` what they all do with conversations, `group.js`
 what a group is called, and `picture.js` a chosen picture made small.
 
+- **No text in the code**: what the page, the notifications and the functions say
+  is in `translations/`, one file for each language, and is said with
+  `translate('key', { … })`. Dates, numbers and lists are worded in `language`,
+  which comes from the same `./__api.js`. A new text goes in every language there is.
 - **A component for each screen**: a function given `props` and a context, that
   returns the function that draws it with `$h`. What is in `${…}` is always text,
   never markup. Docs: https://framework7.io/docs/router-component

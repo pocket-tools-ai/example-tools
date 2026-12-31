@@ -1,1 +1,10 @@
-{"name": "Calendari", "icon": "icon.svg"}
+{
+	"name": "Calendari",
+	"icon": "icon.svg",
+	"language": "ca",
+	"translations": {
+		"en": {
+			"name": "Calendar"
+		}
+	}
+}

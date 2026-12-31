@@ -94,17 +94,17 @@ function opsOf(topicType, ctx) {
 	return inOrder(ctx.allLogsForTopic(topicId).map(log => ({ ops: ctx.getLog(topicId, log.logId, 0, log.length) })));
 }
 
-function namesFrom(ops, { ownerOfName }) {
+function namesFrom(ops, { ownerOfName }, ctx) {
 	const names = new Map();
 	for (const [person, owner] of ownerOfName) names.set(owner, nameWithoutTool(person));
 	for (const { author, payload } of ops) names.set(author, payload.name.trim());
-	return person => nameWithoutTool(person) ?? names.get(person) ?? 'algú';
+	return person => nameWithoutTool(person) ?? names.get(person) ?? ctx.translate('someone');
 }
 
 // Everyone who can share an expense, by person, with their name.
-function peopleFrom(profileOps, { entries, ownerOfName }, me) {
-	const named = namesFrom(profileOps, { ownerOfName });
-	const people = new Set([me]);
+function peopleFrom(profileOps, { entries, ownerOfName }, ctx) {
+	const named = namesFrom(profileOps, { ownerOfName }, ctx);
+	const people = new Set([ctx.me()]);
 	for (const entry of entries) for (const person of entry.isExpense ? [entry.payer, ...entry.shares.keys()] : [entry.from, entry.to]) people.add(person);
 	for (const { author } of profileOps) people.add(author);
 	return { nameOf: named, everyone: [...people] };
@@ -118,7 +118,7 @@ function personNamed(name, { nameOf, everyone }) {
 
 function ledgerOf(ctx) {
 	const ledger = ledgerFrom(opsOf('expenses', ctx));
-	const people = peopleFrom(opsOf('profiles', ctx), ledger, ctx.me());
+	const people = peopleFrom(opsOf('profiles', ctx), ledger, ctx);
 	return { ledger, people, topicId: ctx.topic('expenses') };
 }
 

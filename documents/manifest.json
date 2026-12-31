@@ -1,1 +1,10 @@
-{"name": "Documents", "icon": "icon.svg"}
+{
+	"name": "Documents",
+	"icon": "icon.svg",
+	"language": "ca",
+	"translations": {
+		"en": {
+			"name": "Documents"
+		}
+	}
+}

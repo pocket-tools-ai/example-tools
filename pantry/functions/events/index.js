@@ -52,5 +52,5 @@ const known = (id, { name, quantity, unit, expires }) => ({ id, name, quantity, 
 
 export function call({ from, to }, ctx) {
 	const expiring = [...itemsFrom(ctx).byHash].filter(([, { quantity, expires }]) => quantity > 0 && expires && expires >= from && expires <= to);
-	return { events: expiring.map(([id, { name, expires }]) => ({ id, title: `Caduca: ${name}`, day: expires })) };
+	return { events: expiring.map(([id, { name, expires }]) => ({ id, title: ctx.translate('expires_event', { name }), day: expires })) };
 }

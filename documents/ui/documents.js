@@ -1,4 +1,4 @@
-import { topic } from './__api.js';
+import { topic, translate } from './__api.js';
 import { topicStores } from './lib/logs.js';
 import { confirmDestructive, escaped, write } from './lib/screens.js';
 
@@ -31,16 +31,16 @@ export const documentsOf = topicStores('documents', {
 /** Naming the latest there is puts one after it, whatever the clocks of the phones say. */
 export const afterLatest = () => (latestOperation ? { after: latestOperation } : {});
 
-export const titleOf = document => document.title || 'Sense títol';
+export const titleOf = document => document.title || translate('untitled');
 
 export const renameDocument = (document, title) =>
 	write(documentsTopic, 'rename-document', { document, title, ...afterLatest() });
 
 export const askToRemoveDocument = (document, onRemoved = () => {}) =>
 	confirmDestructive({
-		title: 'Esborrar-lo?',
-		text: `Ningú més podrà llegir «${escaped(titleOf(document))}».`,
-		action: 'Esborra',
+		title: translate('remove_document_title'),
+		text: translate('remove_document_text', { title: escaped(titleOf(document)) }),
+		action: translate('remove'),
 		onConfirm: async () => {
 			if (await write(documentsTopic, 'remove-document', { document: document.hash })) onRemoved();
 		},

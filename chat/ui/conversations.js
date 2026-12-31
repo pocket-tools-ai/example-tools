@@ -1,16 +1,4 @@
-import {
-	addMember,
-	blobUrl,
-	createOperation,
-	createSpace,
-	getMembers,
-	listTopics,
-	me,
-	removeMember,
-	storeBlob,
-	topic,
-	topicMembers,
-} from './__api.js';
+import { addMember, blobUrl, createOperation, createSpace, getMembers, listTopics, me, removeMember, storeBlob, topic, topicMembers, translate } from './__api.js';
 import { followGroup } from './group.js';
 import { openHistory } from './lib/history.js';
 import { topicStores } from './lib/logs.js';
@@ -56,7 +44,7 @@ async function addPeople(topicId, members, people, access) {
 }
 
 const sayWhoWasLeft = (profiles, left) =>
-	toast(`No s’ha pogut afegir ${escaped(left.map(member => nameOf(profiles, member)).join(', '))}. ${left.length > 1 ? 'Que obrin' : 'Que obri'} l’eina, i torna-ho a provar.`);
+	toast(translate('people_not_added', { count: left.length, names: escaped(left.map(member => nameOf(profiles, member)).join(', ')) }));
 
 // ---- One conversation ----
 
@@ -201,7 +189,7 @@ export async function addToConversation(conversation, chosen, { people, profiles
 export function titleOf(profiles, { name, members, isGroup }) {
 	if (name) return name;
 	const others = members.filter(({ member }) => member !== myId);
-	return others.map(({ member }) => nameOf(profiles, member)).join(', ') || (isGroup && members.length === 0 ? 'Grup' : 'Només tu');
+	return others.map(({ member }) => nameOf(profiles, member)).join(', ') || (isGroup && members.length === 0 ? translate('group') : translate('only_you'));
 }
 
 /** A group's own picture, or the icon of one. */
@@ -223,19 +211,21 @@ export function pictureOf($h, profiles, { isGroup, picture, members }) {
 	return avatarOf($h, profiles, members.find(({ member }) => member !== myId)?.member ?? myId);
 }
 
-const CHANGES = {
-	added: { byMe: 'Has afegit', of: 'ha afegit', ofMe: 't’ha afegit' },
-	removed: { byMe: 'Has tret', of: 'ha tret', ofMe: 't’ha tret' },
-};
-
 /** What an operation about the group says happened, in a line of the conversation. */
 export function sentenceOf(profiles, { type, author, payload }) {
 	const mine = author === myId;
 	const who = nameOf(profiles, author);
-	if (type === 'start-group') return `${mine ? 'Has' : `${who} ha`} creat el grup${payload.name ? ` «${payload.name.trim()}»` : ''}`;
-	if (type === 'edit-group') return `${mine ? 'Has' : `${who} ha`} canviat ${payload.name ? `el nom a «${payload.name.trim()}»` : 'la foto del grup'}`;
-	if (payload.change === 'left') return mine ? 'Has sortit' : `${who} ha sortit`;
-	const { byMe, of, ofMe } = CHANGES[payload.change];
-	if (payload.member === myId) return `${who} ${ofMe}`;
-	return `${mine ? byMe : `${who} ${of}`} ${nameOf(profiles, payload.member)}`;
+	const group = payload.name?.trim();
+	if (type === 'start-group' && group) return mine ? translate('you_created_group_named', { group }) : translate('someone_created_group_named', { who, group });
+	if (type === 'start-group') return mine ? translate('you_created_group') : translate('someone_created_group', { who });
+	if (type === 'edit-group' && group) return mine ? translate('you_renamed_group', { group }) : translate('someone_renamed_group', { who, group });
+	if (type === 'edit-group') return mine ? translate('you_changed_picture') : translate('someone_changed_picture', { who });
+	if (payload.change === 'left') return mine ? translate('you_left') : translate('someone_left', { who });
+	const member = nameOf(profiles, payload.member);
+	if (payload.change === 'added') {
+		if (payload.member === myId) return translate('someone_added_you', { who });
+		return mine ? translate('you_added', { member }) : translate('someone_added', { who, member });
+	}
+	if (payload.member === myId) return translate('someone_removed_you', { who });
+	return mine ? translate('you_removed', { member }) : translate('someone_removed', { who, member });
 }

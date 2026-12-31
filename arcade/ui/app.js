@@ -1,4 +1,4 @@
-import { manifest, me, readOnly } from './__api.js';
+import { manifest, me, readOnly, translate } from './__api.js';
 import { avatarOf, nameOf, profilesOf, refreshMyProfile } from './lib/profiles.js';
 import { emptyScreen, firstNavbarClass, startApp } from './lib/screens.js';
 import { Play } from './play.js';
@@ -56,15 +56,15 @@ async function Home(props, context) {
 		const ranking = rankingOf(isOnlyThisWeek.value ? ofThisWeek(scores.value) : scores.value);
 		return $h`
 			<div key="leaderboard">
-				<div class="block-title">Classificació</div>
+				<div class="block-title">${translate('leaderboard')}</div>
 				<div class="block no-margin-vertical"><div class=${`segmented segmented-round ${$theme.ios ? 'segmented-strong' : ''}`}>
-					${periodButton('all-time', 'Sempre', false)}
-					${periodButton('this-week', 'Setmana', true)}
+					${periodButton('all-time', translate('all_time'), false)}
+					${periodButton('this-week', translate('this_week'), true)}
 					${$theme.ios && $h`<span class="segmented-highlight" key="highlight"></span>`}
 				</div></div>
 				${ranking.length > 0
 					? $h`<div class="list list-strong inset list-dividers-ios margin-top" key="ranking"><ul id="ranking">${ranking.map(row)}</ul></div>`
-					: $h`<div class="block text-align-center margin-top" id="nobody-this-week" key="nobody">Aquesta setmana encara no hi ha jugat ningú.</div>`}
+					: $h`<div class="block text-align-center margin-top" id="nobody-this-week" key="nobody">${translate('nobody_this_week')}</div>`}
 			</div>`;
 	};
 
@@ -84,14 +84,14 @@ async function Home(props, context) {
 					<canvas class="cover" id="cover" aria-hidden="true"></canvas>
 					<div class="card-content card-content-padding text-align-center">
 						${myRecord > 0
-							? $h`<div key="record">El teu rècord<div class="points" id="record">${myRecord}</div></div>`
-							: $h`<div id="how-it-goes" key="how-it-goes">Fes saltar la puça d’ovella en ovella abans que es despertin.</div>`}
-						<a href="/play/" class="button button-fill button-large button-round margin-top" id="play">Juga</a>
+							? $h`<div key="record">${translate('your_record')}<div class="points" id="record">${myRecord}</div></div>`
+							: $h`<div id="how-it-goes" key="how-it-goes">${translate('how_it_goes')}</div>`}
+						<a href="/play/" class="button button-fill button-large button-round margin-top" id="play">${translate('play')}</a>
 					</div>
 				</div>
 				${scores.value.length > 0
 					? leaderboard()
-					: emptyScreen($h, { id: 'empty', iosIcon: 'rosette', mdIcon: 'emoji_events', text: readOnly ? 'Encara no hi ha jugat ningú.' : 'Encara no hi ha jugat ningú. Toca Juga i estrena la classificació.' })}
+					: emptyScreen($h, { id: 'empty', iosIcon: 'rosette', mdIcon: 'emoji_events', text: readOnly ? translate('nobody_yet') : translate('nobody_yet_play') })}
 			</div>
 		</div>`;
 	};

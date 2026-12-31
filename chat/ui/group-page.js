@@ -1,4 +1,4 @@
-import { createOperation, me, storeBlob } from './__api.js';
+import { createOperation, language, me, storeBlob, translate } from './__api.js';
 import { afterLastOf, conversationWith, followConversation, peopleOf, pictureOf, startConversation, takeOut, titleOf } from './conversations.js';
 import { choosePicture } from './picture.js';
 import { avatarOf, nameOf, profilesOf } from './lib/profiles.js';
@@ -110,9 +110,9 @@ export async function GroupPage(props, context) {
 
 	const askToRemove = member =>
 		confirmDestructive({
-			title: `Treure ${escaped(nameOf(profiles.value, member))}?`,
-			text: 'No rebrà res del que s’escrigui a partir d’ara.',
-			action: 'Treu',
+			title: translate('remove_person_title', { name: escaped(nameOf(profiles.value, member)) }),
+			text: translate('remove_person_text'),
+			action: translate('remove_person'),
 			onConfirm: () =>
 				oneAtATime(async () => {
 					const isStillIn = conversation.value.members.some(one => one.member === member);
@@ -125,19 +125,19 @@ export async function GroupPage(props, context) {
 		const others = members.filter(({ member }) => member !== myId);
 		const leavesNoAdmin = conversation.value.isAdmin && others.length > 0 && !others.some(({ access }) => access === 'manage');
 		confirmDestructive({
-			title: 'Sortir del grup?',
+			title: translate('leave_group_title'),
 			text: leavesNoAdmin
-				? 'No hi ha cap altre administrador: si surts, ningú més podrà afegir ni treure gent.'
-				: 'No hi veuràs res més del que s’escrigui.',
-			action: 'Surt',
+				? translate('leave_as_last_admin')
+				: translate('leave_group_text'),
+			action: translate('leave'),
 			onConfirm: () => oneAtATime(async () => (await takeOut(conversation.value, myId)) && leaveIfStillHere(context)),
 		});
 	};
 
 	const icon = (ios, md) => ($theme.ios ? `<i class="icon f7-icons">${ios}</i>` : `<i class="icon material-icons">${md}</i>`);
 	const choicesFor = member => [
-		...(people.value.has(member) ? [{ text: 'Escriu-li en privat', icon: icon('bubble_left', 'chat_bubble_outline'), onClick: () => writeTo(member) }] : []),
-		...(conversation.value.isAdmin ? [{ text: 'Treu del grup', color: 'red', icon: icon('person_badge_minus', 'person_remove'), onClick: () => askToRemove(member) }] : []),
+		...(people.value.has(member) ? [{ text: translate('write_privately'), icon: icon('bubble_left', 'chat_bubble_outline'), onClick: () => writeTo(member) }] : []),
+		...(conversation.value.isAdmin ? [{ text: translate('remove_from_group'), color: 'red', icon: icon('person_badge_minus', 'person_remove'), onClick: () => askToRemove(member) }] : []),
 	];
 
 	const openMenu = ({ target }, member) => {
@@ -145,7 +145,7 @@ export async function GroupPage(props, context) {
 		if (menu || choices.length === 0) return;
 		menu = $f7.actions.create(
 			$theme.ios
-				? { buttons: [[{ text: escaped(nameOf(profiles.value, member)), label: true }, ...choices], [{ text: 'Cancel·la', strong: true }]] }
+				? { buttons: [[{ text: escaped(nameOf(profiles.value, member)), label: true }, ...choices], [{ text: translate('cancel'), strong: true }]] }
 				: { targetEl: target.closest('li').querySelector('.item-title'), forceToPopover: true, backdrop: false, cssClass: 'member-menu', buttons: choices },
 		);
 		menu.on('closed', () => (menu = null));
@@ -157,8 +157,8 @@ export async function GroupPage(props, context) {
 		const row = $h`
 			<div class="item-media">${avatarOf($h, profiles.value, member)}</div>
 			<div class="item-inner">
-				<div class="item-title">${isMe ? 'Tu' : nameOf(profiles.value, member)}</div>
-				${access === 'manage' && $h`<div class="item-after">Admin</div>`}
+				<div class="item-title">${isMe ? translate('you') : nameOf(profiles.value, member)}</div>
+				${access === 'manage' && $h`<div class="item-after">${translate('is_admin')}</div>`}
 			</div>`;
 		return isMe
 			? $h`<li key=${member}><div class="item-content">${row}</div></li>`
@@ -171,22 +171,22 @@ export async function GroupPage(props, context) {
 			(a, b) =>
 				(b.member === myId) - (a.member === myId) ||
 				(b.access === 'manage') - (a.access === 'manage') ||
-				nameOf(profiles.value, a.member).localeCompare(nameOf(profiles.value, b.member), 'ca'),
+				nameOf(profiles.value, a.member).localeCompare(nameOf(profiles.value, b.member), language),
 		);
 
 	const group = now => $h`
 		<div class="block text-align-center margin-bottom-half">
 			<label class="group-picture" id="group-picture">
 				${pictureOf($h, profiles.value, now)}
-				<span class="button">${now.picture ? 'Canvia la foto' : 'Afegeix una foto'}</span>
+				<span class="button">${now.picture ? translate('change_photo') : translate('add_photo')}</span>
 				<input type="file" accept="image/*" hidden @change=${changePicture} />
 			</label>
 		</div>
 		<div class="block-title block-title-large detail-title input text-align-center margin-top-half">
-			<textarea class="resizable text-align-center" id="group-title" rows="1" maxlength="60" enterkeyhint="done" placeholder="Nom del grup" aria-label="Nom del grup"
+			<textarea class="resizable text-align-center" id="group-title" rows="1" maxlength="60" enterkeyhint="done" placeholder=${translate('group_name')} aria-label=${translate('group_name')}
 				@input=${typedName} @keydown=${saveNameOnEnter} @blur=${saveName}></textarea>
 		</div>
-		<div class="block-title" id="member-count">${now.members.length === 1 ? '1 persona' : `${now.members.length} persones`}</div>
+		<div class="block-title" id="member-count">${translate('people', { count: now.members.length })}</div>
 		<div class="list list-strong inset list-dividers-ios no-chevron"><ul id="members">
 			${now.isAdmin &&
 			$h`<li key="add">
@@ -194,13 +194,13 @@ export async function GroupPage(props, context) {
 					<div class="item-media"><span class="avatar display-inline-flex align-items-center justify-content-center bg-color-primary">
 						${$theme.ios ? $h`<i class="icon f7-icons">plus</i>` : $h`<i class="icon material-icons">person_add</i>`}
 					</span></div>
-					<div class="item-inner"><div class="item-title">Afegeix gent</div></div>
+					<div class="item-inner"><div class="item-title">${translate('add_people')}</div></div>
 				</a>
 			</li>`}
 			${inOrderOfNames(now.members).map(memberRow)}
 		</ul></div>
 		<div class="list list-strong inset"><ul>
-			<li><a href="#" class="list-button color-red" id="leave" @click.prevent=${askToLeave}>Surt del grup</a></li>
+			<li><a href="#" class="list-button color-red" id="leave" @click.prevent=${askToLeave}>${translate('leave_group')}</a></li>
 		</ul></div>`;
 
 	return () => {
@@ -210,14 +210,14 @@ export async function GroupPage(props, context) {
 			<div class=${detailNavbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
-					<div class="left"><a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a></div>
+					<div class="left"><a href="#" class="link back" aria-label=${translate('back')}><i class="icon icon-back"></i></a></div>
 					<div class="title">${now?.isIn && titleOf(profiles.value, now)}</div>
 				</div>
 			</div>
 			<div class="page-content">
 				${now?.isIn && group(now)}
-				${now?.isUnknown && emptyScreen($h, { id: 'not-in', iosIcon: 'person_crop_circle_badge_xmark', mdIcon: 'person_off', text: 'Encara no ets en aquest grup.' })}
-				${now?.isOut && emptyScreen($h, { id: 'out', iosIcon: 'person_crop_circle_badge_xmark', mdIcon: 'person_off', text: 'Ja no ets en aquest grup.' })}
+				${now?.isUnknown && emptyScreen($h, { id: 'not-in', iosIcon: 'person_crop_circle_badge_xmark', mdIcon: 'person_off', text: translate('not_in_group_yet') })}
+				${now?.isOut && emptyScreen($h, { id: 'out', iosIcon: 'person_crop_circle_badge_xmark', mdIcon: 'person_off', text: translate('no_longer_in_group') })}
 			</div>
 		</div>`;
 	};

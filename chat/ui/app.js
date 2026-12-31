@@ -1,4 +1,4 @@
-import { joinSpace, manifest, me, myKeyBundle, readOnly, topicLogs } from './__api.js';
+import { joinSpace, language, manifest, me, myKeyBundle, readOnly, topicLogs, translate } from './__api.js';
 import {
 	afterLastOf,
 	followConversation,
@@ -25,20 +25,20 @@ const myId = await me();
 // ---- When ----
 
 const writtenAt = ({ timestamp }) => new Date(timestamp / 1000);
-const hourOf = message => writtenAt(message).toLocaleTimeString('ca', { hour: '2-digit', minute: '2-digit' });
+const hourOf = message => writtenAt(message).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' });
 const isSameDay = (one, other) => one.toDateString() === other.toDateString();
 
 function dayTitleOf(message) {
 	const day = writtenAt(message);
 	const now = new Date();
-	if (isSameDay(day, now)) return 'Avui';
-	if (isSameDay(day, new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) return 'Ahir';
+	if (isSameDay(day, now)) return translate('today');
+	if (isSameDay(day, new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) return translate('yesterday');
 	const year = day.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' };
-	return day.toLocaleDateString('ca', { weekday: 'long', day: 'numeric', month: 'long', ...year });
+	return day.toLocaleDateString(language, { weekday: 'long', day: 'numeric', month: 'long', ...year });
 }
 
 const shortTimeOf = message =>
-	isSameDay(writtenAt(message), new Date()) ? hourOf(message) : writtenAt(message).toLocaleDateString('ca', { day: 'numeric', month: 'short' });
+	isSameDay(writtenAt(message), new Date()) ? hourOf(message) : writtenAt(message).toLocaleDateString(language, { day: 'numeric', month: 'short' });
 
 const publishMyKeyBundle = async () => write(peopleTopic, 'introduce', { bundle: await myKeyBundle() });
 
@@ -71,9 +71,9 @@ async function Conversations(props, context) {
 
 	const beginningOf = ({ shown, isGroup }) => {
 		const last = shown.at(-1);
-		if (!last) return 'Encara no hi ha cap missatge';
+		if (!last) return translate('no_messages');
 		if (last.type !== 'send') return sentenceOf(profiles.value, last);
-		if (last.author === myId) return `Tu: ${last.payload.text}`;
+		if (last.author === myId) return translate('you_said', { text: last.payload.text });
 		return isGroup ? `${nameOf(profiles.value, last.author)}: ${last.payload.text}` : last.payload.text;
 	};
 
@@ -104,18 +104,18 @@ async function Conversations(props, context) {
 				<div class="navbar-inner">
 					<div class="title">${name}</div>
 					${$theme.ios &&
-					$h`<div class="right"><a href="#" class="link icon-only" id="add-button" aria-label="Conversa nova" @click.prevent=${choosePeople}><i class="icon f7-icons">square_pencil</i></a></div>`}
+					$h`<div class="right"><a href="#" class="link icon-only" id="add-button" aria-label=${translate('new_conversation')} @click.prevent=${choosePeople}><i class="icon f7-icons">square_pencil</i></a></div>`}
 					${$theme.ios && $h`<div class="title-large"><div class="title-large-text">${name}</div></div>`}
 				</div>
 			</div>
 			${$theme.md &&
 			$h`<div class="fab fab-right-bottom">
-				<a href="#" id="add-button" aria-label="Conversa nova" @click.prevent=${choosePeople}><i class="icon material-icons">edit</i></a>
+				<a href="#" id="add-button" aria-label=${translate('new_conversation')} @click.prevent=${choosePeople}><i class="icon material-icons">edit</i></a>
 			</div>`}
 			<div class="page-content">
 				${listed.length > 0
 					? $h`<div class=${`list media-list list-strong inset list-dividers-ios ${$theme.md ? 'no-chevron' : ''}`}><ul id="conversations">${listed.map(row)}</ul></div>`
-					: emptyScreen($h, { id: 'empty', iosIcon: 'bubble_left_bubble_right', mdIcon: 'forum', text: readOnly ? 'Les converses són privades: per veure les teves cal l’app.' : 'Encara no tens cap conversa. Toca el llapis per començar-ne una.' })}
+					: emptyScreen($h, { id: 'empty', iosIcon: 'bubble_left_bubble_right', mdIcon: 'forum', text: readOnly ? translate('conversations_need_the_app') : translate('empty') })}
 			</div>
 		</div>`;
 	};
@@ -208,7 +208,7 @@ async function Conversation(props, context) {
 			cssClass: 'message-menu',
 			buttons: [
 				{
-					text: 'Esborra per a tothom',
+					text: translate('remove_for_everyone'),
 					icon: $theme.ios ? '<i class="icon f7-icons">trash</i>' : '<i class="icon material-icons">delete</i>',
 					onClick: () => write(topicId, 'delete-message', { message: message.hash }),
 				},
@@ -244,13 +244,13 @@ async function Conversation(props, context) {
 		const hasMessages = shown.some(({ type }) => type === 'send');
 		const nothingSaid =
 			isIn && !hasMessages && !hasOlder &&
-			emptyScreen($h, { id: 'no-messages', iosIcon: 'lock', mdIcon: 'lock_outline', text: 'Encara no hi ha cap missatge. El que hi escriviu només ho podreu llegir els qui hi sou.' });
+			emptyScreen($h, { id: 'no-messages', iosIcon: 'lock', mdIcon: 'lock_outline', text: translate('only_those_here_read_it') });
 		return $h`
 		<div class="page" data-name="conversation">
 			<div class=${navbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
-					<div class="left"><a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a></div>
+					<div class="left"><a href="#" class="link back" aria-label=${translate('back')}><i class="icon icon-back"></i></a></div>
 					<div class="title" id="conversation-title">
 						${isGroup && isIn
 							? $h`<a href=${`/conversation/${encodeURIComponent(topicId)}/group/`} class="display-flex align-items-center" id="open-group">
@@ -261,7 +261,7 @@ async function Conversation(props, context) {
 					</div>
 					${isAdmin &&
 					$h`<div class="right">
-						<a href=${`/conversation/${encodeURIComponent(topicId)}/add/`} class="link icon-only" id="add-people" aria-label="Afegeix gent">
+						<a href=${`/conversation/${encodeURIComponent(topicId)}/add/`} class="link icon-only" id="add-people" aria-label=${translate('add_people')}>
 							<i class="icon f7-icons if-not-md">person_badge_plus</i>
 							<i class="icon material-icons md-only">person_add</i>
 						</a>
@@ -271,9 +271,9 @@ async function Conversation(props, context) {
 			${isIn &&
 			$h`<div class="toolbar messagebar messagebar-init" key="messagebar">
 				<div class="toolbar-inner">
-					<div class="messagebar-area"><textarea class="resizable" id="message-text" maxlength="4000" enterkeyhint="send" @keydown=${sendOnEnter} placeholder="Missatge"></textarea></div>
+					<div class="messagebar-area"><textarea class="resizable" id="message-text" maxlength="4000" enterkeyhint="send" @keydown=${sendOnEnter} placeholder=${translate('message')}></textarea></div>
 					<div class="toolbar-pane">
-						<a href="#" class=${sending.value ? 'link icon-only disabled' : 'link icon-only'} id="send" aria-label="Envia" @click.prevent=${send}>
+						<a href="#" class=${sending.value ? 'link icon-only disabled' : 'link icon-only'} id="send" aria-label=${translate('send')} @click.prevent=${send}>
 							<i class="icon f7-icons if-not-md">arrow_up</i>
 							<i class="icon material-icons md-only">send</i>
 						</a>
@@ -282,10 +282,10 @@ async function Conversation(props, context) {
 			</div>`}
 			${isOut &&
 			$h`<div class="toolbar toolbar-bottom" id="out" key="out">
-				<div class="toolbar-inner justify-content-center">Ja no ets en aquest grup</div>
+				<div class="toolbar-inner justify-content-center">${translate('no_longer_in_group_bar')}</div>
 			</div>`}
 			<div class="page-content messages-content infinite-scroll-content infinite-scroll-top" key="content" @scroll=${scrolled} @infinite=${readOlder}>
-				${isUnknown && $h`<div class="block text-align-center" id="not-in">Encara no ets en aquesta conversa.</div>`}
+				${isUnknown && $h`<div class="block text-align-center" id="not-in">${translate('not_in_conversation_yet')}</div>`}
 				${hasOlder && $h`<div class="preloader infinite-scroll-preloader" id="older" key="older"></div>`}
 				${shown.length > 0 &&
 				$h`<div class=${`messages ${$theme.md && hasMessages ? 'justify-content-flex-end' : ''}`} key="messages">

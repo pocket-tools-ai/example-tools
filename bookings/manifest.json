@@ -1,1 +1,10 @@
-{"name": "Reserves", "icon": "icon.svg"}
+{
+	"name": "Reserves",
+	"icon": "icon.svg",
+	"language": "ca",
+	"translations": {
+		"en": {
+			"name": "Bookings"
+		}
+	}
+}

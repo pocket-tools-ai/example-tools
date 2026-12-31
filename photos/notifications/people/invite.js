@@ -2,5 +2,5 @@
 // what is in it reaches them.
 export function notify(op, ctx) {
 	if (op.payload.member !== ctx.me) return null;
-	return { title: 'Àlbum nou', body: 'T’han afegit a un àlbum. Obre l’eina per veure’n les fotos.' };
+	return { title: ctx.translate('new_album'), body: ctx.translate('you_were_added') };
 }

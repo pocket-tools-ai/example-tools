@@ -1,4 +1,4 @@
-import { me, topic } from './__api.js';
+import { language, me, topic } from './__api.js';
 import { topicStores } from './lib/logs.js';
 import { quantityAfter, rounded } from './quantities.js';
 
@@ -26,7 +26,7 @@ function itemsFrom(ops) {
 			if (author === myId) item.timesIChangedQuantity++;
 		}
 	}
-	return [...byHash.values()].sort((a, b) => a.name.localeCompare(b.name, 'ca'));
+	return [...byHash.values()].sort((a, b) => a.name.localeCompare(b.name, language));
 }
 
 let latestItems = [];

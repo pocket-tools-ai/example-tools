@@ -1,4 +1,4 @@
-import { me } from './__api.js';
+import { me, translate } from './__api.js';
 import { addToConversation, conversationWith, followConversation, groupPictureOf, peopleOf, startConversation } from './conversations.js';
 import { choosePicture } from './picture.js';
 import { avatarOf, nameOf, profilesOf } from './lib/profiles.js';
@@ -65,8 +65,8 @@ export async function PeoplePopup(props, context) {
 			<label class="item-content">
 				<div class="item-inner">
 					<div class="item-title">
-						Fes-los administradors
-						<div class="item-footer">Podran afegir i treure gent. Després no es pot canviar.</div>
+						${translate('make_them_admins')}
+						<div class="item-footer">${translate('what_admins_can_do')}</div>
 					</div>
 					<div class="item-after">
 						<span class="toggle"><input type="checkbox" id="are-admins" checked=${areAdmins} @change=${({ target }) => (areAdmins = target.checked)} /><span class="toggle-icon"></span></span>
@@ -77,12 +77,14 @@ export async function PeoplePopup(props, context) {
 
 	const choosing = () => {
 		if (existing && conversation.value && !conversation.value.isIn) {
-			return emptyScreen($h, { id: 'not-in', iosIcon: 'person_crop_circle_badge_xmark', mdIcon: 'person_off', text: 'No ets en aquesta conversa.' });
+			return emptyScreen($h, { id: 'not-in', iosIcon: 'person_crop_circle_badge_xmark', mdIcon: 'person_off', text: translate('not_in_conversation') });
 		}
 		const inIt = new Set(conversation.value?.members.map(({ member }) => member));
 		const others = [...people.value.keys()].filter(member => member !== myId && !inIt.has(member));
 		if (others.length === 0) {
-			return emptyScreen($h, { id: 'nobody', iosIcon: 'person_2', mdIcon: 'group', text: `${existing ? 'No hi ha ningú més per afegir.' : 'Encara no hi ha ningú més.'} Comparteix l’eina amb qui vulguis, i sortirà aquí quan l’obri.` });
+			return emptyScreen($h, { id: 'nobody', iosIcon: 'person_2', mdIcon: 'group', text: existing
+					? translate('nobody_else_to_add')
+					: translate('nobody_else_yet') });
 		}
 		return $h`
 			<div class="list list-strong-ios inset-ios list-dividers-ios"><ul id="people">
@@ -104,18 +106,18 @@ export async function PeoplePopup(props, context) {
 		<div class="block text-align-center margin-bottom-half">
 			<label class="group-picture" id="group-picture">
 				${groupPictureOf($h, picture.value?.url)}
-				<span class="button">${picture.value ? 'Canvia la foto' : 'Afegeix una foto'}</span>
+				<span class="button">${picture.value ? translate('change_photo') : translate('add_photo')}</span>
 				<input type="file" accept="image/*" hidden @change=${async ({ target }) => (picture.value = (await choosePicture(target)) ?? picture.value)} />
 			</label>
 		</div>
 		<form class="list margin-top list-strong-ios inset-ios list-dividers-ios" @submit.prevent=${goOn}><ul>
 			<li class="item-content item-input"><div class="item-inner">
-				<div class="item-title item-label">Nom del grup</div>
-				<div class="item-input-wrap"><input type="text" id="group-name" maxlength="60" enterkeyhint="done" placeholder="Opcional" value=${name} @input=${({ target }) => (name = target.value)} /></div>
+				<div class="item-title item-label">${translate('group_name')}</div>
+				<div class="item-input-wrap"><input type="text" id="group-name" maxlength="60" enterkeyhint="done" placeholder=${translate('optional')} value=${name} @input=${({ target }) => (name = target.value)} /></div>
 			</div></li>
 			${adminsToggle()}
 		</ul></form>
-		<div class="block-title">Amb qui</div>
+		<div class="block-title">${translate('with_whom_label')}</div>
 		<div class="list list-strong-ios inset-ios list-dividers-ios"><ul>
 			${chosen.value.map(
 				member => $h`<li class="item-content" key=${member}>
@@ -125,8 +127,8 @@ export async function PeoplePopup(props, context) {
 			)}
 		</ul></div>`;
 
-	const titleNow = () => (isNaming.value ? 'Grup nou' : existing ? 'Afegeix gent' : 'Amb qui?');
-	const actionNow = () => (existing ? 'Afegeix' : isNaming.value ? 'Crea' : isNewGroup() ? 'Següent' : 'Comença');
+	const titleNow = () => (isNaming.value ? translate('new_group') : existing ? translate('add_people') : translate('with_whom'));
+	const actionNow = () => (existing ? translate('add') : isNaming.value ? translate('create') : isNewGroup() ? translate('next') : translate('start'));
 
 	return () => $h`
 		<div class="popup" id="people-popup">
@@ -136,9 +138,9 @@ export async function PeoplePopup(props, context) {
 					<div class="navbar-inner">
 						<div class="left">
 							${isNaming.value
-								? $h`<a href="#" class="link icon-only" id="choose-again" key="choose-again" aria-label="Enrere" @click.prevent=${() => (isNaming.value = false)}><i class="icon icon-back"></i></a>`
-								: $h`<a href="#" class="link popup-close" key="close" aria-label="Cancel·la">
-									<span class="if-not-md">Cancel·la</span>
+								? $h`<a href="#" class="link icon-only" id="choose-again" key="choose-again" aria-label=${translate('back')} @click.prevent=${() => (isNaming.value = false)}><i class="icon icon-back"></i></a>`
+								: $h`<a href="#" class="link popup-close" key="close" aria-label=${translate('cancel')}>
+									<span class="if-not-md">${translate('cancel')}</span>
 									<i class="icon material-icons md-only">close</i>
 								</a>`}
 						</div>

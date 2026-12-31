@@ -30,7 +30,14 @@ export const showingRoute = route => (window.shownRoute = route);
 export const me = async () => who;
 /** Nobody, for nothing to be brought in, unless `top.author` says who. */
 export const author = async () => top.author ?? null;
-export const manifest = async () => (await fetch('manifest.json')).json();
+export const manifest = async () => ({ ...(await (await fetch('manifest.json')).json()), name: window.toolTexts.name });
+export const { language } = window.toolTexts;
+export function translate(key, values = {}) {
+	const message = window.toolTexts.messages[key];
+	if (message === undefined) throw new Error(`translations/ has no message ${key}`);
+	const text = typeof message === 'string' ? message : (message[new Intl.PluralRules(language).select(values.count)] ?? message.other);
+	return text.replace(/\{(\w+)\}/g, (placeholder, name) => (name in values ? String(values[name]) : placeholder));
+}
 export async function topic(topicType, key = '') {
 	await answering('topic', topicType, key);
 	return `${topicType}/${key}`;

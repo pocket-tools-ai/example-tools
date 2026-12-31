@@ -1,4 +1,4 @@
-import { me } from './__api.js';
+import { me, translate } from './__api.js';
 import { boardOf } from './board.js';
 import { cellsOfShips, SHIP_LENGTHS, sunkShipsFrom } from './fleet.js';
 import { avatarOf, introduceMyself, nameOf, profilesOf } from './lib/profiles.js';
@@ -9,34 +9,40 @@ import { PlaceShips } from './place-ships.js';
 
 const myId = await me();
 
-const RESULTS = { water: 'aigua', hit: 'tocat', sunk: 'enfonsat' };
+const RESULTS = { water: translate('water'), hit: translate('hit'), sunk: translate('sunk') };
 
 export function resultText({ winner, cheaters }, theirName) {
-	if (winner === myId) return 'Has guanyat';
-	if (winner) return `Ha guanyat ${theirName}`;
-	return cheaters.length === 2 ? 'No ha guanyat ningú' : 'Falta comprovar qui ha guanyat';
+	if (winner === myId) return translate('you_won');
+	if (winner) return translate('someone_won', { name: theirName });
+	return cheaters.length === 2 ? translate('nobody_won') : translate('winner_to_be_checked');
+}
+
+function lastResultText({ winner, cheaters }, theirName) {
+	if (winner === myId) return translate('you_won_last');
+	if (winner) return translate('someone_won_last', { name: theirName });
+	return cheaters.length === 2 ? translate('nobody_won_last') : translate('last_to_be_checked');
 }
 
 function statusOf(match, theirName) {
-	if (!match) return { title: 'Posa els teus vaixells' };
+	if (!match) return { title: translate('place_your_ships') };
 	if (match.isOver) return { title: resultText(match, theirName), more: honestyText(match, theirName) };
-	if (isRequest(match)) return { title: `${theirName} vol jugar` };
-	if (!match.isJoined) return { title: `Esperant ${theirName}`, more: 'Quan posi els seus vaixells, farà el primer tret.' };
-	if (!myFleet(match.fleetOf.get(myId))) return { title: 'Falten els teus vaixells', more: 'Obre l’eina al mòbil on els vas posar.' };
-	if (!canShoot(match)) return { title: `Esperant ${theirName}`, more: 'Quan obri l’eina sabràs si has tocat res.' };
-	return { title: 'Et toca: tria on dispares', more: match.shots.length > 0 ? lastShotsText(match) : 'Comences tu.' };
+	if (isRequest(match)) return { title: translate('wants_to_play', { name: theirName }) };
+	if (!match.isJoined) return { title: translate('waiting_for', { name: theirName }), more: translate('first_shot_is_theirs') };
+	if (!myFleet(match.fleetOf.get(myId))) return { title: translate('your_ships_missing'), more: translate('open_where_placed') };
+	if (!canShoot(match)) return { title: translate('waiting_for', { name: theirName }), more: translate('result_when_they_open') };
+	return { title: translate('choose_where_to_shoot'), more: match.shots.length > 0 ? lastShotsText(match) : translate('you_start') };
 }
 
 function lastShotsText({ shots }) {
 	const mine = shots.findLast(({ author }) => author === myId);
 	const theirs = shots.findLast(({ author }) => author !== myId);
-	return [mine && `El teu tret: ${RESULTS[mine.result]}`, theirs && `El seu: ${RESULTS[theirs.result]}`].filter(Boolean).join(' · ');
+	return [mine && translate('your_shot', { result: RESULTS[mine.result] }), theirs && translate('their_shot', { result: RESULTS[theirs.result] })].filter(Boolean).join(' · ');
 }
 
 function honestyText({ cheaters, isChecked }, theirName) {
-	if (cheaters.length === 2) return 'Tots dos heu fet trampes.';
-	if (cheaters.length === 1) return cheaters[0] === myId ? 'Trampes: els teus vaixells no eren on deies.' : 'Trampes: els seus vaixells no eren on deia.';
-	return isChecked ? 'Comprovat: ningú ha fet trampes.' : `Quan ${theirName} obri l’eina, ensenyarà on eren els seus vaixells.`;
+	if (cheaters.length === 2) return translate('both_cheated');
+	if (cheaters.length === 1) return cheaters[0] === myId ? translate('you_cheated') : translate('they_cheated');
+	return isChecked ? translate('nobody_cheated') : translate('ships_shown_later', { name: theirName });
 }
 
 const shotsOf = (match, player) => match.shots.filter(({ author }) => author === player);
@@ -117,16 +123,16 @@ export async function Match(props, context) {
 		return $h`
 		<div class="game display-flex flex-direction-column align-items-center" key="boards">
 			<div class="board" @click=${aimAt}>
-				${boardOf($h, { id: 'their-sea', label: 'El mar de l’altre', isTarget: true, ships: theirShips(match, other), marks, newest: mine.findLast(({ result }) => result)?.cell })}
+				${boardOf($h, { id: 'their-sea', label: translate('their_sea'), isTarget: true, ships: theirShips(match, other), marks, newest: mine.findLast(({ result }) => result)?.cell })}
 			</div>
 			<div class="display-flex align-self-stretch align-items-flex-end below">
-				<div class="my-board">${boardOf($h, { id: 'my-sea', label: 'Els teus vaixells', ships: shipsDrawn(myShips, theirs), marks: marksOf(theirs), newest: theirs.at(-1)?.cell })}</div>
+				<div class="my-board">${boardOf($h, { id: 'my-sea', label: translate('your_ships'), ships: shipsDrawn(myShips, theirs), marks: marksOf(theirs), newest: theirs.at(-1)?.cell })}</div>
 				<div class="shooting">
-					<div class="quiet">Li queden</div>
-					<div class="display-flex flex-wrap ships-left margin-top-half margin-bottom" role="img" aria-label=${`Vaixells que li queden: ${left.filter(({ isSunk }) => !isSunk).length}`}>${left.map(shipLeft)}</div>
+					<div class="quiet">${translate('they_have_left')}</div>
+					<div class="display-flex flex-wrap ships-left margin-top-half margin-bottom" role="img" aria-label=${translate('ships_they_have_left', { count: left.filter(({ isSunk }) => !isSunk).length })}>${left.map(shipLeft)}</div>
 					${match.isOver
-						? $h`<a href="#" key="again" class="button button-fill button-round button-large" id="again" @click.prevent=${playAgain}>Torna-hi</a>`
-						: $h`<a href="#" key="shoot" class=${`button button-fill button-round button-large ${aim.value === null || isShooting.value || !canShoot(match) ? 'disabled' : ''}`} id="shoot" @click.prevent=${shoot}>Dispara</a>`}
+						? $h`<a href="#" key="again" class="button button-fill button-round button-large" id="again" @click.prevent=${playAgain}>${translate('play_again')}</a>`
+						: $h`<a href="#" key="shoot" class=${`button button-fill button-round button-large ${aim.value === null || isShooting.value || !canShoot(match) ? 'disabled' : ''}`} id="shoot" @click.prevent=${shoot}>${translate('shoot')}</a>`}
 				</div>
 			</div>
 		</div>`;
@@ -139,13 +145,13 @@ export async function Match(props, context) {
 		const theirName = nameOf(profiles.value, other);
 		const { title, more } = statusOf(match, theirName);
 		// Whoever plays again at once would leave the other without knowing how it ended.
-		const lastResult = now && isRequest(now) && previous && `${resultText(previous, theirName)} l’última partida. `;
+		const lastResult = now && isRequest(now) && previous && `${lastResultText(previous, theirName)} `;
 		return $h`
 		<div class="page" data-name="match">
 			<div class=${navbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
-					<div class="left"><a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a></div>
+					<div class="left"><a href="#" class="link back" aria-label=${translate('back')}><i class="icon icon-back"></i></a></div>
 					<div class="title" id="match-title">${theirName}</div>
 				</div>
 			</div>
@@ -157,7 +163,7 @@ export async function Match(props, context) {
 					</div>
 					<div class="text-align-center">
 						<div class="status" id="status">${title}</div>
-						<div class="quiet" id="status-more">${isPlacing ? `${lastResult || ''}Arrossega els vaixells, i toca’ls per girar-los. Entre ells no es poden tocar.` : more}</div>
+						<div class="quiet" id="status-more">${isPlacing ? `${lastResult || ''}${translate('drag_your_ships')}` : more}</div>
 					</div>
 					${isPlacing ? $h`<div class="game display-flex flex-direction-column" key="placing"><${PlaceShips} play=${play} /></div>` : boards(match)}
 				</div>

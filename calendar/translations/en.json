@@ -1,0 +1,41 @@
+{
+	"messages": {
+		"add": "Add",
+		"all_day": "All day",
+		"already_gone": "This is gone: someone deleted it.",
+		"back": "Back",
+		"bringing_in": "Bringing the other tool’s data over",
+		"cancel": "Cancel",
+		"day": "Day",
+		"discard": "Discard",
+		"discard_title": "Discard what you’ve written?",
+		"edit": "Edit",
+		"ends": "Ends",
+		"ends_before_start": "It can’t end before it starts",
+		"goes_for_everyone": "“{what}” will be gone for everyone.",
+		"keep_editing": "Keep editing",
+		"new_event": "New event",
+		"next_month": "Next month",
+		"not_all_brought_in": "Not all the data could be brought over",
+		"not_saved": "It couldn’t be saved",
+		"nothing_that_day": "There’s nothing on this day.",
+		"original_not_reached": "The other tool’s data couldn’t be brought over",
+		"previous_month": "Previous month",
+		"remove": "Delete",
+		"remove_title": "Delete it?",
+		"removed_while_editing": "Someone deleted it while you were editing it",
+		"save": "Save",
+		"start_needed": "Say when it starts too",
+		"starts": "Starts",
+		"today": "Today",
+		"what": "What"
+	},
+	"functionTitles": {
+		"add-event": "Add an event",
+		"change-event": "Change an event",
+		"event": "See an event",
+		"events": "See what is on each day",
+		"export-calendar": "Bring the events to a copy",
+		"remove-event": "Delete an event"
+	}
+}

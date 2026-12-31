@@ -1,5 +1,5 @@
 /* global Framework7 */
-import { blobUrl, me } from './__api.js';
+import { blobUrl, me, translate } from './__api.js';
 import { shownMoment } from './days.js';
 import { nameOf } from './lib/profiles.js';
 import { confirmDestructive, theme, write } from './lib/screens.js';
@@ -13,9 +13,9 @@ const navbar = () => `
 	<div class="navbar">
 		<div class="navbar-bg"></div>
 		<div class="navbar-inner">
-			<div class="left"><a href="#" class="link icon-only popup-close" data-popup=".photo-browser-popup" id="close-photo" aria-label="Tanca">${icon('xmark', 'arrow_back')}</a></div>
+			<div class="left"><a href="#" class="link icon-only popup-close" data-popup=".photo-browser-popup" id="close-photo" aria-label="${translate('close')}">${icon('xmark', 'arrow_back')}</a></div>
 			<div class="title"><span id="photo-author"></span><span class="subtitle" id="photo-moment"></span></div>
-			<div class="right"><a href="#" class="link icon-only" id="remove-photo" aria-label="Esborra">${icon('trash', 'delete')}</a></div>
+			<div class="right"><a href="#" class="link icon-only" id="remove-photo" aria-label="${translate('remove')}">${icon('trash', 'delete')}</a></div>
 		</div>
 	</div>`;
 
@@ -37,7 +37,7 @@ export function openPhoto(topicId, photos, position, profiles) {
 	function sayWhose() {
 		const { author, taken } = shown();
 		const part = name => viewer.el.querySelector(name);
-		part('#photo-author').textContent = author === myId ? 'Tu' : nameOf(profiles, author);
+		part('#photo-author').textContent = author === myId ? translate('you') : nameOf(profiles, author);
 		part('#photo-moment').textContent = shownMoment(taken);
 		// It keeps its place, or an iPhone's title would not be in the middle.
 		part('.right').style.visibility = author === myId ? '' : 'hidden';
@@ -55,9 +55,9 @@ export function openPhoto(topicId, photos, position, profiles) {
 		event.preventDefault();
 		const { hash } = shown();
 		confirmDestructive({
-			title: 'Esborrar la foto?',
-			text: 'Ningú de l’àlbum la podrà tornar a veure.',
-			action: 'Esborra',
+			title: translate('remove_photo_title'),
+			text: translate('remove_photo_text'),
+			action: translate('remove'),
 			onConfirm: async () => {
 				if (await write(topicId, 'remove-photo', { photo: hash })) viewer.close();
 			},

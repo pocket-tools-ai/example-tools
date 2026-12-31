@@ -1,0 +1,38 @@
+{
+	"messages": {
+		"back": "Back",
+		"can_not_play_now": "{name} can’t play now",
+		"cancel": "Cancel",
+		"come_and_play": "They’re waiting to play with you. Open it now.",
+		"discard": "Discard",
+		"discard_title": "Discard what you’ve written?",
+		"game_not_open": "They don’t have the game open. We’re letting them know so that they open it.",
+		"go_back": "Go back",
+		"half_played": "Game half played, {points}",
+		"here_now": "Here now",
+		"keep_editing": "Keep editing",
+		"nobody_to_play_with": "There’s nobody else yet. Share the tool with whoever you want to play with, and they’ll show up here once they open it.",
+		"not_here_now": "Not here now",
+		"not_now": "Not now",
+		"not_saved": "It couldn’t be saved",
+		"others_will_see_it": "It’s what the others will see.",
+		"play": "Play",
+		"play_again": "Play again",
+		"players": "Players",
+		"profile_not_saved": "Your profile couldn’t be saved",
+		"save": "Save",
+		"someone": "someone",
+		"someone_won": "{name} won",
+		"starting": "Starting…",
+		"the_game_name": "Pong",
+		"waiting_for": "Waiting for {name}",
+		"waiting_for_someone": "Waiting for {name}…",
+		"wants_to_play": "{name} wants to play",
+		"what_is_your_name": "What’s your name?",
+		"you_won_now": "You won!"
+	},
+	"functionTitles": {
+		"games": "See the games",
+		"identity": "Know your name and see your picture"
+	}
+}

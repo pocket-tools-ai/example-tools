@@ -1,5 +1,5 @@
 /* global Framework7 */
-import { createOperation, offerApp, readOnly, showingRoute } from '../__api.js';
+import { createOperation, offerApp, readOnly, showingRoute, translate } from '../__api.js';
 
 /** The look chosen in the app, which it puts in the tool's address: `ios` or `md`, Android's. */
 export const theme = new URLSearchParams(location.search).get('theme') ?? (Framework7.device.ios ? 'ios' : 'md');
@@ -11,7 +11,7 @@ export const toast = text => Framework7.instance.toast.show({ text, closeTimeout
 export function sayItWasNotSaved(error) {
 	console.warn(error);
 	// Only looking, the app was offered instead.
-	if (!readOnly) toast('No s’ha pogut desar');
+	if (!readOnly) toast(translate('not_saved'));
 }
 
 /**
@@ -44,15 +44,15 @@ export const escaped = text => text.replace(/[&<>"]/g, character => `&#${charact
 /** `action` says what it does, in red: it cannot be undone. */
 export const confirmDestructive = ({ title, text, action, onConfirm }) =>
 	Framework7.instance.dialog
-		.create({ title, text, buttons: [{ text: 'Cancel·la' }, { text: action, color: 'red', onClick: onConfirm }] })
+		.create({ title, text, buttons: [{ text: translate('cancel') }, { text: action, color: 'red', onClick: onConfirm }] })
 		.open();
 
 /** Before leaving a form in which something was typed. An iPhone asks this from the bottom of the screen, and Android in a dialog. */
 export function confirmDiscard(onDiscard) {
-	const discard = { text: 'Descarta', color: 'red', onClick: onDiscard };
-	const goOn = { text: 'Continua editant' };
+	const discard = { text: translate('discard'), color: 'red', onClick: onDiscard };
+	const goOn = { text: translate('keep_editing') };
 	if (theme === 'md') {
-		Framework7.instance.dialog.create({ title: 'Descartar el que has escrit?', buttons: [goOn, discard] }).open();
+		Framework7.instance.dialog.create({ title: translate('discard_title'), buttons: [goOn, discard] }).open();
 	} else {
 		Framework7.instance.actions.create({ buttons: [[discard], [goOn]] }).open();
 	}
@@ -131,7 +131,7 @@ export function startApp({ routesMeanTheSameToAll = true, ...options }) {
 		theme,
 		darkMode: 'auto',
 		// Framework7's own buttons, which only its prompts show here.
-		dialog: { buttonOk: 'Desa', buttonCancel: 'Cancel·la' },
+		dialog: { buttonOk: translate('save'), buttonCancel: translate('cancel') },
 		...options,
 	});
 	app.once('pageInit', () => document.getElementById('loading')?.remove());

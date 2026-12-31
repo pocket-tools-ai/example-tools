@@ -1,4 +1,4 @@
-import { callAll, manifest, readOnly, topic } from './__api.js';
+import { callAll, language, manifest, readOnly, topic, translate } from './__api.js';
 import { bringIn } from './bring-in.js';
 import { dayOf, longDay, monthTitle, startOf, today } from './days.js';
 import { topicStores } from './lib/logs.js';
@@ -43,7 +43,7 @@ const eventsOf = topicStores('events', { events: eventsFrom });
 const byStart = (a, b) => (a.start ?? '').localeCompare(b.start ?? '') || a.title.localeCompare(b.title);
 
 function timesOf({ start, end }) {
-	if (!start) return 'Tot el dia';
+	if (!start) return translate('all_day');
 	return end && end >= start ? `${start} – ${end}` : start;
 }
 
@@ -88,7 +88,7 @@ async function Month(props, context) {
 	}
 	$onMounted(() => {
 		calendar = $f7.calendar.create({
-			locale: 'ca',
+			locale: language,
 			containerEl: '#month',
 			value: [startOf(picked.value)],
 			toolbar: false,
@@ -151,30 +151,30 @@ async function Month(props, context) {
 			<div class=${firstNavbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
-					${$theme.ios && $h`<div class="left"><a href="#" class="link" id="today" @click.prevent=${goToToday}>Avui</a></div>`}
+					${$theme.ios && $h`<div class="left"><a href="#" class="link" id="today" @click.prevent=${goToToday}>${translate('today')}</a></div>`}
 					<div class="title">${name}</div>
 					<div class="right">
-						${$theme.md && $h`<a href="#" class="link icon-only" id="today" aria-label="Avui" @click.prevent=${goToToday}><i class="icon material-icons">today</i></a>`}
-						${$theme.ios && $h`<a href=${newEvent} class="link icon-only" id="add-button" aria-label="Afegeix"><i class="icon f7-icons">plus</i></a>`}
+						${$theme.md && $h`<a href="#" class="link icon-only" id="today" aria-label=${translate('today')} @click.prevent=${goToToday}><i class="icon material-icons">today</i></a>`}
+						${$theme.ios && $h`<a href=${newEvent} class="link icon-only" id="add-button" aria-label=${translate('add')}><i class="icon f7-icons">plus</i></a>`}
 					</div>
 					${$theme.ios && $h`<div class="title-large"><div class="title-large-text">${name}</div></div>`}
 				</div>
 			</div>
 			${$theme.md &&
 			$h`<div class="fab fab-right-bottom">
-				<a href=${newEvent} id="add-button" aria-label="Afegeix"><i class="icon material-icons">add</i></a>
+				<a href=${newEvent} id="add-button" aria-label=${translate('add')}><i class="icon material-icons">add</i></a>
 			</div>`}
 			<div class="page-content">
 				<div class="display-flex justify-content-space-between align-items-center" id="month-bar">
-					<a href="#" class="link icon-only" id="previous" aria-label="Mes anterior" @click.prevent=${() => calendar.prevMonth()}><i class="icon icon-prev"></i></a>
+					<a href="#" class="link icon-only" id="previous" aria-label=${translate('previous_month')} @click.prevent=${() => calendar.prevMonth()}><i class="icon icon-prev"></i></a>
 					<strong id="month-title">${monthTitle(month.value)}</strong>
-					<a href="#" class="link icon-only" id="next" aria-label="Mes següent" @click.prevent=${() => calendar.nextMonth()}><i class="icon icon-next"></i></a>
+					<a href="#" class="link icon-only" id="next" aria-label=${translate('next_month')} @click.prevent=${() => calendar.nextMonth()}><i class="icon icon-next"></i></a>
 				</div>
 				<div id="month"></div>
 				<div class="block-title" id="picked-day">${longDay(picked.value)}</div>
 				${own.length + fromOthers.length > 0
 					? $h`<div class=${`list list-strong inset list-dividers-ios ${$theme.md ? 'no-chevron' : ''}`}><ul id="events">${own.map(ownEvent)}${fromOthers.map(othersEvent)}</ul></div>`
-					: $h`<div class="block text-align-center" id="empty">No hi ha res aquest dia.</div>`}
+					: $h`<div class="block text-align-center" id="empty">${translate('nothing_that_day')}</div>`}
 			</div>
 		</div>`;
 	};
@@ -188,9 +188,9 @@ async function EventDetails(props, context) {
 
 	const askToRemove = event =>
 		confirmDestructive({
-			title: 'Esborrar-ho?',
-			text: `«${escaped(event.title)}» desapareixerà per a tothom.`,
-			action: 'Esborra',
+			title: translate('remove_title'),
+			text: translate('goes_for_everyone', { what: escaped(event.title) }),
+			action: translate('remove'),
 			onConfirm: async () => {
 				if (await write(eventsTopic, 'remove-event', { event: event.hash })) leaveIfStillHere(context);
 			},
@@ -211,15 +211,15 @@ async function EventDetails(props, context) {
 			<div class=${detailNavbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
-					<div class="left"><a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a></div>
+					<div class="left"><a href="#" class="link back" aria-label=${translate('back')}><i class="icon icon-back"></i></a></div>
 					<div class="title">${event?.title}</div>
 					${event &&
 					!readOnly &&
 					$h`<div class="right">
 						${$theme.ios
-							? $h`<a href=${`/event/${event.hash}/edit/`} class="link" id="event-edit">Edita</a>`
-							: $h`<a href=${`/event/${event.hash}/edit/`} class="link icon-only" id="event-edit" aria-label="Edita"><i class="icon material-icons">edit</i></a>
-								<a href="#" class="link icon-only" id="event-remove" aria-label="Esborra" @click.prevent=${() => askToRemove(event)}><i class="icon material-icons">delete</i></a>`}
+							? $h`<a href=${`/event/${event.hash}/edit/`} class="link" id="event-edit">${translate('edit')}</a>`
+							: $h`<a href=${`/event/${event.hash}/edit/`} class="link icon-only" id="event-edit" aria-label=${translate('edit')}><i class="icon material-icons">edit</i></a>
+								<a href="#" class="link icon-only" id="event-remove" aria-label=${translate('remove')} @click.prevent=${() => askToRemove(event)}><i class="icon material-icons">delete</i></a>`}
 					</div>`}
 				</div>
 			</div>
@@ -234,10 +234,10 @@ async function EventDetails(props, context) {
 						${$theme.ios &&
 						!readOnly &&
 						$h`<div class="list list-strong inset"><ul>
-							<li><a href="#" class="list-button color-red" id="event-remove" @click.prevent=${() => askToRemove(event)}>Esborra</a></li>
+							<li><a href="#" class="list-button color-red" id="event-remove" @click.prevent=${() => askToRemove(event)}>${translate('remove')}</a></li>
 						</ul></div>`}
 					</div>`
-					: emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: 'Això ja no hi és: algú ho ha esborrat.' })}
+					: emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: translate('already_gone') })}
 			</div>
 		</div>`;
 	};
@@ -261,8 +261,8 @@ async function EventPopup(props, context) {
 	const changes = () => FIELDS.filter(field => typed.value[field].trim() !== atOpening[field]);
 	const endProblem = () => {
 		const { start, end } = typed.value;
-		if (end && !start) return 'Digues també quan comença';
-		return end && end < start ? 'No pot acabar abans de començar' : null;
+		if (end && !start) return translate('start_needed');
+		return end && end < start ? translate('ends_before_start') : null;
 	};
 	const canSave = () => typed.value.title.trim() && typed.value.day && !endProblem() && !saving.value;
 
@@ -277,7 +277,7 @@ async function EventPopup(props, context) {
 
 	const save = async () => {
 		if (!canSave()) return;
-		if (props.event && !current()) return toast('Algú ho ha esborrat mentre ho editaves');
+		if (props.event && !current()) return toast(translate('removed_while_editing'));
 		if (props.event && changes().length === 0) return leave();
 		saving.value = true;
 		const valueOf = field => typed.value[field].trim();
@@ -313,27 +313,27 @@ async function EventPopup(props, context) {
 						<div class="navbar-bg"></div>
 						<div class="navbar-inner">
 							<div class="left">
-								<a href="#" class="link" id="event-cancel" aria-label="Cancel·la" @click.prevent=${cancel}>
-									<span class="if-not-md">Cancel·la</span>
+								<a href="#" class="link" id="event-cancel" aria-label=${translate('cancel')} @click.prevent=${cancel}>
+									<span class="if-not-md">${translate('cancel')}</span>
 									<i class="icon material-icons md-only">close</i>
 								</a>
 							</div>
-							<div class="title">${props.event ? 'Edita' : 'Acte nou'}</div>
+							<div class="title">${props.event ? translate('edit') : translate('new_event')}</div>
 							${!removed &&
 							$h`<div class="right">
-								<a href="#" class=${saveClass(canSave())} id="event-save" @click.prevent=${save}><b>Desa</b></a>
+								<a href="#" class=${saveClass(canSave())} id="event-save" @click.prevent=${save}><b>${translate('save')}</b></a>
 							</div>`}
 						</div>
 					</div>
 					<div class="page-content">
 						${removed
-							? emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: 'Això ja no hi és: algú ho ha esborrat.' })
+							? emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: translate('already_gone') })
 							: $h`<form class="list list-strong-ios inset-ios list-dividers-ios" @submit.prevent=${save}>
 								<ul>
-									${field('title', 'Què', 'text')}
-									${field('day', 'Dia', 'date')}
-									${field('start', 'Comença', 'time')}
-									${field('end', 'Acaba', 'time', endProblem())}
+									${field('title', translate('what'), 'text')}
+									${field('day', translate('day'), 'date')}
+									${field('start', translate('starts'), 'time')}
+									${field('end', translate('ends'), 'time', endProblem())}
 								</ul>
 							</form>`}
 					</div>

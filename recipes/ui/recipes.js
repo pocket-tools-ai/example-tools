@@ -1,4 +1,4 @@
-import { topic } from './__api.js';
+import { language, topic, translate } from './__api.js';
 import { topicStores } from './lib/logs.js';
 
 export const recipesTopic = await topic('recipes');
@@ -17,7 +17,7 @@ function recipesFrom(ops) {
 		}
 		if (type === 'remove-recipe') byHash.delete(recipe);
 	}
-	return [...byHash.values()].sort((a, b) => a.title.localeCompare(b.title, 'ca'));
+	return [...byHash.values()].sort((a, b) => a.title.localeCompare(b.title, language));
 }
 
 export const recipesOf = topicStores('recipes', { recipes: recipesFrom });
@@ -28,4 +28,4 @@ export const plainText = text => text.normalize('NFD').replace(/[\u0300-\u036f]/
 export const hasInTitleOrIngredients = (recipe, text) =>
 	[recipe.title, ...recipe.ingredients.map(({ name }) => name)].some(words => plainText(words).includes(plainText(text)));
 
-export const peopleText = servings => (servings === 1 ? '1 persona' : `${servings} persones`);
+export const peopleText = servings => translate('people', { count: servings });

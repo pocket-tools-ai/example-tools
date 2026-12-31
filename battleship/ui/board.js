@@ -1,8 +1,9 @@
+import { translate } from './__api.js';
 import { CELLS, columnOf, rowOf } from './fleet.js';
 
 const nameOfCell = cell => `${'ABCDEFGH'[columnOf(cell)]}${rowOf(cell) + 1}`;
 
-const MARKS = { water: 'aigua', hit: 'tocat', sunk: 'enfonsat', waiting: 'esperant resposta', aim: 'on dispares' };
+const MARKS = { water: translate('water'), hit: translate('hit'), sunk: translate('sunk'), waiting: translate('waiting_for_answer'), aim: translate('where_you_shoot') };
 
 const placeOf = cells => ({
 	gridArea: `${rowOf(cells[0]) + 1} / ${columnOf(cells[0]) + 1} / ${rowOf(cells.at(-1)) + 2} / ${columnOf(cells.at(-1)) + 2}`,
