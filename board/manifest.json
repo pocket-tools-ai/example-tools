@@ -1,1 +1,10 @@
-{"name": "Tauler", "icon": "icon.svg"}
+{
+	"name": "Tauler",
+	"icon": "icon.svg",
+	"language": "ca",
+	"translations": {
+		"en": {
+			"name": "Board"
+		}
+	}
+}

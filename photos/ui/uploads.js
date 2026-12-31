@@ -1,6 +1,6 @@
 /* global Framework7 */
 // Photos on their way to an album, one at a time, whatever page is open.
-import { createOperation, storeBlob } from './__api.js';
+import { createOperation, storeBlob, translate } from './__api.js';
 import { redrawAlbums } from './albums.js';
 import { takenAt } from './days.js';
 import { toast } from './lib/screens.js';
@@ -54,16 +54,16 @@ export async function addPhotos(topicId, files) {
 	if (filesThat.failed.length > 0) offerToTryAgain(topicId, filesThat.failed);
 }
 
-const sayTheyCannotBeRead = count => toast(count === 1 ? 'Una de les fotos no s’ha pogut obrir' : `${count} de les fotos no s’han pogut obrir`);
+const sayTheyCannotBeRead = count => toast(translate('photos_not_opened', { count }));
 
 const offerToTryAgain = (topicId, files) =>
 	Framework7.instance.dialog
 		.create({
-			title: files.length === 1 ? 'Una foto no s’ha afegit' : `${files.length} fotos no s’han afegit`,
-			text: 'Vols tornar-ho a provar?',
+			title: translate('photos_not_added', { count: files.length }),
+			text: translate('try_again_question'),
 			buttons: [
-				{ text: 'Ara no' },
-				{ text: 'Torna-hi', strong: true, onClick: () => addPhotos(topicId, files) },
+				{ text: translate('not_now') },
+				{ text: translate('try_again'), strong: true, onClick: () => addPhotos(topicId, files) },
 			],
 		})
 		.open();

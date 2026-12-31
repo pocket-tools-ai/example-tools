@@ -1,4 +1,4 @@
-import { manifest, me, readOnly, topic } from './__api.js';
+import { manifest, me, readOnly, topic, translate } from './__api.js';
 import { paint } from './board.js';
 import { topicStores } from './lib/logs.js';
 import { avatarOf, introduceMyself, nameOf, offerToIntroduceMyself, profilesOf, refreshMyProfile } from './lib/profiles.js';
@@ -77,7 +77,7 @@ const startAfter = (topicId, previous) => write(topicId, 'start', previous ? { a
 const lastPlayed = ({ now }) => now?.last.timestamp ?? 0;
 const othersIn = profiles => [...profiles.keys()].filter(person => person !== myId);
 
-const RESULTS = { won: 'Has guanyat', lost: 'Has perdut', drawn: 'Empat' };
+const RESULTS = { won: translate('you_won'), lost: translate('you_lost'), drawn: translate('draw') };
 const resultOf = ({ winner }) => (!winner ? 'drawn' : winner === myId ? 'won' : 'lost');
 
 async function Matches(props, context) {
@@ -134,21 +134,21 @@ async function Matches(props, context) {
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
 					<div class="title">${name}</div>
-					${$theme.ios && $h`<div class="right"><a href="/new/" class="link icon-only" id="new-match" aria-label="Partida nova"><i class="icon f7-icons">plus</i></a></div>`}
+					${$theme.ios && $h`<div class="right"><a href="/new/" class="link icon-only" id="new-match" aria-label=${translate('new_match')}><i class="icon f7-icons">plus</i></a></div>`}
 					${$theme.ios && $h`<div class="title-large"><div class="title-large-text">${name}</div></div>`}
 				</div>
 			</div>
 			${$theme.md &&
 			$h`<div class="fab fab-right-bottom">
-				<a href="/new/" id="new-match" aria-label="Partida nova"><i class="icon material-icons">add</i></a>
+				<a href="/new/" id="new-match" aria-label=${translate('new_match')}><i class="icon material-icons">add</i></a>
 			</div>`}
 			<div class="page-content">
-				${group('requests', 'Volen jugar amb tu', matches.filter(({ history }) => isRequest(history)))}
-				${group('my-turn', 'Et toca', matches.filter(({ history }) => isMyTurn(history) && !isRequest(history)))}
-				${group('their-turn', 'Esperant', matches.filter(({ history }) => isGoingOn(history) && !isMyTurn(history)))}
-				${group('over', 'Acabades', matches.filter(({ history }) => !isGoingOn(history)))}
+				${group('requests', translate('want_to_play'), matches.filter(({ history }) => isRequest(history)))}
+				${group('my-turn', translate('your_turn'), matches.filter(({ history }) => isMyTurn(history) && !isRequest(history)))}
+				${group('their-turn', translate('waiting'), matches.filter(({ history }) => isGoingOn(history) && !isMyTurn(history)))}
+				${group('over', translate('finished'), matches.filter(({ history }) => !isGoingOn(history)))}
 				${matches.length === 0 &&
-				emptyScreen($h, { id: 'empty', iosIcon: 'gamecontroller', mdIcon: 'sports_esports', text: readOnly ? 'Aquí hi ha les partides de cadascú. Per jugar cal l’app.' : 'Encara no tens cap partida. Toca + per començar-ne una.' })}
+				emptyScreen($h, { id: 'empty', iosIcon: 'gamecontroller', mdIcon: 'sports_esports', text: readOnly ? translate('matches_need_the_app') : translate('no_matches') })}
 			</div>
 		</div>`;
 	};
@@ -172,7 +172,7 @@ async function ChoosePlayer(props, context) {
 				<div class="item-media">${avatarOf($h, profiles.value, person)}</div>
 				<div class="item-inner">
 					<div class="item-title">${nameOf(profiles.value, person)}
-						${isGoingOn(historyWith(person)) && $h`<div class="item-footer">Ja teniu una partida</div>`}</div>
+						${isGoingOn(historyWith(person)) && $h`<div class="item-footer">${translate('you_have_a_match')}</div>`}</div>
 				</div>
 			</a>
 		</li>`;
@@ -186,18 +186,18 @@ async function ChoosePlayer(props, context) {
 					<div class="navbar-bg"></div>
 					<div class="navbar-inner">
 						<div class="left">
-							<a href="#" class="link popup-close" aria-label="Cancel·la">
-								<span class="if-not-md">Cancel·la</span>
+							<a href="#" class="link popup-close" aria-label=${translate('cancel')}>
+								<span class="if-not-md">${translate('cancel')}</span>
 								<i class="icon material-icons md-only">close</i>
 							</a>
 						</div>
-						<div class="title">Amb qui?</div>
+						<div class="title">${translate('with_whom')}</div>
 					</div>
 				</div>
 				<div class="page-content">
 					${people.length > 0
 						? $h`<div class=${`list list-strong-ios inset-ios list-dividers-ios ${$theme.md ? 'no-chevron' : ''}`}><ul id="people">${people.map(row)}</ul></div>`
-						: emptyScreen($h, { id: 'nobody', iosIcon: 'person_2', mdIcon: 'group', text: 'Encara no hi ha ningú més. Comparteix l’eina amb qui vulguis jugar, i sortirà aquí quan l’obri.' })}
+						: emptyScreen($h, { id: 'nobody', iosIcon: 'person_2', mdIcon: 'group', text: translate('nobody_to_play_with') })}
 				</div>
 			</div></div>
 		</div>`;
@@ -207,10 +207,10 @@ async function ChoosePlayer(props, context) {
 // ---- Playing with one of them ----
 
 function statusOf(state, other, profiles) {
-	if (!state) return 'Comences tu: toca una casella';
-	if (!state.over) return state.next === myId ? 'Et toca' : `Li toca a ${nameOf(profiles, other)}`;
-	if (!state.winner) return 'Empat';
-	return state.winner === myId ? 'Has guanyat!' : `Ha guanyat ${nameOf(profiles, other)}`;
+	if (!state) return translate('you_start');
+	if (!state.over) return state.next === myId ? translate('your_turn') : translate('their_turn', { name: nameOf(profiles, other) });
+	if (!state.winner) return translate('draw');
+	return state.winner === myId ? translate('you_won_now') : translate('someone_won', { name: nameOf(profiles, other) });
 }
 
 async function Match(props, context) {
@@ -301,7 +301,7 @@ async function Match(props, context) {
 			<div class=${navbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
-					<div class="left"><a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a></div>
+					<div class="left"><a href="#" class="link back" aria-label=${translate('back')}><i class="icon icon-back"></i></a></div>
 					<div class="title" id="match-title">${nameOf(profiles.value, other)}</div>
 				</div>
 			</div>
@@ -313,7 +313,7 @@ async function Match(props, context) {
 					</div>
 					<div class="status text-align-center" id="status">${statusOf(state, other, profiles.value)}</div>
 					<div class="board display-flex justify-content-center align-items-flex-start align-self-stretch"><canvas id="board" @click=${tapped}></canvas></div>
-					${state?.over && $h`<a href="#" class=${`button button-fill button-round button-large ${writing.value ? 'disabled' : ''}`} id="again" @click.prevent=${playAgain}>Torna-hi</a>`}
+					${state?.over && $h`<a href="#" class=${`button button-fill button-round button-large ${writing.value ? 'disabled' : ''}`} id="again" @click.prevent=${playAgain}>${translate('play_again')}</a>`}
 				</div>
 			</div>
 		</div>`;

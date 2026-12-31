@@ -1,0 +1,39 @@
+{
+	"messages": {
+		"back": "Back",
+		"cancel": "Cancel",
+		"discard": "Discard",
+		"discard_title": "Discard what you’ve written?",
+		"draw": "Draw",
+		"finished": "Finished",
+		"keep_editing": "Keep editing",
+		"matches_need_the_app": "Everyone’s own games are here. To play you need the app.",
+		"new_match": "New game",
+		"no_matches": "You have no games yet. Tap + to start one.",
+		"nobody_to_play_with": "There’s nobody else yet. Share the tool with whoever you want to play with, and they’ll show up here once they open it.",
+		"not_saved": "It couldn’t be saved",
+		"others_will_see_it": "It’s what the others will see.",
+		"play_again": "Play again",
+		"profile_not_saved": "Your profile couldn’t be saved",
+		"save": "Save",
+		"someone": "someone",
+		"someone_won": "{name} won",
+		"the_game_name": "Tic-tac-toe",
+		"their_turn": "It’s {name}’s turn",
+		"they_moved": "They’ve made a move: see how the game is going.",
+		"waiting": "Waiting",
+		"want_to_play": "They want to play with you",
+		"what_is_your_name": "What’s your name?",
+		"with_whom": "With whom?",
+		"you_have_a_match": "You have a game going",
+		"you_lost": "You lost",
+		"you_start": "You start: tap a square",
+		"you_won": "You won",
+		"you_won_now": "You won!",
+		"your_turn": "Your turn"
+	},
+	"functionTitles": {
+		"games": "See the games",
+		"identity": "Know your name and see your picture"
+	}
+}

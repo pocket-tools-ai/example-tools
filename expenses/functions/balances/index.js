@@ -154,16 +154,16 @@ function opsOf(topicType, ctx) {
 	return inOrder(ctx.allLogsForTopic(topicId).map(log => ({ ops: ctx.getLog(topicId, log.logId, 0, log.length) })));
 }
 
-function namesFrom(ops, { ownerOfName }) {
+function namesFrom(ops, { ownerOfName }, ctx) {
 	const names = new Map();
 	for (const [person, owner] of ownerOfName) names.set(owner, nameWithoutTool(person));
 	for (const { author, payload } of ops) names.set(author, payload.name.trim());
-	return person => nameWithoutTool(person) ?? names.get(person) ?? 'algú';
+	return person => nameWithoutTool(person) ?? names.get(person) ?? ctx.translate('someone');
 }
 
 export function call(_input, ctx) {
 	const ledger = ledgerFrom(opsOf('expenses', ctx));
-	const nameOf = namesFrom(opsOf('profiles', ctx), ledger);
+	const nameOf = namesFrom(opsOf('profiles', ctx), ledger, ctx);
 	const me = ctx.me();
 	const balances = fewestPayments(balancesOf(ledger.entries))
 		.filter(({ from, to }) => from === me || to === me)

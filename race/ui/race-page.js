@@ -1,3 +1,5 @@
+import { translate } from './__api.js';
+
 // The race on screen: full, a world of its own, with a way out.
 import { LAPS } from './circuits.js';
 import { bestLapsOf, keepLapIfBest, myBestLap, placeOnPath } from './laps.js';
@@ -18,7 +20,7 @@ export async function Race(props, context) {
 	const { profiles } = await profilesOf(context);
 	const race = raceNow();
 	if (!race) {
-		return () => $h`<div class="page no-navbar"><div class="page-content">${emptyScreen($h, { id: 'no-race', iosIcon: 'flag', mdIcon: 'flag', text: 'Aquesta cursa ja s’ha acabat.' })}</div></div>`;
+		return () => $h`<div class="page no-navbar"><div class="page-content">${emptyScreen($h, { id: 'no-race', iosIcon: 'flag', mdIcon: 'flag', text: translate('race_over') })}</div></div>`;
 	}
 	const isAlone = race.others.length === 0;
 	// The best lap when it began: a better one of this race is not chased in it.
@@ -58,7 +60,7 @@ export async function Race(props, context) {
 
 	const countdownNow = () => {
 		if (race.clock >= 900) return null;
-		return race.clock >= 0 ? 'Ja!' : String(Math.min(3, Math.ceil(-race.clock / 1000)));
+		return race.clock >= 0 ? translate('go') : String(Math.min(3, Math.ceil(-race.clock / 1000)));
 	};
 	const setIfChanged = (ref, value) => {
 		if (ref.value !== value) ref.value = value;
@@ -136,7 +138,7 @@ export async function Race(props, context) {
 				// The brake goes from under the finger, which nothing would lift then.
 				fingers.clear();
 				rememberFingers();
-				problem.value = 'El telèfon ha aturat el dibuix. Espera un moment…';
+				problem.value = translate('drawing_stopped');
 			},
 			onRestored: () => {
 				isDrawingLost = false;
@@ -145,7 +147,7 @@ export async function Race(props, context) {
 		});
 		if (!scene) {
 			endRace(race);
-			problem.value = 'Aquest telèfon no pot dibuixar en 3D, i sense això no s’hi pot córrer.';
+			problem.value = translate('no_3d');
 			return;
 		}
 		lastFrameAt = performance.now();
@@ -166,9 +168,9 @@ export async function Race(props, context) {
 		if (!scene) return $f7router.back();
 		isAskingToLeave = true;
 		const dialog = confirmDestructive({
-			title: 'Deixar la cursa?',
-			text: isAlone ? 'Hauràs de tornar a començar.' : 'Els altres continuaran sense tu.',
-			action: 'Deixa-la',
+			title: translate('leave_race_title'),
+			text: isAlone ? translate('start_all_over') : translate('others_go_on'),
+			action: translate('leave_it'),
 			onConfirm: () => $f7router.back(),
 		});
 		dialog.once('closed', () => (isAskingToLeave = false));
@@ -176,11 +178,11 @@ export async function Race(props, context) {
 
 	// Upright there is one, between the thumbs. Held sideways there are two, so
 	// that whichever thumb is not turning reaches its own.
-	const brake = id => $h`<div class=${`race-panel race-brake ${controls.value.brake ? 'race-pressed' : ''}`} id=${id} key=${id}>Frena</div>`;
+	const brake = id => $h`<div class=${`race-panel race-brake ${controls.value.brake ? 'race-pressed' : ''}`} id=${id} key=${id}>${translate('brake')}</div>`;
 
 	const lapNotice = ({ number, time, difference }) => $h`
 		<div class="race-notice" id="lap-done" key="lap-done">
-			<div>${number === LAPS ? 'Arribada!' : `Volta ${number}`}</div>
+			<div>${number === LAPS ? translate('arrival') : translate('lap_number', { number })}</div>
 			<div class="race-large">${timeText(time)}</div>
 			${difference !== null && $h`<div class=${difference < 0 ? 'race-faster' : ''}>${differenceText(difference)}</div>`}
 		</div>`;
@@ -188,12 +190,12 @@ export async function Race(props, context) {
 	return () => $h`
 		<div class="page no-navbar no-swipeback" data-name="race">
 			<div class="race" style=${{ backgroundColor: race.circuit.colors.skyLow }} @pointerdown=${touch} @pointerup=${lift} @pointercancel=${lift}>
-				<canvas id="scene" aria-label="La cursa: toca a l’esquerra o a la dreta per girar"></canvas>
+				<canvas id="scene" aria-label=${translate('the_race')}></canvas>
 				${race.others.map(({ person }, index) => $h`<div class="race-name" id=${`name-${index}`} key=${person}>${nameOf(profiles.value, person)}</div>`)}
 				<div class="race-panel race-top" style=${{ visibility: problem.value ? 'hidden' : 'visible' }}>
-					<div>Volta ${lapNumber.value}/${LAPS}</div>
+					<div>${translate('lap_of', { number: lapNumber.value, count: LAPS })}</div>
 					<div class="race-large" id="clock"></div>
-					${!isAlone && $h`<div id="place" key="place">${placeText(place.value)} de ${race.racers.length}</div>`}
+					${!isAlone && $h`<div id="place" key="place">${translate('place_of', { place: placeText(place.value), count: race.racers.length })}</div>`}
 				</div>
 				${countdown.value && $h`<div class="race-notice race-countdown" id="countdown" key="countdown">${countdown.value}</div>`}
 				${lapDone.value && lapNotice(lapDone.value)}
@@ -205,7 +207,7 @@ export async function Race(props, context) {
 					${brake('second-brake')}
 					<div class=${`race-arrow ${controls.value.right ? 'race-pressed' : ''}`} id="arrow-right">${$theme.ios ? $h`<i class="icon f7-icons">arrowtriangle_right_fill</i>` : $h`<i class="icon material-icons">chevron_right</i>`}</div>
 				</div>`}
-				<a href="#" class="link icon-only race-panel" id="leave-race" aria-label="Deixa la cursa" @pointerdown.stop=${() => {}} @click.prevent=${leave}>
+				<a href="#" class="link icon-only race-panel" id="leave-race" aria-label=${translate('leave_race')} @pointerdown.stop=${() => {}} @click.prevent=${leave}>
 					${$theme.ios ? $h`<i class="icon f7-icons">xmark</i>` : $h`<i class="icon material-icons">close</i>`}
 				</a>
 			</div>

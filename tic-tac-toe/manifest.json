@@ -1,1 +1,10 @@
-{"name": "Tres en ratlla", "icon": "icon.svg"}
+{
+	"name": "Tres en ratlla",
+	"icon": "icon.svg",
+	"language": "ca",
+	"translations": {
+		"en": {
+			"name": "Tic-tac-toe"
+		}
+	}
+}

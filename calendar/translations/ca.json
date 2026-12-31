@@ -1,0 +1,33 @@
+{
+	"messages": {
+		"add": "Afegeix",
+		"all_day": "Tot el dia",
+		"already_gone": "Això ja no hi és: algú ho ha esborrat.",
+		"back": "Enrere",
+		"bringing_in": "Portant les dades de l’altra eina",
+		"cancel": "Cancel·la",
+		"day": "Dia",
+		"discard": "Descarta",
+		"discard_title": "Descartar el que has escrit?",
+		"edit": "Edita",
+		"ends": "Acaba",
+		"ends_before_start": "No pot acabar abans de començar",
+		"goes_for_everyone": "«{what}» desapareixerà per a tothom.",
+		"keep_editing": "Continua editant",
+		"new_event": "Acte nou",
+		"next_month": "Mes següent",
+		"not_all_brought_in": "No s’han pogut portar totes les dades",
+		"not_saved": "No s’ha pogut desar",
+		"nothing_that_day": "No hi ha res aquest dia.",
+		"original_not_reached": "No s’han pogut portar les dades de l’altra eina",
+		"previous_month": "Mes anterior",
+		"remove": "Esborra",
+		"remove_title": "Esborrar-ho?",
+		"removed_while_editing": "Algú ho ha esborrat mentre ho editaves",
+		"save": "Desa",
+		"start_needed": "Digues també quan comença",
+		"starts": "Comença",
+		"today": "Avui",
+		"what": "Què"
+	}
+}

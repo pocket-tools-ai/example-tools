@@ -29,7 +29,7 @@ const opsOf = (topicId, ctx) => inOrder(ctx.allLogsForTopic(topicId).map(log => 
 function namesFrom(ctx) {
 	const names = new Map();
 	for (const { author, payload } of opsOf(ctx.topic('profiles'), ctx)) names.set(author, payload.name.trim());
-	return names;
+	return person => names.get(person) || ctx.translate('someone');
 }
 
 // Who is in is what the app says, which a function cannot ask: those invited, and
@@ -65,11 +65,9 @@ function myConversations(ctx) {
 		.filter(({ isIn }) => isIn);
 }
 
-const nameOf = (names, person) => names.get(person) || 'algú';
-
-function titleOf(names, { name, people }, me) {
+function titleOf(nameOf, { name, people }, me) {
 	if (name) return name;
-	return [...people].filter(person => person !== me).map(person => nameOf(names, person)).join(', ');
+	return [...people].filter(person => person !== me).map(person => nameOf(person)).join(', ');
 }
 
 // A function has no `Date`. A timestamp is microseconds since 1970, as the author's clock said.
@@ -90,21 +88,21 @@ function utcTimeOf(timestamp) {
 	return `${year}-${two(month)}-${two(day)}T${two(Math.floor(inDay / 3600))}:${two(Math.floor(inDay / 60) % 60)}:${two(inDay % 60)}Z`;
 }
 
-const messageOf = (names, me, conversation, { hash, author, timestamp, payload }) => ({
+const messageOf = (nameOf, me, conversation, { hash, author, timestamp, payload }) => ({
 	id: hash,
 	conversation: conversation.id,
-	from: nameOf(names, author),
+	from: nameOf(author),
 	mine: author === me,
 	text: payload.text,
 	sent: utcTimeOf(timestamp),
 });
 
 export function call({ conversation, limit }, ctx) {
-	const names = namesFrom(ctx);
+	const nameOf = namesFrom(ctx);
 	const me = ctx.me();
 	const chosen = myConversations(ctx).filter(({ id }) => conversation === undefined || id === conversation);
 	const newestFirst = chosen
 		.flatMap(one => one.shown.filter(op => op.type === 'send').map(op => ({ one, op })))
 		.sort((a, b) => b.op.timestamp - a.op.timestamp);
-	return { messages: newestFirst.slice(0, limit).map(({ one, op }) => messageOf(names, me, one, op)) };
+	return { messages: newestFirst.slice(0, limit).map(({ one, op }) => messageOf(nameOf, me, one, op)) };
 }

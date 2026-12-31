@@ -1,3 +1,4 @@
+import { translate } from './__api.js';
 import { boardOf } from './board.js';
 import { cellsOfShips, closestPlace, movedBy, shuffledShips, SIDE } from './fleet.js';
 import { toast } from './lib/screens.js';
@@ -37,7 +38,7 @@ export function PlaceShips({ play }, { $h, $ref }) {
 		const { ship, place, isMoved } = held.value;
 		const wanted = isMoved ? place : { ...place, vertical: !place.vertical };
 		const settled = closestPlace(ships.value, ship, wanted);
-		if (settled.vertical !== wanted.vertical) toast('Girat no hi cap: mou-ne un altre abans');
+		if (settled.vertical !== wanted.vertical) toast(translate('rotated_does_not_fit'));
 		ships.value = ships.value.with(ship, settled);
 		held.value = null;
 	};
@@ -58,11 +59,11 @@ export function PlaceShips({ play }, { $h, $ref }) {
 		return $h`
 		<div class="game display-flex flex-direction-column align-items-center">
 			<div class="board no-swipeback placing" @pointerdown=${pickUp} @pointermove=${drag} @pointerup=${letGo} @pointercancel=${putBack}>
-				${boardOf($h, { id: 'my-ships', label: 'Els teus vaixells', ships: drawn })}
+				${boardOf($h, { id: 'my-ships', label: translate('your_ships'), ships: drawn })}
 			</div>
 			<div class="grid grid-cols-2 grid-gap align-self-stretch">
-				<a href="#" class=${`button button-tonal button-round button-large ${isWriting.value ? 'disabled' : ''}`} id="shuffle" @click.prevent=${shuffle}>Barreja</a>
-				<a href="#" class=${`button button-fill button-round button-large ${isWriting.value ? 'disabled' : ''}`} id="ready" @click.prevent=${ready}>A punt</a>
+				<a href="#" class=${`button button-tonal button-round button-large ${isWriting.value ? 'disabled' : ''}`} id="shuffle" @click.prevent=${shuffle}>${translate('shuffle')}</a>
+				<a href="#" class=${`button button-fill button-round button-large ${isWriting.value ? 'disabled' : ''}`} id="ready" @click.prevent=${ready}>${translate('ready')}</a>
 			</div>
 		</div>`;
 	};

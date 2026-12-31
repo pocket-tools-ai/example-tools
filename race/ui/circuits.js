@@ -1,3 +1,5 @@
+import { translate } from './__api.js';
+
 // A circuit is the closed curve through its `corners`, each `[x, z, height]` in metres.
 // Everything on it is placed by how far along that curve it is, how far to the
 // right of it, and how much to the right it points, so that whoever drives,
@@ -12,14 +14,14 @@ const CURVE_STEPS_PER_CORNER = 60;
 const CIRCUITS = [
 	{
 		id: 'valley',
-		name: 'La vall',
+		name: translate('valley'),
 		corners: [[-60, 0, 0], [0, 0, 0], [72, -4, 0], [128, 18, 3], [142, 70, 7], [106, 112, 9], [58, 98, 7], [24, 62, 4], [-18, 74, 4], [-36, 124, 7], [-86, 138, 9], [-132, 102, 6], [-138, 44, 3], [-112, 8, 1]],
 		colors: { skyTop: '#2f80d8', skyLow: '#cfe9f7', sun: '#fff3d6', ground: '#6fae4a', groundHigh: '#8fbf5a', shoulder: '#7dbb55', mountains: '#6d8fa8', plants: '#2f7d4a', rocks: '#8c9499' },
 		plant: 'pine',
 	},
 	{
 		id: 'desert',
-		name: 'El desert',
+		name: translate('desert'),
 		corners: [[-90, 0, 2], [0, -6, 0], [90, 0, 0], [152, -22, 3], [198, 12, 7], [178, 62, 8], [116, 68, 5], [60, 54, 2], [14, 78, 3], [26, 128, 6], [-14, 164, 9], [-68, 142, 9], [-80, 88, 6], [-126, 64, 4], [-140, 22, 3]],
 		colors: { skyTop: '#4b4e9e', skyLow: '#ffc58a', sun: '#ffd9a0', ground: '#d99a5b', groundHigh: '#c47a45', shoulder: '#e3ab6c', mountains: '#a8615c', plants: '#4f7f52', rocks: '#a95f3f' },
 		plant: 'cactus',

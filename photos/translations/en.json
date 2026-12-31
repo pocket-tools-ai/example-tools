@@ -1,0 +1,79 @@
+{
+	"messages": {
+		"add": "Add",
+		"add_people": "Add people",
+		"add_photos": "Add photos",
+		"adding_photos": "The photos are being added",
+		"album_name": "Name of the album",
+		"albums_need_the_app": "Albums are private: only the people in them can see them, with the app.",
+		"back": "Back",
+		"cancel": "Cancel",
+		"choose_photos": "Choose photos",
+		"close": "Close",
+		"create": "Create",
+		"discard": "Discard",
+		"discard_title": "Discard what you’ve written?",
+		"empty": "You have no albums yet. Tap + and share photos with whoever you want.",
+		"example_album": "Holidays",
+		"how_far": "{number} of {count}",
+		"keep_editing": "Keep editing",
+		"keep_it_open": "Keep the tool open until it’s done.",
+		"leave": "Leave",
+		"leave_album": "Leave the album",
+		"leave_album_text": "You won’t see its photos any more. Those you added will stay in it.",
+		"leave_album_title": "Leave the album?",
+		"leave_as_last_one": "You’re the only one in it: nobody will be able to see its photos again.",
+		"name": "Name",
+		"new_album": "New album",
+		"no_photos": "No photos",
+		"no_photos_yet": "There are no photos yet. Tap + to add the first ones.",
+		"nobody_else_to_add": "There’s nobody else to add. Share the tool with whoever you want, and they’ll show up here once they open it.",
+		"nobody_else_yet": "There’s nobody else yet. Share the tool with whoever you want, and you’ll be able to add them to the album once they open it.",
+		"not_in_album": "You’re not in this album. Only the people in it can see it.",
+		"not_now": "Not now",
+		"not_saved": "It couldn’t be saved",
+		"others_will_see_it": "It’s what the others will see.",
+		"people_not_added": {
+			"one": "{names} couldn’t be added. Ask them to open the tool and try again.",
+			"other": "{names} couldn’t be added. Ask them to open the tool and try again."
+		},
+		"photos": {
+			"one": "{count} photo",
+			"other": "{count} photos"
+		},
+		"photos_not_added": {
+			"one": "One photo wasn’t added",
+			"other": "{count} photos weren’t added"
+		},
+		"photos_not_opened": {
+			"one": "One of the photos couldn’t be opened",
+			"other": "{count} of the photos couldn’t be opened"
+		},
+		"profile_not_saved": "Your profile couldn’t be saved",
+		"remove": "Delete",
+		"remove_photo_text": "Nobody in the album will be able to see it again.",
+		"remove_photo_title": "Delete the photo?",
+		"save": "Save",
+		"someone": "someone",
+		"take_photo": "Take a photo",
+		"today": "Today",
+		"try_again": "Try again",
+		"try_again_question": "Do you want to try again?",
+		"what_is_your_name": "What’s your name?",
+		"what_people_can_do": "Everyone in it sees all the photos, and can add more photos and more people.",
+		"who_is_in_it": "Who’s in it",
+		"with_whom_label": "With",
+		"yesterday": "Yesterday",
+		"you": "You",
+		"you_were_added": "You’ve been added to an album. Open the tool to see its photos."
+	},
+	"functionTitles": {
+		"album": "See an album",
+		"albums": "See the albums",
+		"change-album": "Rename an album",
+		"identity": "Know your name and see your picture",
+		"photo": "See a photo",
+		"photos": "See the photos",
+		"remove-photo": "Delete a photo"
+	}
+}

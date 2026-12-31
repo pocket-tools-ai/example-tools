@@ -1,3 +1,4 @@
+import { language, translate } from './__api.js';
 import { capitalized, dayOf, dayWithWeekday, monthTitle, today } from './days.js';
 import { offerToIntroduceMyself } from './lib/profiles.js';
 import { confirmDiscard, navbarClass, saveClass, write } from './lib/screens.js';
@@ -75,7 +76,7 @@ export async function NewPoll(props, context) {
 	let calendar;
 	$onMounted(() => {
 		calendar = $f7.calendar.create({
-			locale: 'ca',
+			locale: language,
 			containerEl: '#poll-days',
 			multiple: true,
 			toolbar: false,
@@ -98,9 +99,9 @@ export async function NewPoll(props, context) {
 		<li key=${`option-${index}`} class=${`item-content item-input ${isRepeated(index) ? 'item-input-with-error-message item-input-invalid' : ''}`}>
 			<div class="item-inner">
 				<div class="item-input-wrap">
-					<textarea class="resizable poll-option" maxlength="100" enterkeyhint="next" placeholder=${`Resposta ${index + 1}`} aria-label=${`Resposta ${index + 1}`}
+					<textarea class="resizable poll-option" maxlength="100" enterkeyhint="next" placeholder=${translate('answer_number', { number: index + 1 })} aria-label=${translate('answer_number', { number: index + 1 })}
 						@input=${event => writeOption(index, event.target.value)} @keydown=${goToNextOnEnter}></textarea>
-					${isRepeated(index) && $h`<div class="item-input-error-message">Aquesta resposta ja hi és</div>`}
+					${isRepeated(index) && $h`<div class="item-input-error-message">${translate('answer_repeated')}</div>`}
 				</div>
 			</div>
 		</li>`;
@@ -120,14 +121,14 @@ export async function NewPoll(props, context) {
 						<div class="navbar-bg"></div>
 						<div class="navbar-inner">
 							<div class="left">
-								<a href="#" class="link" id="poll-cancel" aria-label="Cancel·la" @click.prevent=${cancel}>
-									<span class="if-not-md">Cancel·la</span>
+								<a href="#" class="link" id="poll-cancel" aria-label=${translate('cancel')} @click.prevent=${cancel}>
+									<span class="if-not-md">${translate('cancel')}</span>
 									<i class="icon material-icons md-only">close</i>
 								</a>
 							</div>
-							<div class="title">Votació nova</div>
+							<div class="title">${translate('new_poll')}</div>
 							<div class="right">
-								<a href="#" class=${saveClass(canSave())} id="poll-save" @click.prevent=${save}><b>Desa</b></a>
+								<a href="#" class=${saveClass(canSave())} id="poll-save" @click.prevent=${save}><b>${translate('save')}</b></a>
 							</div>
 						</div>
 					</div>
@@ -136,43 +137,43 @@ export async function NewPoll(props, context) {
 							<div class=${listClass}><ul>
 								<li class="item-content item-input">
 									<div class="item-inner">
-										<div class="item-title item-label">Pregunta</div>
+										<div class="item-title item-label">${translate('question')}</div>
 										<div class="item-input-wrap">
-											<textarea class="resizable" id="poll-question" maxlength="100" enterkeyhint="next" placeholder="Què voleu decidir?"
+											<textarea class="resizable" id="poll-question" maxlength="100" enterkeyhint="next" placeholder=${translate('example_question')}
 												@input=${event => (question.value = event.target.value)} @keydown=${goToNextOnEnter}></textarea>
 										</div>
 									</div>
 								</li>
 							</ul></div>
-							<div class="block-title">Respostes</div>
+							<div class="block-title">${translate('answers')}</div>
 							<div class="block">
 								<div class=${`segmented ${$theme.ios ? 'segmented-strong' : 'segmented-round'}`}>
-									${kindButton('text', 'Text')}
-									${kindButton('days', 'Dies')}
+									${kindButton('text', translate('as_text'))}
+									${kindButton('days', translate('as_days'))}
 									${$theme.ios && $h`<span class="segmented-highlight"></span>`}
 								</div>
 							</div>
 							<div class=${`${listClass} ${shownFor('text')}`}><ul id="poll-options">${texts.value.map(optionField)}</ul></div>
 							<div class=${shownFor('days')}>
 								<div class="display-flex justify-content-space-between align-items-center padding-horizontal">
-									<a href="#" class="link icon-only" aria-label="Mes anterior" @click.prevent=${() => calendar.prevMonth()}><i class="icon icon-prev"></i></a>
+									<a href="#" class="link icon-only" aria-label=${translate('previous_month')} @click.prevent=${() => calendar.prevMonth()}><i class="icon icon-prev"></i></a>
 									<strong>${monthTitle(month.value)}</strong>
-									<a href="#" class="link icon-only" id="next-month" aria-label="Mes següent" @click.prevent=${() => calendar.nextMonth()}><i class="icon icon-next"></i></a>
+									<a href="#" class="link icon-only" id="next-month" aria-label=${translate('next_month')} @click.prevent=${() => calendar.nextMonth()}><i class="icon icon-next"></i></a>
 								</div>
 								<div id="poll-days"></div>
 								<div class="block" id="picked-days">
 									${days.value.length > 0
 										? days.value.map(day => $h`<div key=${day}>${capitalized(dayWithWeekday(day))}</div>`)
-										: 'Toca els dies que proposes.'}
+										: translate('tap_the_days')}
 								</div>
 							</div>
 							<div class=${listClass}><ul>
 								<li class="item-content">
 									<div class="item-inner">
-										<div class="item-title">Se’n pot triar més d’una</div>
+										<div class="item-title">${translate('several_allowed')}</div>
 										<div class="item-after">
 											<label class="toggle">
-												<input type="checkbox" id="poll-several" aria-label="Se’n pot triar més d’una" @change=${event => (allowsSeveral.value = event.target.checked)} />
+												<input type="checkbox" id="poll-several" aria-label=${translate('several_allowed')} @change=${event => (allowsSeveral.value = event.target.checked)} />
 												<span class="toggle-icon"></span>
 											</label>
 										</div>

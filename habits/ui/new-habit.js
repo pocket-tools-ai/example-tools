@@ -1,3 +1,4 @@
+import { translate } from './__api.js';
 import { WEEKDAYS } from './days.js';
 import { dayButtons } from './day-buttons.js';
 import { addHabit } from './habits.js';
@@ -48,14 +49,14 @@ export function NewHabit(props, context) {
 					<div class="navbar-bg"></div>
 					<div class="navbar-inner">
 						<div class="left">
-							<a href="#" class="link" id="new-cancel" aria-label="Cancel·la" @click.prevent=${cancel}>
-								<span class="if-not-md">Cancel·la</span>
+							<a href="#" class="link" id="new-cancel" aria-label=${translate('cancel')} @click.prevent=${cancel}>
+								<span class="if-not-md">${translate('cancel')}</span>
 								<i class="icon material-icons md-only">close</i>
 							</a>
 						</div>
-						<div class="title">Hàbit nou</div>
+						<div class="title">${translate('new_habit')}</div>
 						<div class="right">
-							<a href="#" class=${saveClass(canSave())} id="new-save" @click.prevent=${save}><b>Desa</b></a>
+							<a href="#" class=${saveClass(canSave())} id="new-save" @click.prevent=${save}><b>${translate('save')}</b></a>
 						</div>
 					</div>
 				</div>
@@ -63,17 +64,17 @@ export function NewHabit(props, context) {
 					<div>
 						<form class="list list-strong-ios inset-ios" @submit.prevent=${save}>
 							<ul><li class="item-content item-input"><div class="item-inner">
-								<div class="item-title item-label">Què</div>
+								<div class="item-title item-label">${translate('what')}</div>
 								<div class="item-input-wrap">
-									<input id="new-name" type="text" maxlength="100" placeholder="Llegir" @input=${event => (habitName.value = event.target.value)} />
+									<input id="new-name" type="text" maxlength="100" placeholder=${translate('example_habit')} @input=${event => (habitName.value = event.target.value)} />
 								</div>
 							</div></li></ul>
 						</form>
-						<div class="block-title">Quins dies</div>
+						<div class="block-title">${translate('which_days')}</div>
 						<div class="card" id="new-weekdays">
 							${dayButtons($h, WEEKDAYS.map(({ weekday, short, name }) => ({ key: weekday, text: short, label: name, isOn: weekdays.value.includes(weekday) })), pickOrUnpick)}
 						</div>
-						${weekdays.value.length === 0 && $h`<div class="block-footer margin-top padding-horizontal text-color-red" id="no-weekdays">Tria almenys un dia</div>`}
+						${weekdays.value.length === 0 && $h`<div class="block-footer margin-top padding-horizontal text-color-red" id="no-weekdays">${translate('choose_a_day')}</div>`}
 					</div>
 				</div>
 			</div></div>

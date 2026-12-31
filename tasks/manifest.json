@@ -1,1 +1,10 @@
-{"name": "Tasques", "icon": "icon.svg"}
+{
+	"name": "Tasques",
+	"icon": "icon.svg",
+	"language": "ca",
+	"translations": {
+		"en": {
+			"name": "Tasks"
+		}
+	}
+}

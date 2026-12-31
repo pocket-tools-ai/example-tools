@@ -1,4 +1,4 @@
-import { createOperation, me, topic } from './__api.js';
+import { createOperation, me, topic, translate } from './__api.js';
 import { topicStores } from './lib/logs.js';
 import { confirmDestructive, escaped, sayItWasNotSaved, write } from './lib/screens.js';
 
@@ -26,7 +26,7 @@ export function boardsFrom(ops) {
 
 export const boardOpsOf = topicStores('boards', { ops: ops => ops });
 
-export const titleOf = ({ name }) => name || 'Sense nom';
+export const titleOf = ({ name }) => name || translate('unnamed');
 
 // ---- What this person draws shows before it comes back through the topic ----
 
@@ -91,16 +91,16 @@ export function askForName(app, board, typed = board.name) {
 		const after = board.lastRename && { after: board.lastRename };
 		if (!(await write(boardsTopic, 'rename-board', { board: board.hash, name, ...after }))) askForName(app, board, name);
 	};
-	const dialog = app.dialog.prompt('', 'Nom de la pissarra', rename);
+	const dialog = app.dialog.prompt('', translate('whiteboard_name'), rename);
 	const input = dialog.el.querySelector('input');
 	Object.assign(input, { value: typed, maxLength: 60 });
 }
 
 export const askToRemove = (board, onRemoved) =>
 	confirmDestructive({
-		title: 'Esborrar la pissarra?',
-		text: `«${escaped(titleOf(board))}» desapareixerà per a tothom.`,
-		action: 'Esborra',
+		title: translate('remove_whiteboard_title'),
+		text: translate('goes_for_everyone', { what: escaped(titleOf(board)) }),
+		action: translate('remove'),
 		onConfirm: async () => {
 			if (await write(boardsTopic, 'remove-board', { board: board.hash })) onRemoved();
 		},

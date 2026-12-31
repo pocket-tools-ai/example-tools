@@ -1,3 +1,5 @@
+import { translate } from './__api.js';
+
 /** Something new of which only a line has to be said: `id`, `title`, `label()`, `example` and `save(text)`. */
 import { confirmDiscard } from './lib/screens.js';
 
@@ -54,8 +56,8 @@ export function oneLineForm({ $h, $f7router, $on, $ref, $theme, $onBeforeUnmount
 					<ul><li class="item-content item-input"><div class="item-inner">${input()}</div></li></ul>
 				</form>
 				<div class="sheet-buttons display-flex justify-content-flex-end padding-horizontal">
-					<a href="#" class="button" id="new-cancel" @click.prevent=${cancel}>Cancel·la</a>
-					<a href="#" class=${`button ${canSave() ? '' : 'disabled'}`} id="new-save" @click.prevent=${saveAndLeave}>Desa</a>
+					<a href="#" class="button" id="new-cancel" @click.prevent=${cancel}>${translate('cancel')}</a>
+					<a href="#" class=${`button ${canSave() ? '' : 'disabled'}`} id="new-save" @click.prevent=${saveAndLeave}>${translate('save')}</a>
 				</div>
 			</div>
 		</div>`;
@@ -66,9 +68,9 @@ export function oneLineForm({ $h, $f7router, $on, $ref, $theme, $onBeforeUnmount
 				<div class="navbar">
 					<div class="navbar-bg"></div>
 					<div class="navbar-inner">
-						<div class="left"><a href="#" class="link" id="new-cancel" @click.prevent=${cancel}>Cancel·la</a></div>
+						<div class="left"><a href="#" class="link" id="new-cancel" @click.prevent=${cancel}>${translate('cancel')}</a></div>
 						<div class="title">${title}</div>
-						<div class="right"><a href="#" class=${`link ${canSave() ? '' : 'disabled'}`} id="new-save" @click.prevent=${saveAndLeave}><b>Desa</b></a></div>
+						<div class="right"><a href="#" class=${`link ${canSave() ? '' : 'disabled'}`} id="new-save" @click.prevent=${saveAndLeave}><b>${translate('save')}</b></a></div>
 					</div>
 				</div>
 				<div class="page-content">

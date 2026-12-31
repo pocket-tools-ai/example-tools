@@ -34,29 +34,27 @@ function namesFrom(ctx) {
 }
 
 // Laps of a circuit that is not here are left out, as the page does.
-const CIRCUITS = new Map([
-	['valley', 'La vall'],
-	['desert', 'El desert'],
-]);
+const CIRCUITS = ['valley', 'desert'];
+const nameOfCircuit = (circuit, ctx) => (circuit === 'valley' ? ctx.translate('valley') : ctx.translate('desert'));
 
 function bestLapsFrom(ops) {
 	const byCircuit = new Map();
 	for (const { hash, author, type, payload } of ops) {
-		if (type !== 'add-lap' || !CIRCUITS.has(payload.circuit)) continue;
+		if (type !== 'add-lap' || !CIRCUITS.includes(payload.circuit)) continue;
 		const bestOfEach = byCircuit.get(payload.circuit) ?? byCircuit.set(payload.circuit, new Map()).get(payload.circuit);
 		if (payload.time < (bestOfEach.get(author)?.time ?? Infinity)) bestOfEach.set(author, { id: hash, person: author, time: payload.time });
 	}
-	return [...CIRCUITS.keys()].map(circuit => [circuit, [...(byCircuit.get(circuit)?.values() ?? [])].sort((one, other) => one.time - other.time)]);
+	return CIRCUITS.map(circuit => [circuit, [...(byCircuit.get(circuit)?.values() ?? [])].sort((one, other) => one.time - other.time)]);
 }
 
 export function call({ circuit: named }, ctx) {
 	const names = namesFrom(ctx);
 	const me = ctx.me();
-	const isAsked = circuit => named === undefined || CIRCUITS.get(circuit).toLowerCase().includes(named.trim().toLowerCase());
+	const isAsked = circuit => named === undefined || nameOfCircuit(circuit, ctx).toLowerCase().includes(named.trim().toLowerCase());
 	const laps = bestLapsFrom(opsOf(ctx, ctx.topic('laps')))
 		.filter(([circuit]) => isAsked(circuit))
 		.flatMap(([circuit, best]) =>
-			best.map(({ id, person, time }) => ({ id, circuit: CIRCUITS.get(circuit), name: names.get(person) ?? '', milliseconds: time, by_the_person: person === me })),
+			best.map(({ id, person, time }) => ({ id, circuit: nameOfCircuit(circuit, ctx), name: names.get(person) ?? '', milliseconds: time, by_the_person: person === me })),
 		);
 	return { laps };
 }

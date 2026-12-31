@@ -1,1 +1,10 @@
-{"name": "Xat", "icon": "icon.svg"}
+{
+	"name": "Xat",
+	"icon": "icon.svg",
+	"language": "ca",
+	"translations": {
+		"en": {
+			"name": "Chat"
+		}
+	}
+}

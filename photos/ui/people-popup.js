@@ -1,4 +1,4 @@
-import { me } from './__api.js';
+import { me, translate } from './__api.js';
 import { addPeople, albumOf, redrawWithAlbums, startAlbum } from './albums.js';
 import { avatarOf, nameOf, profilesOf } from './lib/profiles.js';
 import { confirmDiscard, emptyScreen, escaped, navbarClass, saveClass, toast } from './lib/screens.js';
@@ -7,7 +7,7 @@ import { bundlesOf } from './people.js';
 const myId = await me();
 
 const sayWhoWasLeft = (profiles, left) =>
-	left.length > 0 && toast(`No s’ha pogut afegir ${escaped(left.map(member => nameOf(profiles, member)).join(', '))}. ${left.length > 1 ? 'Demana’ls que obrin' : 'Demana-li que obri'} l’eina i torna-ho a provar.`);
+	left.length > 0 && toast(translate('people_not_added', { count: left.length, names: escaped(left.map(member => nameOf(profiles, member)).join(', ')) }));
 
 /** What both forms share: the people to choose from, who is chosen, and leaving once. */
 async function choosingPeople(context) {
@@ -57,8 +57,8 @@ const popup = ($h, { id, title, action, canSave, save, cancel, content }) => $h`
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
 					<div class="left">
-						<a href="#" class="link" id="cancel" aria-label="Cancel·la" @click.prevent=${cancel}>
-							<span class="if-not-md">Cancel·la</span>
+						<a href="#" class="link" id="cancel" aria-label=${translate('cancel')} @click.prevent=${cancel}>
+							<span class="if-not-md">${translate('cancel')}</span>
 							<i class="icon material-icons md-only">close</i>
 						</a>
 					</div>
@@ -98,17 +98,17 @@ export async function NewAlbum(props, context) {
 		return $h`
 			<form class="list list-strong-ios inset-ios" @submit.prevent=${save}><ul>
 				<li class="item-content item-input"><div class="item-inner">
-					<div class="item-title item-label">Nom</div>
-					<div class="item-input-wrap"><input type="text" id="new-album-name" maxlength="60" placeholder="Vacances" @input=${({ target }) => (name.value = target.value)} /></div>
+					<div class="item-title item-label">${translate('name')}</div>
+					<div class="item-input-wrap"><input type="text" id="new-album-name" maxlength="60" placeholder=${translate('example_album')} @input=${({ target }) => (name.value = target.value)} /></div>
 				</div></li>
 			</ul></form>
-			<div class="block-title">Amb qui</div>
+			<div class="block-title">${translate('with_whom_label')}</div>
 			${people.length > 0
 				? peopleList(people)
-				: $h`<div class="block" id="nobody">Encara no hi ha ningú més. Comparteix l’eina amb qui vulguis, i el podràs afegir a l’àlbum quan l’obri.</div>`}`;
+				: $h`<div class="block" id="nobody">${translate('nobody_else_yet')}</div>`}`;
 	};
 
-	return () => popup($h, { id: 'new-album', title: 'Àlbum nou', action: 'Crea', canSave: canSave(), save, cancel, content: form() });
+	return () => popup($h, { id: 'new-album', title: translate('new_album'), action: translate('create'), canSave: canSave(), save, cancel, content: form() });
 }
 
 export async function AddPeople(props, context) {
@@ -130,8 +130,8 @@ export async function AddPeople(props, context) {
 		const people = peopleBut(albumOf(topicId)?.members ?? []);
 		return people.length > 0
 			? peopleList(people)
-			: emptyScreen($h, { id: 'nobody', iosIcon: 'person_2', mdIcon: 'group', text: 'No hi ha ningú més per afegir. Comparteix l’eina amb qui vulguis, i sortirà aquí quan l’obri.' });
+			: emptyScreen($h, { id: 'nobody', iosIcon: 'person_2', mdIcon: 'group', text: translate('nobody_else_to_add') });
 	};
 
-	return () => popup($h, { id: 'add-people', title: 'Afegeix gent', action: 'Afegeix', canSave: canSave(), save, cancel: leave, content: content() });
+	return () => popup($h, { id: 'add-people', title: translate('add_people'), action: translate('add'), canSave: canSave(), save, cancel: leave, content: content() });
 }

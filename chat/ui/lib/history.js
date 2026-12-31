@@ -1,4 +1,4 @@
-import { allLogsForTopic, getLog, onNewOperations } from '../__api.js';
+import { allLogsForTopic, getLog, onNewOperations, translate } from '../__api.js';
 import { inOrder } from './logs.js';
 import { toast } from './screens.js';
 
@@ -6,7 +6,7 @@ const PAGE = 30;
 
 export function sayItCouldNotBeRead(error) {
 	console.warn(error);
-	toast('No s’ha pogut llegir la conversa');
+	toast(translate('conversation_not_read'));
 }
 
 /**

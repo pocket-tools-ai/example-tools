@@ -1,4 +1,4 @@
-import { manifest, me, offerApp, readOnly } from './__api.js';
+import { language, manifest, me, offerApp, readOnly, translate } from './__api.js';
 import { bringIn } from './bring-in.js';
 import { Game } from './game.js';
 import { followGames, gamesOfOthersNow, startHosting } from './live.js';
@@ -21,8 +21,7 @@ document.title = name;
 
 const myId = await me();
 
-const countText = (count, one, many) => (count === 1 ? `1 ${one}` : `${count} ${many}`);
-const questionsText = count => countText(count, 'pregunta', 'preguntes');
+const questionsText = count => translate('questions_count', { count });
 
 // ---- The games being played now, and being invited to them ----
 
@@ -46,11 +45,11 @@ function inviteToGames(profiles) {
 		if (isJoining) app.views.main.router.navigate(`/game/${game.id}/`);
 	};
 	const dialog = app.dialog.create({
-		title: 'Vols jugar?',
-		text: `«${escaped(game.title)}», amb ${escaped(nameOf(profiles, game.host))}`,
+		title: translate('want_to_play_title'),
+		text: translate('quiz_with', { title: escaped(game.title), name: escaped(nameOf(profiles, game.host)) }),
 		buttons: [
-			{ text: 'Ara no', onClick: () => answer(false) },
-			{ text: 'Juga', strong: true, onClick: () => answer(true) },
+			{ text: translate('not_now'), onClick: () => answer(false) },
+			{ text: translate('play'), strong: true, onClick: () => answer(true) },
 		],
 	});
 	invitation = { game: game.id, dialog };
@@ -95,13 +94,13 @@ async function QuizList(props, context) {
 			key: id,
 			address: `/game/${id}/`,
 			title,
-			details: `Amb ${nameOf(profiles.value, host)} · ${countText(players.size, 'jugador', 'jugadors')}`,
+			details: `${translate('with_host', { name: nameOf(profiles.value, host) })} · ${translate('players', { count: players.size })}`,
 		}));
 		const written = quizzes.value.map(({ hash, title, author, questions }) => ({
 			key: hash,
 			address: `/quiz/${hash}/`,
 			title,
-			details: `${questionsText(questions.length)} · Fet per ${nameOf(profiles.value, author)}`,
+			details: `${questionsText(questions.length)} · ${translate('made_by', { name: nameOf(profiles.value, author) })}`,
 		}));
 		return $h`
 		<div class="page" data-name="quizzes">
@@ -109,21 +108,21 @@ async function QuizList(props, context) {
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
 					<div class="title">${name}</div>
-					${$theme.ios && $h`<div class="right"><a href="/quiz/new/" class="link icon-only" id="add-button" aria-label="Afegeix"><i class="icon f7-icons">plus</i></a></div>`}
+					${$theme.ios && $h`<div class="right"><a href="/quiz/new/" class="link icon-only" id="add-button" aria-label=${translate('add')}><i class="icon f7-icons">plus</i></a></div>`}
 					${$theme.ios && $h`<div class="title-large"><div class="title-large-text">${name}</div></div>`}
 				</div>
 			</div>
 			${$theme.md &&
 			$h`<div class="fab fab-right-bottom">
-				<a href="/quiz/new/" id="add-button" aria-label="Afegeix"><i class="icon material-icons">add</i></a>
+				<a href="/quiz/new/" id="add-button" aria-label=${translate('add')}><i class="icon material-icons">add</i></a>
 			</div>`}
 			<div class="page-content">
-				${games.length > 0 && $h`<div key="games"><div class="block-title">Ara s’hi juga</div>${list('games', games)}</div>`}
-				${games.length > 0 && written.length > 0 && $h`<div class="block-title" key="written-title">Tots els concursos</div>`}
+				${games.length > 0 && $h`<div key="games"><div class="block-title">${translate('being_played')}</div>${list('games', games)}</div>`}
+				${games.length > 0 && written.length > 0 && $h`<div class="block-title" key="written-title">${translate('all_quizzes')}</div>`}
 				${written.length > 0 && list('quizzes', written)}
 				${written.length === 0 &&
 				games.length === 0 &&
-				emptyScreen($h, { id: 'empty', iosIcon: 'question_circle', mdIcon: 'quiz', text: readOnly ? 'No hi ha cap concurs.' : 'Encara no hi ha cap concurs. Toca + per escriure’n un.' })}
+				emptyScreen($h, { id: 'empty', iosIcon: 'question_circle', mdIcon: 'quiz', text: readOnly ? translate('empty_to_look_at') : translate('empty') })}
 			</div>
 		</div>`;
 	};
@@ -131,7 +130,7 @@ async function QuizList(props, context) {
 
 // ---- One quiz, and how its games ended ----
 
-const listed = new Intl.ListFormat('ca');
+const listed = new Intl.ListFormat(language);
 
 async function Quiz(props, context) {
 	const { $h, $f7router, $theme } = context;
@@ -149,9 +148,9 @@ async function Quiz(props, context) {
 
 	const askToRemove = quiz =>
 		confirmDestructive({
-			title: 'Esborrar-lo?',
-			text: `«${escaped(quiz.title)}» i els seus resultats desapareixeran per a tothom.`,
-			action: 'Esborra',
+			title: translate('remove_quiz_title'),
+			text: translate('remove_quiz_text', { title: escaped(quiz.title) }),
+			action: translate('remove'),
 			onConfirm: async () => {
 				if (await write(quizzesTopic, 'remove-quiz', { quiz: quiz.hash })) leaveIfStillHere(context);
 			},
@@ -169,7 +168,7 @@ async function Quiz(props, context) {
 		const ranking = rankingOf(scores);
 		const winners = ranking.filter(({ place }) => place === 1);
 		const others = ranking.filter(({ place }) => place > 1);
-		const nameAndPoints = ({ player, points }) => `${nameOf(profiles.value, player)} (${points.toLocaleString('ca')})`;
+		const nameAndPoints = ({ player, points }) => `${nameOf(profiles.value, player)} (${points.toLocaleString(language)})`;
 		return $h`
 			<li key=${hash}>
 				<div class="item-content">
@@ -196,14 +195,14 @@ async function Quiz(props, context) {
 			<div class=${detailNavbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
-					<div class="left"><a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a></div>
+					<div class="left"><a href="#" class="link back" aria-label=${translate('back')}><i class="icon icon-back"></i></a></div>
 					<div class="title">${quiz?.title}</div>
 					${isMine &&
 					$h`<div class="right">
 						${$theme.ios
-							? $h`<a href=${`/quiz/${quiz.hash}/edit/`} class="link" id="quiz-edit">Edita</a>`
-							: $h`<a href=${`/quiz/${quiz.hash}/edit/`} class="link icon-only" id="quiz-edit" aria-label="Edita"><i class="icon material-icons">edit</i></a>
-								<a href="#" class="link icon-only" id="quiz-remove" aria-label="Esborra" @click.prevent=${() => askToRemove(quiz)}><i class="icon material-icons">delete</i></a>`}
+							? $h`<a href=${`/quiz/${quiz.hash}/edit/`} class="link" id="quiz-edit">${translate('edit')}</a>`
+							: $h`<a href=${`/quiz/${quiz.hash}/edit/`} class="link icon-only" id="quiz-edit" aria-label=${translate('edit')}><i class="icon material-icons">edit</i></a>
+								<a href="#" class="link icon-only" id="quiz-remove" aria-label=${translate('remove')} @click.prevent=${() => askToRemove(quiz)}><i class="icon material-icons">delete</i></a>`}
 					</div>`}
 				</div>
 			</div>
@@ -211,21 +210,21 @@ async function Quiz(props, context) {
 				${quiz
 					? $h`<div key="quiz">
 						<div class="block-title block-title-large detail-title" id="quiz-name">${quiz.title}</div>
-						<div class="block" id="about">${questionsText(quiz.questions.length)}. Fet per ${nameOf(profiles.value, quiz.author)}.</div>
+						<div class="block" id="about">${translate('about_quiz', { questions: questionsText(quiz.questions.length), name: nameOf(profiles.value, quiz.author) })}</div>
 						<div class="block">
-							<a href="#" class="button button-fill button-round button-large" id="quiz-start" @click.prevent=${() => start(quiz)}>Comença el concurs</a>
-							<div class="block-footer">Tu fas les preguntes, i juguen els altres que tinguin l’eina oberta.</div>
+							<a href="#" class="button button-fill button-round button-large" id="quiz-start" @click.prevent=${() => start(quiz)}>${translate('start_quiz')}</a>
+							<div class="block-footer">${translate('how_it_is_played')}</div>
 						</div>
-						${quiz.results.length > 0 && rows('results', 'Qui ha guanyat', quiz.results.map(resultRow))}
-						${isMine && rows('questions', 'Preguntes', quiz.questions.map(questionRow))}
-						${isMine && $h`<div class="block-footer padding-horizontal" key="only-you">Els altres no les veuen fins que hi juguen.</div>`}
+						${quiz.results.length > 0 && rows('results', translate('who_won'), quiz.results.map(resultRow))}
+						${isMine && rows('questions', translate('questions'), quiz.questions.map(questionRow))}
+						${isMine && $h`<div class="block-footer padding-horizontal" key="only-you">${translate('others_can_not_see')}</div>`}
 						${isMine &&
 						$theme.ios &&
 						$h`<div class="list list-strong inset" key="remove"><ul>
-							<li><a href="#" class="list-button color-red" id="quiz-remove" @click.prevent=${() => askToRemove(quiz)}>Esborra</a></li>
+							<li><a href="#" class="list-button color-red" id="quiz-remove" @click.prevent=${() => askToRemove(quiz)}>${translate('remove')}</a></li>
 						</ul></div>`}
 					</div>`
-					: emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: 'Aquest concurs ja no hi és: qui l’havia fet l’ha esborrat.' })}
+					: emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: translate('quiz_gone') })}
 			</div>
 		</div>`;
 	};

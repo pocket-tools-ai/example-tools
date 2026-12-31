@@ -1,4 +1,4 @@
-import { me, offerApp, readOnly } from './__api.js';
+import { me, offerApp, readOnly, translate } from './__api.js';
 import { boardOf, boardTopic, cardsIn, findCard, moveCard, placeIn, removeColumn, withCardAt } from './board.js';
 import { carryCards } from './carrying.js';
 import { isPast, shownDay } from './days.js';
@@ -76,15 +76,15 @@ export async function Board({ name }, context) {
 		const others = columns.value.filter(({ id }) => id !== column.id);
 		const options = others.map(({ id, name }) => `<option value="${id}">${escaped(name)}</option>`).join('');
 		const dialog = $f7.dialog.create({
-			title: `Esborrar «${escaped(column.name)}»?`,
+			title: translate('remove_column_title', { name: escaped(column.name) }),
 			...(column.cards.length > 0 && {
-				text: 'Les seves targetes passaran a:',
-				content: `<div class="dialog-input-field input input-dropdown margin-top"><select class="dialog-input" aria-label="Columna">${options}</select></div>`,
+				text: translate('its_cards_go_to'),
+				content: `<div class="dialog-input-field input input-dropdown margin-top"><select class="dialog-input" aria-label="${translate('column')}">${options}</select></div>`,
 			}),
 			buttons: [
-				{ text: 'Cancel·la' },
+				{ text: translate('cancel') },
 				{
-					text: 'Esborra',
+					text: translate('remove'),
 					color: 'red',
 					onClick: () => {
 						const chosen = dialog.el.querySelector('select')?.value;
@@ -102,8 +102,8 @@ export async function Board({ name }, context) {
 	const openColumnMenu = ({ target }, column) => {
 		if (readOnly) return offerApp();
 		openMenu(target.closest('a'), escaped(column.name), [
-			{ text: 'Afegeix una targeta', icons: ['plus', 'add'], onClick: () => addCardTo(column) },
-			...(columns.value.length > 1 ? [{ text: 'Esborra la columna', color: 'red', icons: ['trash', 'delete'], onClick: () => askToRemove(column) }] : []),
+			{ text: translate('add_card'), icons: ['plus', 'add'], onClick: () => addCardTo(column) },
+			...(columns.value.length > 1 ? [{ text: translate('remove_column'), color: 'red', icons: ['trash', 'delete'], onClick: () => askToRemove(column) }] : []),
 		]);
 	};
 
@@ -126,18 +126,18 @@ export async function Board({ name }, context) {
 				${card.title}
 				${(card.done || card.due || card.notes || card.person) &&
 				$h`<div class="card-details display-flex align-items-center margin-top-half">
-					${card.done && $h`<span class="text-color-primary">${icon('checkmark_circle_fill', 'check_circle')}Feta</span>`}
+					${card.done && $h`<span class="text-color-primary">${icon('checkmark_circle_fill', 'check_circle')}${translate('is_done_label')}</span>`}
 					${card.due && dueDay(card)}
-					${card.notes && $h`<span role="img" aria-label="Té notes">${icon('text_alignleft', 'notes')}</span>`}
-					${card.person && $h`<span class="card-person" role="img" aria-label=${card.person === myId ? 'Ho fas tu' : `Ho fa ${nameOf(profiles.value, card.person)}`}>${avatarOf($h, profiles.value, card.person)}</span>`}
+					${card.notes && $h`<span role="img" aria-label=${translate('has_notes')}>${icon('text_alignleft', 'notes')}</span>`}
+					${card.person && $h`<span class="card-person" role="img" aria-label=${card.person === myId ? translate('you_do_it') : translate('someone_does_it', { name: nameOf(profiles.value, card.person) })}>${avatarOf($h, profiles.value, card.person)}</span>`}
 				</div>`}
 			</div>
 		</a>`;
 
 	const whyEmpty = () => {
-		if (readOnly) return 'Cap targeta.';
-		if (columns.value.every(({ cards }) => cards.length === 0)) return 'Toca + per afegir-hi una targeta.';
-		return 'Mantén premuda una targeta per portar-la aquí.';
+		if (readOnly) return translate('no_cards');
+		if (columns.value.every(({ cards }) => cards.length === 0)) return translate('add_first_card');
+		return translate('carry_card_here');
 	};
 
 	const cardsOf = ({ id, cards }) => {
@@ -157,11 +157,11 @@ export async function Board({ name }, context) {
 				<div class="block-title block-title-medium detail-title no-margin no-padding">
 					${readOnly
 						? column.name
-						: $h`<textarea class="resizable" name=${column.id} rows="1" maxlength="40" required enterkeyhint="done" aria-label="Nom de la columna"
+						: $h`<textarea class="resizable" name=${column.id} rows="1" maxlength="40" required enterkeyhint="done" aria-label=${translate('column_name')}
 							@input=${rememberTyped} @keydown=${leaveOnEnter} @change=${saveOnChange}></textarea>`}
 				</div>
 				<span class="badge">${column.cards.length}</span>
-				<a href="#" class="link icon-only" aria-label=${`Opcions de ${column.name}`} @click.prevent=${event => openColumnMenu(event, column)}>${icon('ellipsis', 'more_vert')}</a>
+				<a href="#" class="link icon-only" aria-label=${translate('column_options', { name: column.name })} @click.prevent=${event => openColumnMenu(event, column)}>${icon('ellipsis', 'more_vert')}</a>
 			</div>
 			<div class="column-cards" data-cards>${cardsOf(column)}</div>
 		</section>`;
@@ -172,18 +172,18 @@ export async function Board({ name }, context) {
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
 					<div class="title">${name}</div>
-					${$theme.ios && $h`<div class="right"><a href="#" class="link icon-only" id="add-button" aria-label="Afegeix una targeta" @click.prevent=${addCardToColumnInView}><i class="icon f7-icons">plus</i></a></div>`}
+					${$theme.ios && $h`<div class="right"><a href="#" class="link icon-only" id="add-button" aria-label=${translate('add_card')} @click.prevent=${addCardToColumnInView}><i class="icon f7-icons">plus</i></a></div>`}
 					${$theme.ios && $h`<div class="title-large"><div class="title-large-text">${name}</div></div>`}
 				</div>
 			</div>
 			${$theme.md &&
 			$h`<div class="fab fab-right-bottom">
-				<a href="#" id="add-button" aria-label="Afegeix una targeta" @click.prevent=${addCardToColumnInView}><i class="icon material-icons">add</i></a>
+				<a href="#" id="add-button" aria-label=${translate('add_card')} @click.prevent=${addCardToColumnInView}><i class="icon material-icons">add</i></a>
 			</div>`}
 			<div class="page-content board-content">
 				<div class="columns display-flex padding-horizontal" id="columns">
 					${shownColumns().map(columnSection)}
-					${!readOnly && $h`<div class="column" key="add-column"><a href="/column/new/" class="button button-large button-round button-tonal" id="add-column">Afegeix una columna</a></div>`}
+					${!readOnly && $h`<div class="column" key="add-column"><a href="/column/new/" class="button button-large button-round button-tonal" id="add-column">${translate('add_column')}</a></div>`}
 				</div>
 			</div>
 		</div>`;
@@ -194,8 +194,8 @@ export async function NewCard(props, context) {
 	const column = () => columns.value.find(({ id }) => id === props.column) ?? columns.value[0];
 	return oneLineForm(context, {
 		id: 'new-card',
-		title: 'Targeta nova',
-		example: 'Trucar al lampista',
+		title: translate('new_card'),
+		example: translate('example_card'),
 		label: () => `A «${column().name}»`,
 		maxlength: 200,
 		save: async title => {
@@ -208,9 +208,9 @@ export async function NewCard(props, context) {
 export const NewColumn = (props, context) =>
 	oneLineForm(context, {
 		id: 'new-column',
-		title: 'Columna nova',
-		label: () => 'Nom',
-		example: 'Per comprar',
+		title: translate('new_column'),
+		label: () => translate('name'),
+		example: translate('example_column'),
 		maxlength: 40,
 		save: text => write(boardTopic, 'add-column', { name: text }),
 	});

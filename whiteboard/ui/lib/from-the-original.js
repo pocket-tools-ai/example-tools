@@ -1,3 +1,4 @@
+import { translate } from '../__api.js';
 import * as api from '../__api.js';
 import { toast } from './screens.js';
 
@@ -25,12 +26,12 @@ export async function bringInFromTheOriginal({ exportName, isEmpty, writeAll }) 
 		part = await api.callOne(exportName);
 	} catch (error) {
 		console.warn(error);
-		if (error.message !== NO_TOOL_ANSWERS) toast('No s’han pogut portar les dades de l’altra eina');
+		if (error.message !== NO_TOOL_ANSWERS) toast(translate('original_not_reached'));
 		return;
 	}
 	// Something may have been written here while the app asked.
 	if (!(await isEmpty())) return;
-	const waiting = window.Framework7.instance.dialog.preloader('Portant les dades de l’altra eina').open();
+	const waiting = window.Framework7.instance.dialog.preloader(translate('bringing_in')).open();
 	try {
 		await writeAll(part);
 		while (part.next !== undefined) {
@@ -39,7 +40,7 @@ export async function bringInFromTheOriginal({ exportName, isEmpty, writeAll }) 
 		}
 	} catch (error) {
 		console.warn(error);
-		toast('No s’han pogut portar totes les dades');
+		toast(translate('not_all_brought_in'));
 	}
 	waiting.close();
 }

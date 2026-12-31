@@ -1,4 +1,4 @@
-import { manifest, me, offerApp, onEphemeral, readOnly, sendEphemeral, topic } from './__api.js';
+import { manifest, me, offerApp, onEphemeral, readOnly, sendEphemeral, topic, translate } from './__api.js';
 import { PADDLE, paint, serve, step } from './court.js';
 import { topicStores } from './lib/logs.js';
 import { avatarOf, introduceMyself, nameOf, offerToIntroduceMyself, profilesOf, refreshMyProfile } from './lib/profiles.js';
@@ -122,7 +122,7 @@ async function Players(props, context) {
 			<div class="item-inner">
 				<div class="item-title">
 					${nameOf(profiles.value, person)}
-					${history.now && !history.now.over && $h`<div class="item-footer">Partida a mitges, ${pointsText(history.now)}</div>`}
+					${history.now && !history.now.over && $h`<div class="item-footer">${translate('half_played', { points: pointsText(history.now) })}</div>`}
 				</div>
 				${history.now && $h`<div class="item-after">${history.mine} – ${history.theirs}</div>`}
 			</div>`;
@@ -154,13 +154,13 @@ async function Players(props, context) {
 			</div>
 			<div class="page-content">
 				${readOnly
-					? group('players', 'Jugadors', players)
+					? group('players', translate('players'), players)
 					: [
-							group('here', 'Ara hi són', players.filter(({ person }) => isHere(person))),
-							group('away', 'Ara no hi són', players.filter(({ person }) => !isHere(person))),
+							group('here', translate('here_now'), players.filter(({ person }) => isHere(person))),
+							group('away', translate('not_here_now'), players.filter(({ person }) => !isHere(person))),
 						]}
 				${players.length === 0 &&
-				emptyScreen($h, { id: 'empty', iosIcon: 'person_2', mdIcon: 'group', text: 'Encara no hi ha ningú més. Comparteix l’eina amb qui vulguis jugar, i sortirà aquí quan l’obri.' })}
+				emptyScreen($h, { id: 'empty', iosIcon: 'person_2', mdIcon: 'group', text: translate('nobody_to_play_with') })}
 			</div>
 		</div>`;
 	};
@@ -186,10 +186,10 @@ function showRequest(person, topicId, profiles) {
 		if (accepts) goPlayWith(person);
 	};
 	const dialog = app.dialog.create({
-		title: `${escaped(nameOf(profiles, person))} vol jugar`,
+		title: translate('wants_to_play', { name: escaped(nameOf(profiles, person)) }),
 		buttons: [
-			{ text: 'Ara no', onClick: () => answer(false) },
-			{ text: 'Juga', strong: true, onClick: () => answer(true) },
+			{ text: translate('not_now'), onClick: () => answer(false) },
+			{ text: translate('play'), strong: true, onClick: () => answer(true) },
 		],
 	});
 	shownRequest = { person, dialog };
@@ -243,16 +243,16 @@ async function Ask(props, context) {
 			<div class=${navbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
-					<div class="left"><a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a></div>
+					<div class="left"><a href="#" class="link back" aria-label=${translate('back')}><i class="icon icon-back"></i></a></div>
 				</div>
 			</div>
 			<div class="page-content">
 				<div class="asking display-flex flex-direction-column align-items-center justify-content-center text-align-center">
 					${avatarOf($h, profiles.value, other)}
 					${!isDeclined.value && $h`<div class="preloader" key="waiting"></div>`}
-					<div class="status text-align-center" id="status">${isDeclined.value ? `${theirName} ara no pot jugar` : `Esperant ${theirName}…`}</div>
-					${!isDeclined.value && !isHere(other) && $h`<div class="block-footer no-margin" id="not-here">No té el joc obert. L’avisem perquè l’obri.</div>`}
-					<a href="#" class="button button-tonal button-round button-large width-100 back" id="stop-asking">${isDeclined.value ? 'Torna' : 'Cancel·la'}</a>
+					<div class="status text-align-center" id="status">${isDeclined.value ? translate('can_not_play_now', { name: theirName }) : translate('waiting_for_someone', { name: theirName })}</div>
+					${!isDeclined.value && !isHere(other) && $h`<div class="block-footer no-margin" id="not-here">${translate('game_not_open')}</div>`}
+					<a href="#" class="button button-tonal button-round button-large width-100 back" id="stop-asking">${isDeclined.value ? translate('go_back') : translate('cancel')}</a>
 				</div>
 			</div>
 		</div>`;
@@ -263,8 +263,8 @@ async function Ask(props, context) {
 
 function statusOf(state, waiting, other, profiles) {
 	const theirName = nameOf(profiles, other);
-	if (state.over) return `${state.winner === myId ? 'Has guanyat!' : `Ha guanyat ${theirName}`} ${pointsText(state)}`;
-	return `${pointsText(state)}${waiting ? ` · Esperant ${theirName}` : ''}`;
+	if (state.over) return `${state.winner === myId ? translate('you_won_now') : translate('someone_won', { name: theirName })} ${pointsText(state)}`;
+	return `${pointsText(state)}${waiting ? ` · ${translate('waiting_for', { name: theirName })}` : ''}`;
 }
 
 async function Match(props, context) {
@@ -333,7 +333,7 @@ async function Match(props, context) {
 			<div class=${navbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
-					<div class="left"><a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a></div>
+					<div class="left"><a href="#" class="link back" aria-label=${translate('back')}><i class="icon icon-back"></i></a></div>
 					<div class="title" id="match-title">${nameOf(profiles.value, other)}</div>
 				</div>
 			</div>
@@ -343,9 +343,9 @@ async function Match(props, context) {
 						${player(myId, history.mine)}
 						${player(other, history.theirs)}
 					</div>
-					<div class="status text-align-center" id="status">${isStarting.value ? 'Començant…' : statusOf(state, waiting.value, other, profiles.value)}</div>
+					<div class="status text-align-center" id="status">${isStarting.value ? translate('starting') : statusOf(state, waiting.value, other, profiles.value)}</div>
 					<div class="board display-flex justify-content-center align-items-flex-start align-self-stretch no-swipeback"><canvas id="board" @pointerdown=${moved} @pointermove=${moved}></canvas>${countdown.value > 0 && state && !state.over && $h`<div class="countdown display-flex align-items-center justify-content-center" id="countdown">${countdown.value}</div>`}</div>
-					${state?.over && !isStarting.value && $h`<a href=${`/ask/${other}/`} data-reload-current="true" class="button button-fill button-round button-large" id="again">Torna-hi</a>`}
+					${state?.over && !isStarting.value && $h`<a href=${`/ask/${other}/`} data-reload-current="true" class="button button-fill button-round button-large" id="again">${translate('play_again')}</a>`}
 				</div>
 			</div>
 		</div>`;

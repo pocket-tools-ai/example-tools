@@ -1,1 +1,10 @@
-{"name": "Receptes", "icon": "icon.svg"}
+{
+	"name": "Receptes",
+	"icon": "icon.svg",
+	"language": "ca",
+	"translations": {
+		"en": {
+			"name": "Recipes"
+		}
+	}
+}

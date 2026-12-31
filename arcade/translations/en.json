@@ -1,0 +1,48 @@
+{
+	"messages": {
+		"all_time": "All time",
+		"baa": "Baaa!",
+		"best_this_week": "Your best this week!",
+		"black_sheep": "Black sheep!",
+		"cancel": "Cancel",
+		"discard": "Discard",
+		"discard_title": "Discard what you’ve written?",
+		"how_it_goes": "Make the flea jump from sheep to sheep before they wake up.",
+		"keep_editing": "Keep editing",
+		"leaderboard": "Leaderboard",
+		"leave": "Leave",
+		"many_at_once": "{count} at once!",
+		"new_record": "New record!",
+		"nobody_this_week": "Nobody has played yet this week.",
+		"nobody_yet": "Nobody has played yet.",
+		"nobody_yet_play": "Nobody has played yet. Tap Play and open the leaderboard.",
+		"not_saved": "It couldn’t be saved",
+		"others_will_see_it": "It’s what the others will see.",
+		"paused": "Paused. Tap to go on",
+		"play": "Play",
+		"play_again": "Play again",
+		"profile_not_saved": "Your profile couldn’t be saved",
+		"record": "Record {points}",
+		"right_in_the_middle": "Dead centre!",
+		"save": "Save",
+		"save_points_again": {
+			"one": "Save the point again",
+			"other": "Save the {count} points again"
+		},
+		"someone": "someone",
+		"sound_off": "Turn the sound off",
+		"sound_on": "Turn the sound on",
+		"tap_to_jump": "Tap to jump to the sheep above",
+		"the_game": "The game: tap to jump",
+		"this_week": "This week",
+		"two_at_once": "Two at once!",
+		"what_is_your_name": "What’s your name?",
+		"when_to_jump": "Jump when the white dots point at the sheep above.",
+		"your_record": "Your record",
+		"your_record_is": "Your record is {points}."
+	},
+	"functionTitles": {
+		"identity": "Know your name and see your picture",
+		"scores": "See the best scores"
+	}
+}

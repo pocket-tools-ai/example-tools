@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict'; import { open } from './drive.mjs';
+import assert from 'node:assert/strict'; import { open, translateOf } from './drive.mjs';
 import { balancesOf, fewestPayments, ledgerFrom, splitEqually } from '../expenses/ui/ledger.js'; import { centsFrom } from '../expenses/ui/money.js';
 import { call as balancesFunction } from '../expenses/functions/balances/index.js'; import { call as expensesFunction } from '../expenses/functions/expenses/index.js';
 
@@ -25,7 +25,7 @@ const tick = (who, name) => run(who, 'all("#among label").find(e => e.querySelec
 const addSomeone = async (who, name) => { await click(who, '#add-someone'); await until(who, "$('.dialog.modal-in input')"); await b.pause(300); await type(who, '.dialog input', name); await t.shot('someone'); await button(who, 'Desa'); };
 const fill = async (who, title, amount) => { await type(who, '#expense-title', title); await type(who, '#expense-amount', amount); };
 const isOff = who => run(who, 'return $("#expense-save").classList.contains("disabled")');
-const answersAs = async (call, me, input) => { const all = await b.execute(() => Object.fromEntries([...window.shared.ops])); const log = (topicId, who) => (all[topicId] ?? []).filter(({ author }) => author === who); return call(input, { me: () => me, topic: type => `${type}/`, allLogsForTopic: id => [...new Set((all[id] ?? []).map(({ author }) => author))].map(author => ({ logId: author, author, length: log(id, author).length })), getLog: (id, author, start, end) => log(id, author).slice(start, end) }); };
+const answersAs = async (call, me, input) => { const all = await b.execute(() => Object.fromEntries([...window.shared.ops])); const log = (topicId, who) => (all[topicId] ?? []).filter(({ author }) => author === who); return call(input, { translate: translateOf('expenses'), me: () => me, topic: type => `${type}/`, allLogsForTopic: id => [...new Set((all[id] ?? []).map(({ author }) => author))].map(author => ({ logId: author, author, length: log(id, author).length })), getLog: (id, author, start, end) => log(id, author).slice(start, end) }); };
 try {
 	await until('marta', "$('#empty')"); await until('joan', "$('#empty')"); await b.pause(400); await t.shot('empty'); assert.ok(!(await run('marta', 'return $("#permission")')), 'only looking asks nothing');
 

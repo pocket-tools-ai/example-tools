@@ -1,4 +1,4 @@
-import { readOnly } from './__api.js';
+import { readOnly, translate } from './__api.js';
 import { addStroke, askForName, askToRemove, boardOpsOf, boardsFrom, eraseStrokes, titleOf, undoLast, withNotBackYet } from './boards.js';
 import { followFingers } from './fingers.js';
 import { avatarOf, nameOf, offerToIntroduceMyself, profilesOf } from './lib/profiles.js';
@@ -213,9 +213,9 @@ export async function BoardPage(props, context) {
 
 	const askToClear = () =>
 		confirmDestructive({
-			title: 'Buidar la pissarra?',
-			text: 'S’esborrarà tot el que hi ha dibuixat, per a tothom.',
-			action: 'Buida',
+			title: translate('clear_title'),
+			text: translate('clear_text'),
+			action: translate('clear'),
 			onConfirm: () => eraseStrokes(props.board, strokesNow, redraw),
 		});
 
@@ -223,9 +223,9 @@ export async function BoardPage(props, context) {
 		// Someone may remove it while the menu is open.
 		const shown = board;
 		openMenu(target.closest('a'), escaped(titleOf(shown)), [
-			{ text: 'Canvia el nom', icons: ['pencil', 'edit'], onClick: () => askForName($f7, shown) },
-			...(shown.strokes.length > 0 ? [{ text: 'Buida', icons: ['clear', 'layers_clear'], color: 'red', onClick: askToClear }] : []),
-			...(shown.isMine ? [{ text: 'Esborra', icons: ['trash', 'delete'], color: 'red', onClick: () => askToRemove(shown, () => leaveIfStillHere(context)) }] : []),
+			{ text: translate('rename'), icons: ['pencil', 'edit'], onClick: () => askForName($f7, shown) },
+			...(shown.strokes.length > 0 ? [{ text: translate('clear'), icons: ['clear', 'layers_clear'], color: 'red', onClick: askToClear }] : []),
+			...(shown.isMine ? [{ text: translate('remove'), icons: ['trash', 'delete'], color: 'red', onClick: () => askToRemove(shown, () => leaveIfStillHere(context)) }] : []),
 		]);
 	};
 
@@ -241,11 +241,11 @@ export async function BoardPage(props, context) {
 		<div class="toolbar toolbar-bottom" id="tools">
 			<div class="toolbar-inner">
 				<div class="toolbar-pane">
-					<a href="#" class="link icon-only" id="use-pen" aria-label="Llapis" aria-pressed=${`${!isErasing.value}`} @click.prevent=${() => (isErasing.value = false)}>${icon('pencil', 'edit')}</a>
-					<a href="#" class="link icon-only" id="use-eraser" aria-label="Goma" aria-pressed=${`${isErasing.value}`} @click.prevent=${() => (isErasing.value = true)}>${eraserIcon()}</a>
-					<a href="#" class="link icon-only" id="choose-pen" aria-label="Color i gruix" @click.prevent=${showPenOptions}>${dot(penShown.value)}</a>
-					<a href="#" class=${`link icon-only ${board.myActions.length > 0 ? '' : 'disabled'}`} id="undo" aria-label="Desfés" @click.prevent=${() => undoLast(boardNow, redraw)}>${icon('arrow_uturn_left', 'undo')}</a>
-					<a href="#" class="link icon-only" id="show-all" aria-label="Mostra-ho tot" @click.prevent=${showAll}>${icon('viewfinder', 'fit_screen')}</a>
+					<a href="#" class="link icon-only" id="use-pen" aria-label=${translate('pen')} aria-pressed=${`${!isErasing.value}`} @click.prevent=${() => (isErasing.value = false)}>${icon('pencil', 'edit')}</a>
+					<a href="#" class="link icon-only" id="use-eraser" aria-label=${translate('eraser')} aria-pressed=${`${isErasing.value}`} @click.prevent=${() => (isErasing.value = true)}>${eraserIcon()}</a>
+					<a href="#" class="link icon-only" id="choose-pen" aria-label=${translate('color_and_width')} @click.prevent=${showPenOptions}>${dot(penShown.value)}</a>
+					<a href="#" class=${`link icon-only ${board.myActions.length > 0 ? '' : 'disabled'}`} id="undo" aria-label=${translate('undo')} @click.prevent=${() => undoLast(boardNow, redraw)}>${icon('arrow_uturn_left', 'undo')}</a>
+					<a href="#" class="link icon-only" id="show-all" aria-label=${translate('show_all')} @click.prevent=${showAll}>${icon('viewfinder', 'fit_screen')}</a>
 				</div>
 			</div>
 		</div>`;
@@ -284,15 +284,15 @@ export async function BoardPage(props, context) {
 			<div class="navbar">
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
-					<div class="left"><a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a></div>
+					<div class="left"><a href="#" class="link back" aria-label=${translate('back')}><i class="icon icon-back"></i></a></div>
 					<div class="title" id="board-title" @click=${() => board && !readOnly && askForName($f7, board)}>${board && titleOf(board)}</div>
-					${board && !readOnly && $h`<div class="right"><a href="#" class="link icon-only" id="board-menu" aria-label="Més" @click.prevent=${showMenu}>${icon('ellipsis', 'more_vert')}</a></div>`}
+					${board && !readOnly && $h`<div class="right"><a href="#" class="link icon-only" id="board-menu" aria-label=${translate('more')} @click.prevent=${showMenu}>${icon('ellipsis', 'more_vert')}</a></div>`}
 				</div>
 			</div>
 			${board && !readOnly && toolbar()}
 			<div class="page-content">
-				${!board && emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: 'Aquesta pissarra ja no hi és: algú l’ha esborrada.' })}
-				${board && isBlank && emptyScreen($h, { id: 'blank', iosIcon: 'scribble', mdIcon: 'gesture', text: readOnly ? 'Encara no hi ha res dibuixat.' : 'Dibuixa amb un dit. Amb dos, mous la pissarra i l’amplies.' })}
+				${!board && emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: translate('whiteboard_gone') })}
+				${board && isBlank && emptyScreen($h, { id: 'blank', iosIcon: 'scribble', mdIcon: 'gesture', text: readOnly ? translate('nothing_drawn') : translate('how_to_draw') })}
 				${board && $h`<canvas id="drawn" key="drawn"></canvas>`}
 				${board && $h`<canvas id="being-drawn" class="no-swipeback" key="being-drawn"></canvas>`}
 				${board && $h`<div class="people-drawing margin-top-half display-flex justify-content-center" id="people-drawing" key="people">${peopleDrawing.value.map(personDrawing)}</div>`}

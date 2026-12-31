@@ -1,12 +1,11 @@
 import { createOperation } from './__api.js';
-import { boardTopic } from './board.js';
+import { START_COLUMNS, boardTopic } from './board.js';
 import { bringInFromTheOriginal, isTopicEmpty } from './lib/from-the-original.js';
-
-const START_COLUMNS = { todo: 'Per fer', doing: 'Fent', done: 'Fet' };
 
 async function columnFor({ start, name }) {
 	if (!start) return createOperation(boardTopic, 'add-column', { name });
-	if (name !== START_COLUMNS[start]) await createOperation(boardTopic, 'edit-column', { column: start, name });
+	// One nobody renamed has no name of its own, only that of the language it is seen in.
+	if (name) await createOperation(boardTopic, 'edit-column', { column: start, name });
 	return start;
 }
 
@@ -22,7 +21,7 @@ async function writeAll({ columns }) {
 			if (Object.keys(changes).length > 0) await createOperation(boardTopic, 'edit-card', { card, ...changes });
 		}
 	}
-	const removed = Object.keys(START_COLUMNS).filter(column => !written.includes(column));
+	const removed = START_COLUMNS.map(({ id }) => id).filter(column => !written.includes(column));
 	for (const column of removed) await createOperation(boardTopic, 'remove-column', { column, cardsTo: written[0], moveBy: 0 });
 }
 

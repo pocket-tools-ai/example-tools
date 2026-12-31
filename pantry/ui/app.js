@@ -1,4 +1,4 @@
-import { callAll, callOne, manifest, offerApp, readOnly } from './__api.js';
+import { callAll, callOne, manifest, offerApp, readOnly, translate } from './__api.js';
 import { bringIn } from './bring-in.js';
 import { expiryText, isPast, isSoonOrPast } from './days.js';
 import { changeOf, itemsOf, itemsTopic } from './items.js';
@@ -31,9 +31,9 @@ function stepper($h, item, value) {
 	const isNothingLeft = quantityShown(item) === 0;
 	return $h`
 		<div class="stepper stepper-large">
-			<button type="button" class=${`stepper-button-minus ${isNothingLeft ? 'disabled' : ''}`} aria-label=${`Treu ${item.name}`} disabled=${isNothingLeft} @click=${() => changeQuantity(item, -step)}></button>
+			<button type="button" class=${`stepper-button-minus ${isNothingLeft ? 'disabled' : ''}`} aria-label=${translate('take_one', { name: item.name })} disabled=${isNothingLeft} @click=${() => changeQuantity(item, -step)}></button>
 			${value}
-			<button type="button" class="stepper-button-plus" aria-label=${`Afegeix ${item.name}`} @click=${() => changeQuantity(item, step)}></button>
+			<button type="button" class="stepper-button-plus" aria-label=${translate('add_one', { name: item.name })} @click=${() => changeQuantity(item, step)}></button>
 		</div>`;
 }
 
@@ -70,10 +70,10 @@ async function Pantry(props, context) {
 		try {
 			await callOne('add-tasks', { titles: adding.map(item => item.name) });
 			addedToList.value = new Set([...addedToList.value, ...adding.map(item => item.lastChange)]);
-			toast('S’ha afegit a la llista');
+			toast(translate('added_to_list'));
 		} catch (error) {
 			console.warn(error);
-			toast('No s’ha pogut afegir a cap llista');
+			toast(translate('no_list_took_it'));
 		}
 		isAdding.value = false;
 	};
@@ -105,21 +105,21 @@ async function Pantry(props, context) {
 		return $h`
 			<li key="add-to-list">
 				<a href="#" class=${`list-button ${notAdded.length === 0 || isAdding.value ? 'disabled' : ''}`} id="add-to-list" @click.prevent=${() => addToShoppingList(notAdded)}>
-					${notAdded.length > 0 ? 'Afegeix a la llista de la compra' : 'Ja és a la llista de la compra'}
+					${notAdded.length > 0 ? translate('add_to_shopping_list') : translate('already_on_shopping_list')}
 				</a>
 			</li>`;
 	};
 
 	const sections = () => {
 		const found = items.value.filter(item => withoutAccents(item.name).includes(withoutAccents(searched.value)));
-		if (found.length === 0) return emptyScreen($h, { id: 'not-found', iosIcon: 'search', mdIcon: 'search_off', text: `No hi ha res amb «${searched.value}».` });
+		if (found.length === 0) return emptyScreen($h, { id: 'not-found', iosIcon: 'search', mdIcon: 'search_off', text: translate('nothing_found', { text: searched.value }) });
 		const inStock = found.filter(item => item.quantity > 0);
 		const isExpiring = item => item.expires && isSoonOrPast(item.expires);
 		const ranOut = found.filter(item => item.quantity === 0);
 		return [
-			section('expiring', 'Caduca aviat', inStock.filter(isExpiring).sort((a, b) => a.expires.localeCompare(b.expires))),
-			section('in-stock', 'A casa', inStock.filter(item => !isExpiring(item))),
-			section('ran-out', 'S’ha acabat', ranOut, !searched.value && shoppingListButton(ranOut)),
+			section('expiring', translate('expires_soon'), inStock.filter(isExpiring).sort((a, b) => a.expires.localeCompare(b.expires))),
+			section('in-stock', translate('at_home'), inStock.filter(item => !isExpiring(item))),
+			section('ran-out', translate('ran_out'), ranOut, !searched.value && shoppingListButton(ranOut)),
 		];
 	};
 
@@ -129,29 +129,29 @@ async function Pantry(props, context) {
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
 					<div class="title">${name}</div>
-					${$theme.ios && $h`<div class="right"><a href="/item/new/" class="link icon-only" id="add-button" aria-label="Afegeix"><i class="icon f7-icons">plus</i></a></div>`}
+					${$theme.ios && $h`<div class="right"><a href="/item/new/" class="link icon-only" id="add-button" aria-label=${translate('add')}><i class="icon f7-icons">plus</i></a></div>`}
 					${$theme.ios && $h`<div class="title-large"><div class="title-large-text">${name}</div></div>`}
 				</div>
 			</div>
 			${$theme.md &&
 			$h`<div class="fab fab-right-bottom">
-				<a href="/item/new/" id="add-button" aria-label="Afegeix"><i class="icon material-icons">add</i></a>
+				<a href="/item/new/" id="add-button" aria-label=${translate('add')}><i class="icon material-icons">add</i></a>
 			</div>`}
 			<div class="page-content">
 				${items.value.length > 0 &&
 				$h`<form class="searchbar searchbar-init" key="search" data-custom-search="true" data-backdrop="false" @searchbar:search=${({ detail }) => (searched.value = detail.query)}>
 					<div class="searchbar-inner">
 						<div class="searchbar-input-wrap">
-							<input type="search" id="search" placeholder="Cerca" aria-label="Cerca" />
+							<input type="search" id="search" placeholder=${translate('search')} aria-label=${translate('search')} />
 							<i class="searchbar-icon"></i>
 							<span class="input-clear-button"></span>
 						</div>
-						<span class="searchbar-disable-button">Cancel·la</span>
+						<span class="searchbar-disable-button">${translate('cancel')}</span>
 					</div>
 				</form>`}
 				${items.value.length > 0
 					? sections()
-					: emptyScreen($h, { id: 'empty', iosIcon: 'archivebox', mdIcon: 'kitchen', text: readOnly ? 'El rebost és buit.' : 'El rebost és buit. Toca + per afegir-hi el que tens a casa.' })}
+					: emptyScreen($h, { id: 'empty', iosIcon: 'archivebox', mdIcon: 'kitchen', text: readOnly ? translate('empty_to_look_at') : translate('empty') })}
 			</div>
 		</div>`;
 }
@@ -199,7 +199,7 @@ async function NewItem(props, context) {
 		<li class=${`item-content item-input ${problem ? 'item-input-with-error-message item-input-invalid' : ''}`}>
 			<div class="item-inner">
 				<div class="item-title item-label">${label}</div>
-				<div class=${`item-input-wrap ${label === 'Unitat' ? 'input-dropdown-wrap' : ''}`}>
+				<div class=${`item-input-wrap ${label === translate('unit') ? 'input-dropdown-wrap' : ''}`}>
 					${control}
 					${problem && $h`<div class="item-input-error-message">${problem}</div>`}
 				</div>
@@ -213,24 +213,24 @@ async function NewItem(props, context) {
 					<div class="navbar-bg"></div>
 					<div class="navbar-inner">
 						<div class="left">
-							<a href="#" class="link" id="new-cancel" aria-label="Cancel·la" @click.prevent=${cancel}>
-								<span class="if-not-md">Cancel·la</span>
+							<a href="#" class="link" id="new-cancel" aria-label=${translate('cancel')} @click.prevent=${cancel}>
+								<span class="if-not-md">${translate('cancel')}</span>
 								<i class="icon material-icons md-only">close</i>
 							</a>
 						</div>
-						<div class="title">Producte nou</div>
+						<div class="title">${translate('new_item')}</div>
 						<div class="right">
-							<a href="#" class=${saveClass(canSave())} id="new-save" @click.prevent=${save}><b>Desa</b></a>
+							<a href="#" class=${saveClass(canSave())} id="new-save" @click.prevent=${save}><b>${translate('save')}</b></a>
 						</div>
 					</div>
 				</div>
 				<div class="page-content">
 					<form class="list list-strong-ios inset-ios list-dividers-ios" @submit.prevent=${save}>
 						<ul>
-							${field('Què', $h`<input id="new-name" name="name" type="text" maxlength="100" placeholder="Llet" @input=${rememberTyped} />`)}
-							${field('Quantitat', $h`<input id="new-quantity" name="quantity" type="text" inputmode="decimal" maxlength="6" value=${AT_OPENING.quantity} @input=${rememberTyped} />`, isQuantityWrong() && 'Ha de ser un número més gran que 0')}
-							${field('Unitat', $h`<select id="new-unit" name="unit" @change=${rememberTyped}>${unitOptions($h)}</select>`)}
-							${field('Caduca (opcional)', $h`<input id="new-expires" name="expires" type="date" min="2000-01-01" max="2099-12-31" @input=${rememberTyped} />`)}
+							${field(translate('what'), $h`<input id="new-name" name="name" type="text" maxlength="100" placeholder=${translate('example_item')} @input=${rememberTyped} />`)}
+							${field(translate('quantity'), $h`<input id="new-quantity" name="quantity" type="text" inputmode="decimal" maxlength="6" value=${AT_OPENING.quantity} @input=${rememberTyped} />`, isQuantityWrong() && translate('quantity_needed'))}
+							${field(translate('unit'), $h`<select id="new-unit" name="unit" @change=${rememberTyped}>${unitOptions($h)}</select>`)}
+							${field(translate('expires_optional'), $h`<input id="new-expires" name="expires" type="date" min="2000-01-01" max="2099-12-31" @input=${rememberTyped} />`)}
 						</ul>
 					</form>
 				</div>
@@ -316,9 +316,9 @@ async function Item(props, context) {
 
 	const askToRemove = item =>
 		confirmDestructive({
-			title: 'Esborrar-ho?',
-			text: `«${escaped(item.name)}» desapareixerà per a tothom.`,
-			action: 'Esborra',
+			title: translate('remove_title'),
+			text: translate('goes_for_everyone', { what: escaped(item.name) }),
+			action: translate('remove'),
 			onConfirm: async () => {
 				if (await write(itemsTopic, 'remove-item', { item: item.hash })) leaveIfStillHere(context);
 			},
@@ -338,7 +338,7 @@ async function Item(props, context) {
 			answer.value = { ingredient, recipes };
 		} catch (error) {
 			console.warn(error);
-			toast('No s’han pogut demanar les receptes');
+			toast(translate('recipes_not_reached'));
 		}
 		isAsking.value = false;
 	};
@@ -358,14 +358,14 @@ async function Item(props, context) {
 		// Of the name it had before, the answer no longer holds.
 		if (answer.value?.ingredient !== item.name) {
 			return $h`<div class="list list-strong inset" key="ask"><ul>
-				<li><a href="#" class=${`list-button ${isAsking.value ? 'disabled' : ''}`} id="ask-for-recipes" @click.prevent=${() => askForRecipes(item.name)}>Què en puc fer?</a></li>
+				<li><a href="#" class=${`list-button ${isAsking.value ? 'disabled' : ''}`} id="ask-for-recipes" @click.prevent=${() => askForRecipes(item.name)}>${translate('what_can_i_make')}</a></li>
 			</ul></div>`;
 		}
 		return $h`<div key="answer">
-			<div class="block-title">Què en puc fer?</div>
+			<div class="block-title">${translate('what_can_i_make')}</div>
 			${answer.value.recipes.length > 0
 				? $h`<div class="list list-strong inset list-dividers-ios"><ul id="recipes">${answer.value.recipes.map(recipeRow)}</ul></div>`
-				: $h`<div class="block" id="no-recipes">Cap de les teves eines no té receptes amb «${item.name}».</div>`}
+				: $h`<div class="block" id="no-recipes">${translate('no_recipes_with', { name: item.name })}</div>`}
 		</div>`;
 	};
 
@@ -374,30 +374,30 @@ async function Item(props, context) {
 			<div class="block-title block-title-large detail-title input" id="item-title">
 				${readOnly
 					? item.name
-					: $h`<textarea class="resizable" id="item-name" name="name" rows="1" maxlength="100" enterkeyhint="done" aria-label="Nom del producte"
+					: $h`<textarea class="resizable" id="item-name" name="name" rows="1" maxlength="100" enterkeyhint="done" aria-label=${translate('item_name')}
 						@input=${typedIn} @keydown=${leaveOnEnter} @change=${saveOnChange}></textarea>`}
 			</div>
 			<div class="list list-strong inset list-dividers-ios"><ul>
 				<li><div class="item-content"><div class="item-inner">
-					<div class="item-title">Quantitat</div>
+					<div class="item-title">${translate('quantity')}</div>
 					<div class="item-after">
-						${stepper($h, item, $h`<div class="stepper-input-wrap"><input id="item-quantity" name="quantity" type="text" inputmode="decimal" maxlength="6" enterkeyhint="done" aria-label="Quantitat" disabled=${readOnly}
+						${stepper($h, item, $h`<div class="stepper-input-wrap"><input id="item-quantity" name="quantity" type="text" inputmode="decimal" maxlength="6" enterkeyhint="done" aria-label=${translate('quantity')} disabled=${readOnly}
 							@input=${typedIn} @keydown=${leaveOnEnter} @change=${saveOnChange} /></div>`)}
 					</div>
 				</div></div></li>
 				<li><div class="item-content"><div class="item-inner">
-					<div class="item-title">Unitat</div>
+					<div class="item-title">${translate('unit')}</div>
 					<div class="item-after input input-dropdown">
-						<select id="item-unit" name="unit" aria-label="Unitat" disabled=${readOnly} @input=${typedIn} @change=${saveOnChange}>${unitOptions($h)}</select>
+						<select id="item-unit" name="unit" aria-label=${translate('unit')} disabled=${readOnly} @input=${typedIn} @change=${saveOnChange}>${unitOptions($h)}</select>
 					</div>
 				</div></div></li>
 				<li><div class="item-content"><div class="item-inner">
 					<div class="item-title">
-						Caduca
+						${translate('expires')}
 						${item.expires && isSoonOrPast(item.expires) && $h`<div class="item-footer" id="item-expiry">${expiryMark($h, $theme, item.expires)}</div>`}
 					</div>
 					<div class="item-after input">
-						<input id="item-expires" name="expires" type="date" min="2000-01-01" max="2099-12-31" aria-label="Quan caduca" disabled=${readOnly} @input=${typedIn} @change=${saveOnChange} />
+						<input id="item-expires" name="expires" type="date" min="2000-01-01" max="2099-12-31" aria-label=${translate('when_it_expires')} disabled=${readOnly} @input=${typedIn} @change=${saveOnChange} />
 					</div>
 				</div></div></li>
 			</ul></div>
@@ -411,12 +411,12 @@ async function Item(props, context) {
 			<div class=${detailNavbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
-					<div class="left"><a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a></div>
+					<div class="left"><a href="#" class="link back" aria-label=${translate('back')}><i class="icon icon-back"></i></a></div>
 					<div class="title">${item?.name}</div>
 					${item &&
 					!readOnly &&
 					$h`<div class="right">
-						<a href="#" class="link icon-only" id="item-remove" aria-label="Esborra" @click.prevent=${() => askToRemove(item)}>
+						<a href="#" class="link icon-only" id="item-remove" aria-label=${translate('remove')} @click.prevent=${() => askToRemove(item)}>
 							<i class="icon f7-icons if-not-md">trash</i>
 							<i class="icon material-icons md-only">delete</i>
 						</a>
@@ -424,7 +424,7 @@ async function Item(props, context) {
 				</div>
 			</div>
 			<div class="page-content">
-				${item ? details(item) : emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: 'Això ja no hi és: algú ho ha esborrat.' })}
+				${item ? details(item) : emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: translate('already_gone') })}
 			</div>
 		</div>`;
 	};

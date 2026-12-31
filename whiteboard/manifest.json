@@ -1,1 +1,10 @@
-{"name": "Pissarra", "icon": "icon.svg"}
+{
+	"name": "Pissarra",
+	"icon": "icon.svg",
+	"language": "ca",
+	"translations": {
+		"en": {
+			"name": "Whiteboard"
+		}
+	}
+}

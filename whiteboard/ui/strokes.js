@@ -1,8 +1,10 @@
+import { translate } from './__api.js';
+
 // The shape of a stroke. A point is `[x, y]`, or `[x, y, pressure]` from a pen
 // that tells it, from 0 to 100, in whole units of the board: ten of them are a
 // pixel at the zoom a board opens with.
-export const COLORS = { ink: 'Tinta', grey: 'Gris', red: 'Vermell', orange: 'Taronja', green: 'Verd', blue: 'Blau', purple: 'Lila', pink: 'Rosa' };
-export const WIDTHS = { 30: 'Fi', 70: 'Mitjà', 160: 'Gruixut' };
+export const COLORS = { ink: translate('ink'), grey: translate('grey'), red: translate('red'), orange: translate('orange'), green: translate('green'), blue: translate('blue'), purple: translate('purple'), pink: translate('pink') };
+export const WIDTHS = { 30: translate('thin'), 70: translate('medium'), 160: translate('thick') };
 
 export const distanceBetween = ([x, y], [otherX, otherY]) => Math.hypot(otherX - x, otherY - y);
 

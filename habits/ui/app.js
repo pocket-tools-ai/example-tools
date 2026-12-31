@@ -1,4 +1,4 @@
-import { manifest, readOnly } from './__api.js';
+import { manifest, readOnly, translate } from './__api.js';
 import { bringIn } from './bring-in.js';
 import { WEEKDAYS, daysAfter, longDay, today, weekdayOf } from './days.js';
 import { dayButtons } from './day-buttons.js';
@@ -13,7 +13,7 @@ document.title = name;
 
 function plannedText(habit) {
 	const planned = WEEKDAYS.filter(({ weekday }) => isWeekdayPlanned(habit, weekday, today()));
-	return planned.length === 7 ? 'Cada dia' : planned.map(({ short }) => short).join(', ');
+	return planned.length === 7 ? translate('every_day') : planned.map(({ short }) => short).join(', ');
 }
 
 function Today(props, context) {
@@ -70,7 +70,7 @@ function Today(props, context) {
 	const archivedSection = habits =>
 		habits.length > 0 &&
 		$h`<div key="archived">
-			<div class="block-title">Arxivats</div>
+			<div class="block-title">${translate('archived')}</div>
 			<div class=${`list list-strong inset list-dividers-ios ${$theme.md ? 'no-chevron' : ''}`}><ul id="archived">
 				${habits.map(habit => $h`<li key=${habit.hash}><a href=${`/habit/${habit.hash}/`} class="item-link item-content"><div class="item-inner"><div class="item-title">${habit.name}</div></div></a></li>`)}
 			</ul></div>
@@ -81,8 +81,8 @@ function Today(props, context) {
 		const ofToday = active.filter(habit => isPlannedOn(habit, today()));
 		const doneToday = ofToday.filter(habit => habit.doneDays.has(today()));
 		return [
-			section('today', `Avui · ${doneToday.length} de ${ofToday.length}`, ofToday),
-			section('other-days', 'Altres dies', active.filter(habit => !ofToday.includes(habit))),
+			section('today', translate('days_done_today', { done: doneToday.length, count: ofToday.length }), ofToday),
+			section('other-days', translate('other_days'), active.filter(habit => !ofToday.includes(habit))),
 			archivedSection(allHabits().filter(habit => habit.isArchived)),
 		];
 	};
@@ -93,18 +93,18 @@ function Today(props, context) {
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
 					<div class="title">${name}</div>
-					${$theme.ios && $h`<div class="right"><a href="/new/" class="link icon-only" id="add-button" aria-label="Afegeix"><i class="icon f7-icons">plus</i></a></div>`}
+					${$theme.ios && $h`<div class="right"><a href="/new/" class="link icon-only" id="add-button" aria-label=${translate('add')}><i class="icon f7-icons">plus</i></a></div>`}
 					${$theme.ios && $h`<div class="title-large"><div class="title-large-text">${name}</div></div>`}
 				</div>
 			</div>
 			${$theme.md &&
 			$h`<div class="fab fab-right-bottom">
-				<a href="/new/" id="add-button" aria-label="Afegeix"><i class="icon material-icons">add</i></a>
+				<a href="/new/" id="add-button" aria-label=${translate('add')}><i class="icon material-icons">add</i></a>
 			</div>`}
 			<div class="page-content">
 				${allHabits().length > 0
 					? sections()
-					: emptyScreen($h, { id: 'empty', iosIcon: 'checkmark_circle', mdIcon: 'task_alt', text: readOnly ? 'Els hàbits són privats: per tenir els teus cal l’app.' : 'Encara no tens cap hàbit. Toca + per afegir el primer.' })}
+					: emptyScreen($h, { id: 'empty', iosIcon: 'checkmark_circle', mdIcon: 'task_alt', text: readOnly ? translate('habits_need_the_app') : translate('empty') })}
 			</div>
 		</div>`;
 }

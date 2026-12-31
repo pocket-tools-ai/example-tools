@@ -1,4 +1,4 @@
-import { storeBlob } from './__api.js';
+import { storeBlob, translate } from './__api.js';
 import { quantityFrom, quantityToType } from './amounts.js';
 import { confirmDiscard, navbarClass, saveClass, toast, write } from './lib/screens.js';
 import { goneScreen } from './gone-screen.js';
@@ -24,8 +24,8 @@ const typedFrom = ({ title, servings, picture, ingredients, steps }) => ({
 const isEmptyRow = ({ key, ...typed }) => Object.values(typed).every(text => !text.trim());
 
 function problemOf(ingredient) {
-	if (Number.isNaN(quantityFrom(ingredient.quantity))) return 'La quantitat ha de ser un número, com 1,5';
-	return !ingredient.name.trim() && !isEmptyRow(ingredient) ? 'Digues quin ingredient és' : null;
+	if (Number.isNaN(quantityFrom(ingredient.quantity))) return translate('quantity_is_a_number');
+	return !ingredient.name.trim() && !isEmptyRow(ingredient) ? translate('ingredient_needed') : null;
 }
 
 /** What was typed, as an operation says it. Rows left empty are none. */
@@ -64,7 +64,7 @@ export async function RecipeForm(props, context) {
 	// Where it goes on being typed: an empty last row is used before making another.
 	const addRow = field => {
 		const rows = typed.value[field];
-		if (rows.length >= MOST_ROWS) return toast(`N’hi caben ${MOST_ROWS}`);
+		if (rows.length >= MOST_ROWS) return toast(translate('no_more_fit', { count: MOST_ROWS }));
 		const last = rows.at(-1);
 		const row = last && isEmptyRow(last) ? last : withKey(EMPTY_ROWS[field]);
 		if (row !== last) change(field, [...rows, row]);
@@ -89,7 +89,7 @@ export async function RecipeForm(props, context) {
 			change('picture', await storeBlob(await smallerPicture(file), 'image/jpeg', { topic: recipesTopic }));
 		} catch (error) {
 			console.warn(error);
-			toast('No s’ha pogut obrir aquesta foto');
+			toast(translate('photo_not_opened'));
 		}
 		// Choosing the same one again is a change too.
 		target.value = '';
@@ -135,7 +135,7 @@ export async function RecipeForm(props, context) {
 
 	const save = async () => {
 		if (!canSave()) return;
-		if (props.recipe && !current()) return toast('Algú l’ha esborrat mentre l’editaves');
+		if (props.recipe && !current()) return toast(translate('recipe_removed_while_editing'));
 		const fields = changedFields();
 		if (props.recipe && fields.length === 0) return leave();
 		isSaving.value = true;
@@ -158,11 +158,11 @@ export async function RecipeForm(props, context) {
 			<ul>
 				<li>
 					<label class=${`list-button ${isReadingPicture.value ? 'disabled' : ''}`}>
-						${typed.value.picture ? 'Canvia la foto' : 'Afegeix una foto'}
+						${typed.value.picture ? translate('change_photo') : translate('add_photo')}
 						<input type="file" accept="image/*" id="picture-file" hidden @change=${readPicture} />
 					</label>
 				</li>
-				${typed.value.picture && $h`<li key="remove"><a href="#" class="list-button color-red" id="picture-remove" @click.prevent=${() => change('picture', undefined)}>Treu la foto</a></li>`}
+				${typed.value.picture && $h`<li key="remove"><a href="#" class="list-button color-red" id="picture-remove" @click.prevent=${() => change('picture', undefined)}>${translate('remove_photo')}</a></li>`}
 			</ul>
 		</div>`;
 
@@ -185,10 +185,10 @@ export async function RecipeForm(props, context) {
 			<li key=${row.key} id=${row.key} class=${`item-content item-input ${problem ? 'item-input-with-error-message item-input-invalid' : ''}`}>
 				<div class="item-inner">
 					<div class="item-input-wrap ingredient-inputs">
-						${ingredientInput(row, 'name', 'Ingredient')}
-						${rowEnd('ingredients', row, 'Treu l’ingredient')}
-						${ingredientInput(row, 'quantity', 'Quantitat')}
-						${ingredientInput(row, 'unit', 'Unitat')}
+						${ingredientInput(row, 'name', translate('ingredient'))}
+						${rowEnd('ingredients', row, translate('remove_ingredient'))}
+						${ingredientInput(row, 'quantity', translate('quantity'))}
+						${ingredientInput(row, 'unit', translate('unit'))}
 						${problem && $h`<div class="item-input-error-message">${problem}</div>`}
 					</div>
 				</div>
@@ -201,9 +201,9 @@ export async function RecipeForm(props, context) {
 			<div class="item-media">${index + 1}</div>
 			<div class="item-inner">
 				<div class="item-input-wrap step-inputs">
-					<textarea class="resizable written-first" rows="1" maxlength="1000" value=${row.text} placeholder="Què s’ha de fer" aria-label=${`Pas ${index + 1}`}
+					<textarea class="resizable written-first" rows="1" maxlength="1000" value=${row.text} placeholder=${translate('what_to_do')} aria-label=${translate('step_number', { number: index + 1 })}
 						@input=${event => changeRow('steps', row.key, 'text', event.target.value)}></textarea>
-					${rowEnd('steps', row, 'Treu el pas')}
+					${rowEnd('steps', row, translate('remove_step'))}
 				</div>
 			</div>
 			<div class="sortable-handler"></div>
@@ -215,7 +215,7 @@ export async function RecipeForm(props, context) {
 		return $h`
 			<div class="block-title display-flex justify-content-space-between align-items-center title-with-link">
 				<span>${title}</span>
-				${rows.length > 1 && $h`<a href="#" class="link" id=${`sort-${field}`} @click.prevent=${() => (listBeingSorted.value = isSorting ? null : field)}>${isSorting ? 'Fet' : 'Ordena'}</a>`}
+				${rows.length > 1 && $h`<a href="#" class="link" id=${`sort-${field}`} @click.prevent=${() => (listBeingSorted.value = isSorting ? null : field)}>${isSorting ? translate('done_sorting') : translate('sort')}</a>`}
 			</div>
 			<div class=${`list list-strong-ios inset-ios list-dividers-ios sortable ${isSorting ? 'sortable-enabled' : ''}`} data-sortable-move-elements="false">
 				<ul id=${`${field}-rows`} @sortable:sort=${event => moveRow(field, event.detail)}>
@@ -231,16 +231,16 @@ export async function RecipeForm(props, context) {
 				<ul>
 					<li class="item-content item-input">
 						<div class="item-inner">
-							<div class="item-title item-label">Nom</div>
-							<div class="item-input-wrap"><input id="recipe-title" type="text" maxlength="100" value=${atOpening.title} placeholder="Truita de patates" @input=${event => change('title', event.target.value)} /></div>
+							<div class="item-title item-label">${translate('name')}</div>
+							<div class="item-input-wrap"><input id="recipe-title" type="text" maxlength="100" value=${atOpening.title} placeholder=${translate('example_recipe')} @input=${event => change('title', event.target.value)} /></div>
 						</div>
 					</li>
 					${servingsRow($h, typed.value.servings, servings => change('servings', servings))}
 				</ul>
 			</div>
 			${pictureFields()}
-			${sortableRows({ field: 'ingredients', title: 'Ingredients', addText: 'Afegeix un ingredient', rowOf: ingredientRow })}
-			${sortableRows({ field: 'steps', title: 'Preparació', addText: 'Afegeix un pas', rowOf: stepRow })}
+			${sortableRows({ field: 'ingredients', title: translate('ingredients'), addText: translate('add_ingredient'), rowOf: ingredientRow })}
+			${sortableRows({ field: 'steps', title: translate('steps'), addText: translate('add_step'), rowOf: stepRow })}
 		</div>`;
 
 	return () => $h`
@@ -251,13 +251,13 @@ export async function RecipeForm(props, context) {
 						<div class="navbar-bg"></div>
 						<div class="navbar-inner">
 							<div class="left">
-								<a href="#" class="link" id="recipe-cancel" aria-label="Cancel·la" @click.prevent=${cancel}>
-									<span class="if-not-md">Cancel·la</span>
+								<a href="#" class="link" id="recipe-cancel" aria-label=${translate('cancel')} @click.prevent=${cancel}>
+									<span class="if-not-md">${translate('cancel')}</span>
 									<i class="icon material-icons md-only">close</i>
 								</a>
 							</div>
-							<div class="title">${props.recipe ? 'Edita' : 'Recepta nova'}</div>
-							${!removed && $h`<div class="right"><a href="#" class=${saveClass(canSave())} id="recipe-save" @click.prevent=${save}><b>Desa</b></a></div>`}
+							<div class="title">${props.recipe ? translate('edit') : translate('new_recipe')}</div>
+							${!removed && $h`<div class="right"><a href="#" class=${saveClass(canSave())} id="recipe-save" @click.prevent=${save}><b>${translate('save')}</b></a></div>`}
 						</div>
 					</div>
 					<div class="page-content">

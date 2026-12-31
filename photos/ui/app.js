@@ -1,4 +1,4 @@
-import { manifest, readOnly } from './__api.js';
+import { manifest, readOnly, translate } from './__api.js';
 import { AlbumPage } from './album-page.js';
 import { findAlbums, joinAlbum, redrawWithAlbums, shownAlbums } from './albums.js';
 import { emptyScreen, firstNavbarClass, startApp } from './lib/screens.js';
@@ -15,7 +15,7 @@ async function Albums(props, context) {
 	await findAlbums();
 	redrawWithAlbums(context);
 
-	const howMany = ({ length }) => (length === 0 ? 'Cap foto' : length === 1 ? '1 foto' : `${length} fotos`);
+	const howMany = ({ length }) => (length === 0 ? translate('no_photos') : translate('photos', { count: length }));
 
 	const albumTile = ({ topicId, name: albumName, photos }) => $h`
 		<a href=${`/album/${encodeURIComponent(topicId)}/`} class="album" key=${topicId}>
@@ -25,8 +25,8 @@ async function Albums(props, context) {
 		</a>`;
 
 	const noAlbums = readOnly
-		? 'Els àlbums són privats: només els veuen, amb l’app, les persones que hi són.'
-		: 'Encara no tens cap àlbum. Toca + i comparteix fotos amb qui vulguis.';
+		? translate('albums_need_the_app')
+		: translate('empty');
 
 	return () => $h`
 		<div class="page" data-name="albums">
@@ -34,13 +34,13 @@ async function Albums(props, context) {
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
 					<div class="title">${name}</div>
-					${$theme.ios && $h`<div class="right"><a href="/new/" class="link icon-only" id="add-button" aria-label="Àlbum nou"><i class="icon f7-icons">plus</i></a></div>`}
+					${$theme.ios && $h`<div class="right"><a href="/new/" class="link icon-only" id="add-button" aria-label=${translate('new_album')}><i class="icon f7-icons">plus</i></a></div>`}
 					${$theme.ios && $h`<div class="title-large"><div class="title-large-text">${name}</div></div>`}
 				</div>
 			</div>
 			${$theme.md &&
 			$h`<div class="fab fab-right-bottom">
-				<a href="/new/" id="add-button" aria-label="Àlbum nou"><i class="icon material-icons">add</i></a>
+				<a href="/new/" id="add-button" aria-label=${translate('new_album')}><i class="icon material-icons">add</i></a>
 			</div>`}
 			<div class="page-content">
 				${shownAlbums().length > 0

@@ -1,3 +1,5 @@
+import { translate } from './__api.js';
+
 // How the game looks: a night to count sheep in. It has its own colours, the
 // same in light and in dark, and nothing here changes what happens in the game.
 const SCENE_WIDTH = 360;
@@ -27,7 +29,7 @@ function throwTufts(scene, { x, y }, count, color) {
 }
 
 const praiseFor = ({ sheep, passed, isCentred }) =>
-	sheep.isBlack ? 'Ovella negra!' : passed > 1 ? (passed === 2 ? 'Dues de cop!' : `${passed} de cop!`) : isCentred ? 'Al mig!' : '';
+	sheep.isBlack ? translate('black_sheep') : passed > 1 ? (passed === 2 ? translate('two_at_once') : translate('many_at_once', { count: passed })) : isCentred ? translate('right_in_the_middle') : '';
 
 /** Shows what a step of the game says that happened. */
 export function celebrate(scene, { flea }, event) {
@@ -40,7 +42,7 @@ export function celebrate(scene, { flea }, event) {
 	}
 	if (event.type === 'woke') {
 		throwTufts(scene, flea, 26, event.sheep.isBlack ? BLACK.wool : WHITE.wool);
-		scene.words.push({ text: 'Beee!', praise: '', x: event.sheep.x, y: event.sheep.y - event.sheep.radius - 18, age: 0 });
+		scene.words.push({ text: translate('baa'), praise: '', x: event.sheep.x, y: event.sheep.y - event.sheep.radius - 18, age: 0 });
 		scene.shake = 1;
 	}
 }

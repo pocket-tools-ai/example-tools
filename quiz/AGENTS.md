@@ -67,6 +67,10 @@ too, if it is as useful with other people or alone.
 Framework7's core, with nothing on top, loaded as the global `Framework7` from
 `lib/`. Never edit the files in `lib/`; add your own beside them.
 
+- **No text in the code**: what the page, the notifications and the functions say
+  is in `translations/`, one file for each language, and is said with
+  `translate('key', { … })`. Dates, numbers and lists are worded in `language`,
+  which comes from the same `./__api.js`. A new text goes in every language there is.
 - **A component for each screen**: a function given `props` and a context, that
   returns the function that draws it with `$h`. What is in `${…}` is always text,
   never markup. Docs: https://framework7.io/docs/router-component

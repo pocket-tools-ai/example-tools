@@ -1,4 +1,4 @@
-import { manifest, me, offerApp, readOnly } from './__api.js';
+import { manifest, me, offerApp, readOnly, translate } from './__api.js';
 import { LAPS, circuitWithId, circuits, mapOf } from './circuits.js';
 import { bestLapsOf, leaderboardOf, myBestLap } from './laps.js';
 import { avatarOf, nameOf, offerToIntroduceMyself, profilesOf, refreshMyProfile } from './lib/profiles.js';
@@ -43,7 +43,7 @@ async function Home(props, context) {
 				${mapPicture($h, circuit)}
 				<div class="card-content card-content-padding display-flex justify-content-space-between align-items-center">
 					<b>${circuit.name}</b>
-					<span>${mine ? `La teva millor volta: ${timeText(mine.time)}` : 'Encara no hi has corregut'}</span>
+					<span>${mine ? translate('your_best_lap', { time: timeText(mine.time) }) : translate('not_raced_yet')}</span>
 				</div>
 			</a>`;
 	};
@@ -53,8 +53,8 @@ async function Home(props, context) {
 			<a href=${`/room/${host}/${circuit.id}/`} class="item-link item-content">
 				<div class="item-media">${avatarOf($h, profiles.value, host)}</div>
 				<div class="item-inner">
-					<div class="item-title">${nameOf(profiles.value, host)}<div class="item-footer">${circuit.name} · ${racers.length === 1 ? 'espera algú' : `ja són ${racers.length}`}</div></div>
-					<div class="item-after">Hi vaig</div>
+					<div class="item-title">${nameOf(profiles.value, host)}<div class="item-footer">${circuit.name} · ${translate('already_there', { count: racers.length })}</div></div>
+					<div class="item-after">${translate('join')}</div>
 				</div>
 			</a>
 		</li>`;
@@ -84,9 +84,9 @@ async function Home(props, context) {
 				</div>
 			</div>
 			<div class="page-content">
-				${group('waiting', 'Busquen companyia per córrer', roomsOfOthers().map(waiting))}
+				${group('waiting', translate('looking_for_company'), roomsOfOthers().map(waiting))}
 				<div id="circuits" key="circuits">${circuits.map(card)}</div>
-				${group('here', 'Ara hi són', peopleHere().filter(id => profiles.value.has(id)).map(person))}
+				${group('here', translate('here_now'), peopleHere().filter(id => profiles.value.has(id)).map(person))}
 			</div>
 		</div>`;
 }
@@ -113,7 +113,7 @@ async function Circuit(props, context) {
 			<div class="item-content">
 				<div class="item-media"><span class="rank">${index + 1}</span>${avatarOf($h, profiles.value, person)}</div>
 				<div class="item-inner">
-					<div class="item-title">${person === myId ? $h`<b>Tu</b>` : nameOf(profiles.value, person)}</div>
+					<div class="item-title">${person === myId ? $h`<b>${translate('you')}</b>` : nameOf(profiles.value, person)}</div>
 					<div class="item-after">${timeText(time)}</div>
 				</div>
 			</div>
@@ -126,7 +126,7 @@ async function Circuit(props, context) {
 			<div class=${detailNavbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
-					<div class="left"><a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a></div>
+					<div class="left"><a href="#" class="link back" aria-label=${translate('back')}><i class="icon icon-back"></i></a></div>
 					<div class="title">${circuit?.name}</div>
 				</div>
 			</div>
@@ -136,18 +136,18 @@ async function Circuit(props, context) {
 						<div class="block-title block-title-large detail-title">${circuit.name}</div>
 						<div class="card">${mapPicture($h, circuit)}</div>
 						<div class="block text-align-center">
-							<div>${LAPS} voltes de ${Math.round(circuit.length)} metres</div>
-							<a href="#" class="button button-fill button-large button-round margin-top" id="race-alone" @click.prevent=${raceAlone}>Corre</a>
-							<a href="#" class="button button-tonal button-large button-round margin-top" id="race-with-others" @click.prevent=${raceWithOthers}>Corre amb altres</a>
+							<div>${translate('laps_of', { laps: LAPS, metres: Math.round(circuit.length) })}</div>
+							<a href="#" class="button button-fill button-large button-round margin-top" id="race-alone" @click.prevent=${raceAlone}>${translate('race')}</a>
+							<a href="#" class="button button-tonal button-large button-round margin-top" id="race-with-others" @click.prevent=${raceWithOthers}>${translate('race_with_others')}</a>
 						</div>
 						${leaderboard.length > 0
 							? $h`<div key="leaderboard">
-								<div class="block-title">Millors voltes</div>
+								<div class="block-title">${translate('best_laps')}</div>
 								<div class="list list-strong inset list-dividers-ios"><ul id="leaderboard">${leaderboard.map(row)}</ul></div>
 							</div>`
-							: $h`<div class="block text-align-center" id="no-laps" key="no-laps">Encara no hi ha cap temps. Fes-hi la primera volta.</div>`}
+							: $h`<div class="block text-align-center" id="no-laps" key="no-laps">${translate('no_laps_yet')}</div>`}
 					</div>`
-					: emptyScreen($h, { id: 'no-circuit', iosIcon: 'flag', mdIcon: 'flag', text: 'Aquest circuit no hi és.' })}
+					: emptyScreen($h, { id: 'no-circuit', iosIcon: 'flag', mdIcon: 'flag', text: translate('no_such_circuit') })}
 			</div>
 		</div>`;
 	};
@@ -180,9 +180,9 @@ const isBusy = () => !isWaitingAlone() && ['/room/', '/race/'].some(start => app
 function askToJoin({ host, circuit }) {
 	alreadyAsked.add(host);
 	const dialog = app.dialog.create({
-		title: `${escaped(nameOf(profilesNow.value, host))} vol córrer`,
-		text: `Al circuit «${circuit.name}». T’hi apuntes?`,
-		buttons: [{ text: 'Ara no' }, { text: 'Hi vaig', strong: true, onClick: () => app.views.main.router.navigate(`/room/${host}/${circuit.id}/`, { reloadCurrent: isWaitingAlone() }) }],
+		title: translate('wants_to_race', { name: escaped(nameOf(profilesNow.value, host)) }),
+		text: translate('on_the_circuit', { circuit: circuit.name }),
+		buttons: [{ text: translate('not_now') }, { text: translate('join'), strong: true, onClick: () => app.views.main.router.navigate(`/room/${host}/${circuit.id}/`, { reloadCurrent: isWaitingAlone() }) }],
 	});
 	dialog.once('closed', () => (question = null));
 	question = { host, dialog };

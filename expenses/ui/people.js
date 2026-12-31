@@ -1,4 +1,4 @@
-import { me } from './__api.js';
+import { me, translate } from './__api.js';
 import { nameWithoutTool } from './ledger.js';
 import { nameOf } from './lib/profiles.js';
 import { shownMoney } from './money.js';
@@ -23,22 +23,19 @@ export function peopleFrom(profiles, { entries, ownerOfName }) {
 
 const shownName = (people, person) => nameWithoutTool(person) ?? nameOf(people, person);
 
-// Kept together, so that no line ends in "a".
-const toWhom = (people, person) => `a\u00a0${shownName(people, person)}`;
+export const nameInList = (people, person) => (person === myId ? translate('you') : shownName(people, person));
 
-export const nameInList = (people, person) => (person === myId ? 'Tu' : shownName(people, person));
-
-export const whoPaid = (people, payer) => (payer === myId ? 'Has pagat tu' : `Ha pagat ${shownName(people, payer)}`);
+export const whoPaid = (people, payer) => (payer === myId ? translate('you_paid') : translate('someone_paid', { name: shownName(people, payer) }));
 
 export function whatWasPaid(people, { from, to }) {
-	if (from === myId) return `Has pagat ${toWhom(people, to)}`;
-	if (to === myId) return `${shownName(people, from)} t’ha pagat`;
-	return `${shownName(people, from)} ha pagat ${toWhom(people, to)}`;
+	if (from === myId) return translate('you_paid_someone', { name: shownName(people, to) });
+	if (to === myId) return translate('someone_paid_you', { name: shownName(people, from) });
+	return translate('someone_paid_someone', { from: shownName(people, from), to: shownName(people, to) });
 }
 
 export function whatIsOwed(people, { from, to, amount }) {
 	const money = shownMoney(amount);
-	if (from === myId) return `Has de pagar ${money} ${toWhom(people, to)}`;
-	if (to === myId) return `${shownName(people, from)} t’ha de pagar ${money}`;
-	return `${shownName(people, from)} ha de pagar ${money} ${toWhom(people, to)}`;
+	if (from === myId) return translate('you_owe_someone', { money, name: shownName(people, to) });
+	if (to === myId) return translate('someone_owes_you', { name: shownName(people, from), money });
+	return translate('someone_owes_someone', { from: shownName(people, from), money, to: shownName(people, to) });
 }

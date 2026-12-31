@@ -1,3 +1,5 @@
+import { language, translate } from './__api.js';
+
 // Days are text, `2026-03-14`: they sort and compare as they are, and no time
 // zone moves them. A Date is only to count with and for the screen, at noon, so
 // a change of hour never lands on another day.
@@ -21,20 +23,20 @@ export function daysAfter(day, count) {
 export const weekdayOf = day => dateOf(day).getDay() || 7;
 
 export const WEEKDAYS = [
-	{ weekday: 1, short: 'dl', name: 'dilluns' },
-	{ weekday: 2, short: 'dt', name: 'dimarts' },
-	{ weekday: 3, short: 'dc', name: 'dimecres' },
-	{ weekday: 4, short: 'dj', name: 'dijous' },
-	{ weekday: 5, short: 'dv', name: 'divendres' },
-	{ weekday: 6, short: 'ds', name: 'dissabte' },
-	{ weekday: 7, short: 'dg', name: 'diumenge' },
+	{ weekday: 1, short: translate('mon'), name: translate('monday') },
+	{ weekday: 2, short: translate('tue'), name: translate('tuesday') },
+	{ weekday: 3, short: translate('wed'), name: translate('wednesday') },
+	{ weekday: 4, short: translate('thu'), name: translate('thursday') },
+	{ weekday: 5, short: translate('fri'), name: translate('friday') },
+	{ weekday: 6, short: translate('sat'), name: translate('saturday') },
+	{ weekday: 7, short: translate('sun'), name: translate('sunday') },
 ];
 
 const capitalized = text => text[0].toUpperCase() + text.slice(1);
 
 export const monthTitle = month =>
-	capitalized(dateOf(`${month}-01`).toLocaleDateString('ca', { month: 'long', year: 'numeric' }));
+	capitalized(dateOf(`${month}-01`).toLocaleDateString(language, { month: 'long', year: 'numeric' }));
 
-export const longDay = day => dateOf(day).toLocaleDateString('ca', { weekday: 'long', day: 'numeric', month: 'long' });
+export const longDay = day => dateOf(day).toLocaleDateString(language, { weekday: 'long', day: 'numeric', month: 'long' });
 
-export const shortDay = day => dateOf(day).toLocaleDateString('ca', { day: 'numeric', month: 'short' });
+export const shortDay = day => dateOf(day).toLocaleDateString(language, { day: 'numeric', month: 'short' });

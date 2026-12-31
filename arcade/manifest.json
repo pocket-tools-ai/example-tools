@@ -1,1 +1,10 @@
-{"name": "Salta, puça!", "icon": "icon.svg"}
+{
+	"name": "Salta, puça!",
+	"icon": "icon.svg",
+	"language": "ca",
+	"translations": {
+		"en": {
+			"name": "Jump, flea!"
+		}
+	}
+}

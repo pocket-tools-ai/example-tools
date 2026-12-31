@@ -1,4 +1,4 @@
-import { manifest, me, readOnly, topic } from './__api.js';
+import { manifest, me, readOnly, topic, translate } from './__api.js';
 import { shownDay, today } from './days.js';
 import { balancesOf, fewestPayments, ledgerFrom, nameWithoutTool, personByName, splitEqually } from './ledger.js';
 import { topicStores } from './lib/logs.js';
@@ -47,9 +47,9 @@ async function Overview(props, context) {
 		const markAsPaid = () => write(expensesTopic, 'add-payment', { from, to, amount, day: today(), ...(after && { after }) });
 		$f7.dialog
 			.create({
-				title: 'Ja està pagat?',
-				text: `${escaped(whatIsOwed(people, debt))}. Quedarà apuntat com a pagat.`,
-				buttons: [{ text: 'Cancel·la' }, { text: 'Salda', onClick: markAsPaid }],
+				title: translate('already_paid_title'),
+				text: translate('already_paid_text', { debt: escaped(whatIsOwed(people, debt)) }),
+				buttons: [{ text: translate('cancel') }, { text: translate('settle'), onClick: markAsPaid }],
 			})
 			.open();
 	};
@@ -57,25 +57,25 @@ async function Overview(props, context) {
 	const askIfItIsMe = nameWritten =>
 		$f7.dialog
 			.create({
-				title: `Ets ${escaped(nameWritten)}?`,
-				text: 'Tot el que hi ha apuntat amb aquest nom serà teu. No es pot desfer.',
+				title: translate('are_you_title', { name: escaped(nameWritten) }),
+				text: translate('are_you_text'),
 				buttons: [
-					{ text: 'Cancel·la' },
-					{ text: 'Soc jo', onClick: () => write(expensesTopic, 'claim-name', { name: nameWritten }) },
+					{ text: translate('cancel') },
+					{ text: translate('its_me'), onClick: () => write(expensesTopic, 'claim-name', { name: nameWritten }) },
 				],
 			})
 			.open();
 
 	const myBalance = balance => $h`
 		<div class="block text-align-center" id="balance">
-			${balance === 0 ? 'Estàs en paus' : balance < 0 ? 'Has de pagar' : 'T’han de pagar'}
+			${balance === 0 ? translate('you_are_even') : balance < 0 ? translate('you_have_to_pay') : translate('you_are_owed')}
 			<strong>${shownMoney(Math.abs(balance))}</strong>
 		</div>`;
 
 	// Whoever was written down by name before having the tool. Last for those
 	// already in some expense, who may have added one before saying it.
 	const namesToClaim = names => $h`
-		<div class="block-title">Ets algú d’aquests?</div>
+		<div class="block-title">${translate('are_you_one_of_these')}</div>
 		<div class="list list-strong inset list-dividers-ios"><ul id="names-to-claim">
 			${names.map(nameWritten => $h`
 				<li key=${nameWritten}><a href="#" class="list-button" @click.prevent=${() => askIfItIsMe(nameWritten)}>${nameWritten}</a></li>`)}
@@ -87,7 +87,7 @@ async function Overview(props, context) {
 				<div class="item-media">${avatarOf($h, people, debt.from)}</div>
 				<div class="item-inner">
 					<div class="item-title">${whatIsOwed(people, debt)}</div>
-					<div class="item-after margin-left-half text-color-primary">Salda</div>
+					<div class="item-after margin-left-half text-color-primary">${translate('settle')}</div>
 				</div>
 			</a>
 		</li>`;
@@ -99,7 +99,7 @@ async function Overview(props, context) {
 				<div class="item-inner">
 					<div class="item-title">
 						${entry.isExpense ? entry.title : whatWasPaid(people, entry)}
-						<div class="item-footer">${entry.isExpense ? whoPaid(people, entry.payer) : 'Pagament'}</div>
+						<div class="item-footer">${entry.isExpense ? whoPaid(people, entry.payer) : translate('payment')}</div>
 					</div>
 					<div class="item-after">${shownMoney(entry.amount)}</div>
 				</div>
@@ -121,7 +121,7 @@ async function Overview(props, context) {
 				${isInSome && myBalance(balances.get(myId))}
 				${!isInSome && mayClaim && namesToClaim(names)}
 				${debts.length > 0 && $h`
-					<div class="block-title">Per quedar en paus</div>
+					<div class="block-title">${translate('to_be_even')}</div>
 					<div class="list list-strong inset list-dividers-ios"><ul id="debts">${debts.map(debt => debtRow(people, debt))}</ul></div>`}
 				<div id="entries">
 					${byDay(entries).map(([day, ofDay]) => $h`
@@ -140,18 +140,18 @@ async function Overview(props, context) {
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
 					<div class="title">${name}</div>
-					${$theme.ios && $h`<div class="right"><a href="/entry/new/" class="link icon-only" id="add-button" aria-label="Afegeix"><i class="icon f7-icons">plus</i></a></div>`}
+					${$theme.ios && $h`<div class="right"><a href="/entry/new/" class="link icon-only" id="add-button" aria-label=${translate('add')}><i class="icon f7-icons">plus</i></a></div>`}
 					${$theme.ios && $h`<div class="title-large"><div class="title-large-text">${name}</div></div>`}
 				</div>
 			</div>
 			${$theme.md &&
 			$h`<div class="fab fab-right-bottom">
-				<a href="/entry/new/" id="add-button" aria-label="Afegeix"><i class="icon material-icons">add</i></a>
+				<a href="/entry/new/" id="add-button" aria-label=${translate('add')}><i class="icon material-icons">add</i></a>
 			</div>`}
 			<div class="page-content">
 				${ledger.value.entries.length > 0
 					? overview()
-					: emptyScreen($h, { id: 'empty', iosIcon: 'money_euro_circle', mdIcon: 'receipt_long', text: readOnly ? 'Encara no hi ha cap despesa.' : 'Encara no hi ha cap despesa. Toca + per apuntar-hi la primera.' })}
+					: emptyScreen($h, { id: 'empty', iosIcon: 'money_euro_circle', mdIcon: 'receipt_long', text: readOnly ? translate('empty_to_look_at') : translate('empty') })}
 			</div>
 		</div>`;
 }
@@ -165,9 +165,9 @@ async function EntryDetails(props, context) {
 
 	const askToRemove = (entry, title) =>
 		confirmDestructive({
-			title: 'Esborrar-ho?',
-			text: `«${escaped(title)}» deixarà de comptar per a tothom.`,
-			action: 'Esborra',
+			title: translate('remove_title'),
+			text: translate('remove_expense_text', { title: escaped(title) }),
+			action: translate('remove'),
 			onConfirm: async () => {
 				if (await write(expensesTopic, 'remove-entry', { entry: entry.hash })) leaveIfStillHere(context);
 			},
@@ -202,7 +202,7 @@ async function EntryDetails(props, context) {
 			<div class=${detailNavbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
-					<div class="left"><a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a></div>
+					<div class="left"><a href="#" class="link back" aria-label=${translate('back')}><i class="icon icon-back"></i></a></div>
 					<div class="title">${title}</div>
 					${entry &&
 					!readOnly &&
@@ -210,9 +210,9 @@ async function EntryDetails(props, context) {
 					$h`<div class="right">
 						${editAddress &&
 						($theme.ios
-							? $h`<a href=${editAddress} class="link" id="entry-edit">Edita</a>`
-							: $h`<a href=${editAddress} class="link icon-only" id="entry-edit" aria-label="Edita"><i class="icon material-icons">edit</i></a>`)}
-						${$theme.md && $h`<a href="#" class="link icon-only" id="entry-remove" aria-label="Esborra" @click.prevent=${() => askToRemove(entry, title)}><i class="icon material-icons">delete</i></a>`}
+							? $h`<a href=${editAddress} class="link" id="entry-edit">${translate('edit')}</a>`
+							: $h`<a href=${editAddress} class="link icon-only" id="entry-edit" aria-label=${translate('edit')}><i class="icon material-icons">edit</i></a>`)}
+						${$theme.md && $h`<a href="#" class="link icon-only" id="entry-remove" aria-label=${translate('remove')} @click.prevent=${() => askToRemove(entry, title)}><i class="icon material-icons">delete</i></a>`}
 					</div>`}
 				</div>
 			</div>
@@ -226,17 +226,17 @@ async function EntryDetails(props, context) {
 							${detail('entry-day', 'calendar', 'event', shownDay(entry.day))}
 						</ul></div>
 						${entry.isExpense &&
-						$h`<div class="block-title">Què toca a cadascú</div>
+						$h`<div class="block-title">${translate('each_ones_share')}</div>
 						<div class="list list-strong inset list-dividers-ios"><ul id="shares">
 							${[...people.keys()].filter(person => entry.shares.has(person)).map(person => share(people, person, entry.shares.get(person)))}
 						</ul></div>`}
 						${$theme.ios &&
 						!readOnly &&
 						$h`<div class="list list-strong inset"><ul>
-							<li><a href="#" class="list-button color-red" id="entry-remove" @click.prevent=${() => askToRemove(entry, title)}>Esborra</a></li>
+							<li><a href="#" class="list-button color-red" id="entry-remove" @click.prevent=${() => askToRemove(entry, title)}>${translate('remove')}</a></li>
 						</ul></div>`}
 					</div>`
-					: emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: 'Això ja no hi és: algú ho ha esborrat.' })}
+					: emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: translate('already_gone') })}
 			</div>
 		</div>`;
 	};
@@ -278,7 +278,7 @@ async function ExpensePopup(props, context) {
 	};
 
 	const fieldsChanged = () => FIELDS.filter(field => String(draft.value[field]) !== String(atOpening[field]));
-	const amountProblem = () => draft.value.amount.trim() && !centsFrom(draft.value.amount) && 'Escriu un import, com ara 12,50';
+	const amountProblem = () => draft.value.amount.trim() && !centsFrom(draft.value.amount) && translate('amount_needed');
 	const canSave = () => {
 		const { title, amount, day, among } = draft.value;
 		return title.trim() && centsFrom(amount) && day && among.length > 0 && !saving.value;
@@ -290,7 +290,7 @@ async function ExpensePopup(props, context) {
 	};
 
 	const askForSomeone = () =>
-		$f7.dialog.prompt('Per a qui no té aquesta eina.', 'Com es diu?', typed => {
+		$f7.dialog.prompt(translate('for_who_lacks_the_tool'), translate('what_are_they_called'), typed => {
 			const nameAdded = typed.trim().replace(/\s+/g, ' ').slice(0, 40).trim();
 			if (!nameAdded) return;
 			const isSameName = ([, { name }]) => name.toLowerCase() === nameAdded.toLowerCase();
@@ -320,7 +320,7 @@ async function ExpensePopup(props, context) {
 
 	const save = async () => {
 		if (!canSave()) return;
-		if (props.entry && !current()) return toast('Algú ho ha esborrat mentre ho editaves');
+		if (props.entry && !current()) return toast(translate('removed_while_editing'));
 		if (props.entry && fieldsChanged().length === 0) return leave();
 		saving.value = true;
 		const saved = await writeExpense();
@@ -351,15 +351,15 @@ async function ExpensePopup(props, context) {
 		return $h`
 			<div key="form">
 				<form class="list list-strong-ios inset-ios list-dividers-ios" @submit.prevent=${save}><ul>
-					${field('expense-title', 'Què', $h`<input id="expense-title" type="text" maxlength="200" placeholder="Sopar" value=${atOpening.title} @input=${event => change({ title: event.target.value })} />`)}
-					${field('expense-amount', 'Import, en euros', $h`<input id="expense-amount" type="text" inputmode="decimal" maxlength="20" placeholder="0,00" value=${atOpening.amount} @input=${event => change({ amount: event.target.value })} />`, amountProblem())}
-					${field('expense-payer', 'Qui ha pagat', $h`
+					${field('expense-title', translate('what'), $h`<input id="expense-title" type="text" maxlength="200" placeholder=${translate('example_expense')} value=${atOpening.title} @input=${event => change({ title: event.target.value })} />`)}
+					${field('expense-amount', translate('amount_in_euros'), $h`<input id="expense-amount" type="text" inputmode="decimal" maxlength="20" placeholder=${typedMoney(0)} value=${atOpening.amount} @input=${event => change({ amount: event.target.value })} />`, amountProblem())}
+					${field('expense-payer', translate('who_paid'), $h`
 						<select id="expense-payer" @change=${event => change({ payer: event.target.value })}>
 							${[...people.keys()].map(person => $h`<option key=${person} value=${person} selected=${person === payer}>${nameInList(people, person)}</option>`)}
 						</select>`)}
-					${field('expense-day', 'Dia', $h`<input id="expense-day" type="date" value=${atOpening.day} @input=${event => change({ day: event.target.value })} />`)}
+					${field('expense-day', translate('day'), $h`<input id="expense-day" type="date" value=${atOpening.day} @input=${event => change({ day: event.target.value })} />`)}
 				</ul></form>
-				<div class="block-title">Entre qui es reparteix</div>
+				<div class="block-title">${translate('shared_among')}</div>
 				<div class="list list-strong-ios inset-ios list-dividers-ios"><ul id="among">
 					${[...people.keys()].map(person => $h`
 						<li key=${person}>
@@ -373,9 +373,9 @@ async function ExpensePopup(props, context) {
 								</div>
 							</label>
 						</li>`)}
-					<li key="add-someone"><a href="#" class="list-button" id="add-someone" @click.prevent=${askForSomeone}>Afegeix algú</a></li>
+					<li key="add-someone"><a href="#" class="list-button" id="add-someone" @click.prevent=${askForSomeone}>${translate('add_someone')}</a></li>
 				</ul></div>
-				${among.length === 0 && $h`<div class="block-footer" id="nobody">Tria almenys una persona.</div>`}
+				${among.length === 0 && $h`<div class="block-footer" id="nobody">${translate('choose_someone')}</div>`}
 			</div>`;
 	};
 
@@ -387,21 +387,21 @@ async function ExpensePopup(props, context) {
 						<div class="navbar-bg"></div>
 						<div class="navbar-inner">
 							<div class="left">
-								<a href="#" class="link" id="expense-cancel" aria-label="Cancel·la" @click.prevent=${cancel}>
-									<span class="if-not-md">Cancel·la</span>
+								<a href="#" class="link" id="expense-cancel" aria-label=${translate('cancel')} @click.prevent=${cancel}>
+									<span class="if-not-md">${translate('cancel')}</span>
 									<i class="icon material-icons md-only">close</i>
 								</a>
 							</div>
-							<div class="title">${props.entry ? 'Edita' : 'Despesa nova'}</div>
+							<div class="title">${props.entry ? translate('edit') : translate('new_expense')}</div>
 							${!removed &&
 							$h`<div class="right">
-								<a href="#" class=${saveClass(canSave())} id="expense-save" @click.prevent=${save}><b>Desa</b></a>
+								<a href="#" class=${saveClass(canSave())} id="expense-save" @click.prevent=${save}><b>${translate('save')}</b></a>
 							</div>`}
 						</div>
 					</div>
 					<div class="page-content">
 						${removed
-							? emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: 'Això ja no hi és: algú ho ha esborrat.' })
+							? emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: translate('already_gone') })
 							: form()}
 					</div>
 				</div>

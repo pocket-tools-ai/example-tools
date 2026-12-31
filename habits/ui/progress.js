@@ -1,3 +1,4 @@
+import { translate } from './__api.js';
 import { daysAfter, today, weekdayOf } from './days.js';
 import { isPlannedOn } from './habits.js';
 
@@ -26,4 +27,4 @@ export function lastWeeks(habit, count) {
 	});
 }
 
-export const daysText = count => (count === 1 ? '1 dia' : `${count} dies`);
+export const daysText = count => translate('days', { count });

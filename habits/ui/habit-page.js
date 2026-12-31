@@ -1,3 +1,4 @@
+import { translate } from './__api.js';
 import { WEEKDAYS, today } from './days.js';
 import { dayButtons } from './day-buttons.js';
 import { HabitMonth } from './habit-month.js';
@@ -54,7 +55,7 @@ export function HabitPage(props, context) {
 		const habit = habitNow();
 		const planned = WEEKDAYS.filter(one => isWeekdayPlanned(habit, one.weekday, today()));
 		const isPlanned = planned.some(one => one.weekday === weekday);
-		if (isPlanned && planned.length === 1) return toast('Cal almenys un dia');
+		if (isPlanned && planned.length === 1) return toast(translate('at_least_one_day'));
 		changeHabit(habit, 'plan-weekday', { weekday, planned: !isPlanned, from: today() });
 	};
 
@@ -63,9 +64,9 @@ export function HabitPage(props, context) {
 	};
 	const askToRemove = habit =>
 		confirmDestructive({
-			title: 'Esborrar l’hàbit?',
-			text: `Es perdran tots els dies de «${escaped(habit.name)}».`,
-			action: 'Esborra',
+			title: translate('remove_habit_title'),
+			text: translate('remove_habit_text', { name: escaped(habit.name) }),
+			action: translate('remove'),
 			onConfirm: async () => {
 				if (await changeHabit(habit, 'remove-habit')) leaveIfStillHere(context);
 			},
@@ -82,24 +83,24 @@ export function HabitPage(props, context) {
 		return $h`
 		<div key="details">
 			<div class="block-title block-title-large detail-title input">
-				<textarea class="resizable" id="habit-name" rows="1" maxlength="100" enterkeyhint="done" aria-label="Nom de l’hàbit"
+				<textarea class="resizable" id="habit-name" rows="1" maxlength="100" enterkeyhint="done" aria-label=${translate('habit_name')}
 					@input=${rememberNameIsUnsaved} @keydown=${leaveOnEnter} @blur=${saveName}></textarea>
 			</div>
 			<div class="list list-strong inset list-dividers-ios"><ul>
-				${streak('current-streak', 'Ratxa actual', current)}
-				${streak('best-streak', 'Millor ratxa', best)}
+				${streak('current-streak', translate('current_streak'), current)}
+				${streak('best-streak', translate('best_streak'), best)}
 			</ul></div>
 			<${HabitMonth} habit=${habit.hash} />
-			<div class="block-title">Dies per setmana</div>
+			<div class="block-title">${translate('days_per_week')}</div>
 			<div class="card"><div class="card-content card-content-padding"><${WeeksChart} habit=${habit.hash} /></div></div>
-			<div class="block-title">Quins dies</div>
+			<div class="block-title">${translate('which_days')}</div>
 			<div class="card" id="weekdays">
 				${dayButtons($h, WEEKDAYS.map(({ weekday, short, name }) => ({ key: weekday, text: short, label: name, isOn: isWeekdayPlanned(habit, weekday, today()) })), planOrUnplan)}
 			</div>
 			${$theme.ios &&
 			$h`<div class="list list-strong inset list-dividers-ios"><ul>
-				<li><a href="#" class="list-button" id="habit-archive" @click.prevent=${() => archiveOrBringBack(habit)}>${habit.isArchived ? 'Desarxiva' : 'Arxiva'}</a></li>
-				<li><a href="#" class="list-button color-red" id="habit-remove" @click.prevent=${() => askToRemove(habit)}>Esborra</a></li>
+				<li><a href="#" class="list-button" id="habit-archive" @click.prevent=${() => archiveOrBringBack(habit)}>${habit.isArchived ? translate('unarchive') : translate('archive')}</a></li>
+				<li><a href="#" class="list-button color-red" id="habit-remove" @click.prevent=${() => askToRemove(habit)}>${translate('remove')}</a></li>
 			</ul></div>`}
 		</div>`;
 	};
@@ -111,20 +112,20 @@ export function HabitPage(props, context) {
 			<div class=${detailNavbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
-					<div class="left"><a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a></div>
+					<div class="left"><a href="#" class="link back" aria-label=${translate('back')}><i class="icon icon-back"></i></a></div>
 					<div class="title">${habit?.name}</div>
 					${habit &&
 					$theme.md &&
 					$h`<div class="right">
-						<a href="#" class="link icon-only" id="habit-archive" aria-label=${habit.isArchived ? 'Desarxiva' : 'Arxiva'} @click.prevent=${() => archiveOrBringBack(habit)}>
+						<a href="#" class="link icon-only" id="habit-archive" aria-label=${habit.isArchived ? translate('unarchive') : translate('archive')} @click.prevent=${() => archiveOrBringBack(habit)}>
 							<i class="icon material-icons">${habit.isArchived ? 'unarchive' : 'archive'}</i>
 						</a>
-						<a href="#" class="link icon-only" id="habit-remove" aria-label="Esborra" @click.prevent=${() => askToRemove(habit)}><i class="icon material-icons">delete</i></a>
+						<a href="#" class="link icon-only" id="habit-remove" aria-label=${translate('remove')} @click.prevent=${() => askToRemove(habit)}><i class="icon material-icons">delete</i></a>
 					</div>`}
 				</div>
 			</div>
 			<div class="page-content">
-				${habit ? details(habit) : emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: 'Aquest hàbit ja no hi és: l’has esborrat.' })}
+				${habit ? details(habit) : emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: translate('habit_gone') })}
 			</div>
 		</div>`;
 	};

@@ -28,7 +28,7 @@ const byPosition = (a, b) => a.position - b.position || (a.hash < b.hash ? -1 : 
 
 function columnsFrom(ops) {
 	// Nobody writes the first ones, or two people opening an empty board would each make theirs.
-	const columns = new Map([['todo', 'Per fer'], ['doing', 'Fent'], ['done', 'Fet']].map(([id, name]) => [id, { id, name }]));
+	const columns = new Map(['todo', 'doing', 'done'].map(id => [id, { id }]));
 	const removedColumns = new Map();
 	const cards = new Map();
 
@@ -93,5 +93,5 @@ const portableCard = ({ title, notes, due, done }) => ({ title, ...(notes && { n
 
 export function call(_input, ctx) {
 	const columns = readColumns(ctx.topic('board'), ctx);
-	return { columns: columns.map(({ id, name, cards }) => ({ ...(START_COLUMNS.includes(id) && { start: id }), name, cards: cards.map(portableCard) })) };
+	return { columns: columns.map(({ id, name, cards }) => ({ ...(START_COLUMNS.includes(id) && { start: id }), name: name ?? '', cards: cards.map(portableCard) })) };
 }

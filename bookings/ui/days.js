@@ -1,3 +1,5 @@
+import { language, translate } from './__api.js';
+
 // Days are text, `2026-03-14`: they sort and compare as they are, and no time
 // zone moves them. A Date is only for the screen, at noon, so a change of hour
 // never lands on another day.
@@ -26,10 +28,10 @@ export const capitalized = text => text[0].toUpperCase() + text.slice(1);
 
 export const numberOf = day => dateOf(day).getDate();
 
-export const shortWeekday = day => dateOf(day).toLocaleDateString('ca', { weekday: 'short' }).replace('.', '');
+export const shortWeekday = day => dateOf(day).toLocaleDateString(language, { weekday: 'short' }).replace('.', '');
 
-export const monthTitle = day => capitalized(dateOf(day).toLocaleDateString('ca', { month: 'long', year: 'numeric' }));
+export const monthTitle = day => capitalized(dateOf(day).toLocaleDateString(language, { month: 'long', year: 'numeric' }));
 
-export const longDay = day => dateOf(day).toLocaleDateString('ca', { weekday: 'long', day: 'numeric', month: 'long' });
+export const longDay = day => dateOf(day).toLocaleDateString(language, { weekday: 'long', day: 'numeric', month: 'long' });
 
-export const nearDay = day => ['avui', 'demà'][daysFromToday(day)] ?? longDay(day);
+export const nearDay = day => [translate('today_inside'), translate('tomorrow_inside')][daysFromToday(day)] ?? longDay(day);

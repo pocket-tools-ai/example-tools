@@ -1,4 +1,4 @@
-import { me, readOnly } from './__api.js';
+import { me, readOnly, translate } from './__api.js';
 import { askToRemoveDocument, documentsOf, renameDocument, titleOf } from './documents.js';
 import { nameOf, offerToIntroduceMyself, profilesOf } from './lib/profiles.js';
 import { detailNavbarClass, emptyScreen, leaveIfStillHere } from './lib/screens.js';
@@ -128,13 +128,13 @@ export async function DocumentPage(props, context) {
 		<div class="toolbar toolbar-bottom" id="format">
 			<div class="toolbar-inner">
 				<div class="toolbar-pane">
-					${button({ id: 'undo', label: 'Desfés', icons: ['arrow_uturn_left', 'undo'], isUseful: canUndo, onTap: () => editor.undo() })}
-					${button({ id: 'redo', label: 'Refés', icons: ['arrow_uturn_right', 'redo'], isUseful: canRedo, onTap: () => editor.redo() })}
-					${button({ id: 'heading', label: 'Títol', icons: ['textformat_size', 'title'], isOn: line === 'heading', isUseful: isWriting, onTap: () => editor.toggleLine('heading') })}
-					${button({ id: 'bold', label: 'Negreta', icons: ['bold', 'format_bold'], isOn: bold && line !== 'heading', isUseful: isWriting && line !== 'heading', onTap: () => editor.toggleStyle('bold') })}
-					${button({ id: 'italic', label: 'Cursiva', icons: ['italic', 'format_italic'], isOn: italic, isUseful: isWriting, onTap: () => editor.toggleStyle('italic') })}
-					${button({ id: 'bullet', label: 'Llista', icons: ['list_bullet', 'format_list_bulleted'], isOn: line === 'bullet', isUseful: isWriting, onTap: () => editor.toggleLine('bullet') })}
-					${button({ id: 'todo', label: 'Llista de tasques', icons: ['checkmark_square', 'checklist'], isOn: line === 'todo', isUseful: isWriting, onTap: () => editor.toggleLine('todo') })}
+					${button({ id: 'undo', label: translate('undo'), icons: ['arrow_uturn_left', 'undo'], isUseful: canUndo, onTap: () => editor.undo() })}
+					${button({ id: 'redo', label: translate('redo'), icons: ['arrow_uturn_right', 'redo'], isUseful: canRedo, onTap: () => editor.redo() })}
+					${button({ id: 'heading', label: translate('heading'), icons: ['textformat_size', 'title'], isOn: line === 'heading', isUseful: isWriting, onTap: () => editor.toggleLine('heading') })}
+					${button({ id: 'bold', label: translate('bold'), icons: ['bold', 'format_bold'], isOn: bold && line !== 'heading', isUseful: isWriting && line !== 'heading', onTap: () => editor.toggleStyle('bold') })}
+					${button({ id: 'italic', label: translate('italic'), icons: ['italic', 'format_italic'], isOn: italic, isUseful: isWriting, onTap: () => editor.toggleStyle('italic') })}
+					${button({ id: 'bullet', label: translate('list'), icons: ['list_bullet', 'format_list_bulleted'], isOn: line === 'bullet', isUseful: isWriting, onTap: () => editor.toggleLine('bullet') })}
+					${button({ id: 'todo', label: translate('task_list'), icons: ['checkmark_square', 'checklist'], isOn: line === 'todo', isUseful: isWriting, onTap: () => editor.toggleLine('todo') })}
 				</div>
 			</div>
 		</div>`;
@@ -148,11 +148,11 @@ export async function DocumentPage(props, context) {
 			<div class=${detailNavbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
-					<div class="left"><a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a></div>
+					<div class="left"><a href="#" class="link back" aria-label=${translate('back')}><i class="icon icon-back"></i></a></div>
 					<div class="title">${document && titleOf(document)}</div>
 					${document?.author === myId &&
 					$h`<div class="right">
-						<a href="#" class="link icon-only" id="remove" aria-label="Esborra" @click.prevent=${() => remove(document)}>
+						<a href="#" class="link icon-only" id="remove" aria-label=${translate('remove')} @click.prevent=${() => remove(document)}>
 							<i class="icon f7-icons if-not-md">trash</i>
 							<i class="icon material-icons md-only">delete</i>
 						</a>
@@ -166,16 +166,16 @@ export async function DocumentPage(props, context) {
 							<div class="block-title block-title-large detail-title input">
 								${readOnly
 									? titleOf(document)
-									: $h`<textarea class="resizable" id="title" rows="1" maxlength="200" enterkeyhint="next" placeholder="Sense títol" aria-label="Títol del document"
+									: $h`<textarea class="resizable" id="title" rows="1" maxlength="200" enterkeyhint="next" placeholder=${translate('untitled')} aria-label=${translate('document_title')}
 										@input=${rememberTyped} @keydown=${goOnToText} @blur=${saveTitle}></textarea>`}
 							</div>
 							<div class="text-editor text-editor-resizable">
-								<div class="text-editor-content" id="text" role="textbox" aria-multiline="true" aria-label="Text del document"
-									data-placeholder=${document.beginning && !hasTextArrived.value ? 'El text encara està arribant…' : 'Escriu aquí'}></div>
+								<div class="text-editor-content" id="text" role="textbox" aria-multiline="true" aria-label=${translate('document_text')}
+									data-placeholder=${document.beginning && !hasTextArrived.value ? translate('text_on_its_way') : translate('write_here')}></div>
 								<div id="carets"></div>
 							</div>
 						</div>`
-					: emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: 'Aquest document no hi és: l’han esborrat o encara no ha arribat.' })}
+					: emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: translate('document_gone') })}
 			</div>
 		</div>`;
 	};

@@ -1,4 +1,4 @@
-import { me, readOnly } from './__api.js';
+import { language, me, readOnly, translate } from './__api.js';
 import {
 	askNextQuestion,
 	followGames,
@@ -25,8 +25,8 @@ const REDRAW_EVERY_MS = 200;
 const SHAPES = ['M12 3l10 18H2z', 'M12 1l11 11-11 11L1 12z', 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20z', 'M3 3h18v18H3z'];
 const shapeOf = ($h, index) => $h`<svg class="flex-shrink-0" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d=${SHAPES[index]} /></svg>`;
 
-const PLACES = ['1r', '2n', '3r', '4t'];
-const placeText = place => PLACES[place - 1] ?? `${place}è`;
+const ordinals = new Intl.PluralRules(language, { type: 'ordinal' });
+const placeText = place => translate(`place_${ordinals.select(place)}`, { place });
 
 /** A game while it is played, for its host and for who plays: the same address. */
 export async function Game(props, context) {
@@ -93,9 +93,9 @@ export async function Game(props, context) {
 	const leave = () => {
 		if (!isHost || game().phase === 'podium' || game().players.size === 0) return $f7router.back();
 		confirmDestructive({
-			title: 'Acabar el concurs?',
-			text: 'S’acabarà per a tothom, i no en quedarà el resultat.',
-			action: 'Acaba',
+			title: translate('end_quiz_title'),
+			text: translate('end_quiz_text'),
+			action: translate('end_it'),
 			onConfirm: () => $f7router.back(),
 		});
 	};
@@ -151,13 +151,13 @@ export async function Game(props, context) {
 
 	const lobby = () => {
 		const { title, players, questionCount } = game();
-		const text = isHost ? 'Qui tingui l’eina oberta rebrà la invitació. Comença quan hi sigueu tots.' : `Començarà quan ho digui ${nameOfHost()}.`;
+		const text = isHost ? translate('invitation_sent') : translate('starts_when_host_says', { name: nameOfHost() });
 		return $h`<div key="lobby">
 			<div class="block-title block-title-large detail-title">${title}</div>
 			<div class="block" id="status">${text}</div>
-			${isHost && $h`<div class="block">${bigButton('go-on', 'Comença', goOn, players.size > 0)}</div>`}
+			${isHost && $h`<div class="block">${bigButton('go-on', translate('start'), goOn, players.size > 0)}</div>`}
 			${players.size > 0
-				? $h`<div class="block-title">${players.size === 1 ? '1 jugador' : `${players.size} jugadors`}</div>
+				? $h`<div class="block-title">${translate('players', { count: players.size })}</div>
 					${playerList([...players.keys()].map(player => ({ player })))}`
 				: $h`<div class="block display-flex justify-content-center margin-top" key="waiting"><div class="preloader"></div></div>`}
 		</div>`;
@@ -184,8 +184,8 @@ export async function Game(props, context) {
 	const question = () => {
 		const { number, text, seconds, answered } = game().question;
 		const left = secondsLeft();
-		const howManyAnswered = `${answered} de ${game().players.size} han respost`;
-		const status = haveAnswered() ? 'Resposta enviada. Esperant els altres…' : left === 0 ? 'S’ha acabat el temps' : 'Toca la resposta bona';
+		const howManyAnswered = translate('have_answered', { answered, count: game().players.size });
+		const status = haveAnswered() ? translate('answer_sent') : left === 0 ? translate('time_is_up') : translate('tap_the_right_answer');
 		return $h`<div class="question display-flex flex-direction-column padding" key=${`question-${number}`}>
 			<div class="display-flex align-items-center">
 				<div class="progressbar time-left" data-progress=${(100 * left) / seconds}></div>
@@ -202,10 +202,10 @@ export async function Game(props, context) {
 		const mine = game().players.get(myId);
 		// What is heard of the players comes a moment after the question's end.
 		if (mine?.question !== number) return '…';
-		if (mine.gained === undefined) return 'Hi entres a la pregunta següent';
-		if (mine.gained > 0) return `Correcte! +${pointsText(mine.gained)}`;
-		if (isMyAnswer(right)) return 'La resposta no ha arribat a temps';
-		return haveAnswered() ? 'No era aquesta' : 'No has respost a temps';
+		if (mine.gained === undefined) return translate('you_join_next');
+		if (mine.gained > 0) return translate('right_gained', { points: pointsText(mine.gained) });
+		if (isMyAnswer(right)) return translate('answer_was_late');
+		return haveAnswered() ? translate('not_that_one') : translate('did_not_answer');
 	};
 	const results = () => {
 		const { number, text } = game().question;
@@ -214,8 +214,8 @@ export async function Game(props, context) {
 			${!isHost && $h`<div class="block-title block-title-large detail-title text-align-center" id="status">${verdict()}</div>`}
 			<div class="block text-align-center" id="question-text">${text}</div>
 			<div class="block">${answers()}</div>
-			${isHost && $h`<div class="block">${bigButton('go-on', isLast ? 'Mostra el podi' : 'Pregunta següent', goOn)}</div>`}
-			<div class="block-title">Classificació</div>
+			${isHost && $h`<div class="block">${bigButton('go-on', isLast ? translate('show_podium') : translate('next_question'), goOn)}</div>`}
+			<div class="block-title">${translate('leaderboard')}</div>
 			${playerList(ranking())}
 		</div>`;
 	};
@@ -229,33 +229,33 @@ export async function Game(props, context) {
 				<div class="podium-name">${nameOnItsOwn(profiles.value, player)}</div>
 				<div class=${`podium-block podium-block-${place} width-100`}>
 					<strong class="podium-place">${place}</strong>
-					<div>${points.toLocaleString('ca')}</div>
+					<div>${points.toLocaleString(language)}</div>
 				</div>
 			</div>`;
 		const [first, second, third, ...others] = ranked;
-		const status = !mine ? 'S’ha acabat!' : mine.place === 1 ? 'Has guanyat!' : `Has quedat ${placeText(mine.place)}`;
+		const status = !mine ? translate('it_is_over') : mine.place === 1 ? translate('you_won_now') : translate('you_finished', { place: placeText(mine.place) });
 		return $h`<div key="podium">
 			<div class="block-title block-title-large detail-title text-align-center" id="status">${status}</div>
 			<div class="podium display-flex justify-content-center align-items-flex-end padding-horizontal" id="podium">${[second, first, third].filter(Boolean).map(step)}</div>
 			${others.length > 0 && playerList(others.map(({ gained, ...score }) => score))}
-			${isResultUnsaved.value && $h`<div class="block" key="unsaved">${bigButton('save-result', 'Torna a desar el resultat', saveResult)}</div>`}
+			${isResultUnsaved.value && $h`<div class="block" key="unsaved">${bigButton('save-result', translate('save_result_again'), saveResult)}</div>`}
 		</div>`;
 	};
 
 	const message = (id, iosIcon, mdIcon, text) => emptyScreen($h, { id, iosIcon, mdIcon, text });
 	const screen = () => {
-		if (readOnly) return message('only-looking', 'gamecontroller', 'sports_esports', 'Per jugar-hi has de tenir l’eina a l’app.');
+		if (readOnly) return message('only-looking', 'gamecontroller', 'sports_esports', translate('play_needs_the_app'));
 		if (!game() && performance.now() - openedAt < LOOK_FOR_MS)
 			return $h`<div class="empty display-flex align-items-center justify-content-center" key="looking"><div class="preloader"></div></div>`;
-		if (!game() || game().phase === 'stopped') return message('ended', 'flag', 'flag', 'Aquest concurs ja s’ha acabat.');
+		if (!game() || game().phase === 'stopped') return message('ended', 'flag', 'flag', translate('quiz_ended'));
 		if (game().phase === 'podium') return podium();
-		if (!isHost && isHostSilent(game())) return message('host-silent', 'wifi_slash', 'wifi_off', `No arriba res de ${nameOfHost()}. Si torna, el concurs seguirà.`);
+		if (!isHost && isHostSilent(game())) return message('host-silent', 'wifi_slash', 'wifi_off', translate('host_silent', { name: nameOfHost() }));
 		return { lobby, question, results }[game().phase]();
 	};
 
 	const title = () => {
 		const { phase, question: asked, questionCount, title: ofGame } = game() ?? {};
-		if (asked) return `Pregunta ${asked.number} de ${questionCount}`;
+		if (asked) return translate('question_of', { number: asked.number, count: questionCount });
 		// The lobby has it over the page.
 		return phase === 'lobby' ? null : ofGame;
 	};
@@ -265,7 +265,7 @@ export async function Game(props, context) {
 			<div class=${navbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
-					<div class="left"><a href="#" class="link" id="game-leave" aria-label="Enrere" @click.prevent=${leave}><i class="icon icon-back"></i></a></div>
+					<div class="left"><a href="#" class="link" id="game-leave" aria-label=${translate('back')} @click.prevent=${leave}><i class="icon icon-back"></i></a></div>
 					<div class="title">${title()}</div>
 				</div>
 			</div>

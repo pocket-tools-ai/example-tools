@@ -1,5 +1,5 @@
-import { callAll, callOne, manifest, me, readOnly } from './__api.js';
-import { dayWithArticle } from './days.js';
+import { callAll, callOne, language, manifest, me, readOnly, translate } from './__api.js';
+import { addDayText } from './days.js';
 import { avatarOf, nameOf, offerToIntroduceMyself, profilesOf, refreshMyProfile } from './lib/profiles.js';
 import {
 	confirmDestructive,
@@ -24,11 +24,11 @@ const myId = await me();
 
 function howItGoes(poll) {
 	const leaders = leadersOf(poll);
-	if (leaders.length === 0) return poll.isClosed ? 'Ningú no hi va votar' : 'Encara no hi ha cap vot';
+	if (leaders.length === 0) return poll.isClosed ? translate('nobody_did_vote') : translate('no_votes_yet');
 	const [{ option, voters }] = leaders;
 	const each = votesText(voters.length);
-	if (leaders.length > 1) return `Empat entre ${leaders.length} respostes, amb ${each}`;
-	return `${poll.isClosed ? 'Ha guanyat' : 'Va guanyant'} «${optionText(poll, option)}», amb ${each}`;
+	if (leaders.length > 1) return translate('tied_answers', { count: leaders.length, votes: each });
+	return poll.isClosed ? translate('won_with', { answer: optionText(poll, option), votes: each }) : translate('winning_with', { answer: optionText(poll, option), votes: each });
 }
 
 async function PollList(props, context) {
@@ -36,7 +36,7 @@ async function PollList(props, context) {
 	const { polls } = await pollsOf(context);
 
 	const myPart = poll =>
-		optionsVotedBy(poll, myId).length > 0 ? 'Has votat' : $h`<span class="text-color-primary">Per votar</span>`;
+		optionsVotedBy(poll, myId).length > 0 ? translate('you_voted') : $h`<span class="text-color-primary">${translate('to_vote')}</span>`;
 
 	const row = poll => $h`
 		<li key=${poll.hash}>
@@ -64,28 +64,28 @@ async function PollList(props, context) {
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
 					<div class="title">${name}</div>
-					${$theme.ios && $h`<div class="right"><a href="/poll/new/" class="link icon-only" id="add-button" aria-label="Afegeix"><i class="icon f7-icons">plus</i></a></div>`}
+					${$theme.ios && $h`<div class="right"><a href="/poll/new/" class="link icon-only" id="add-button" aria-label=${translate('add')}><i class="icon f7-icons">plus</i></a></div>`}
 					${$theme.ios && $h`<div class="title-large"><div class="title-large-text">${name}</div></div>`}
 				</div>
 			</div>
 			${$theme.md &&
 			$h`<div class="fab fab-right-bottom">
-				<a href="/poll/new/" id="add-button" aria-label="Afegeix"><i class="icon material-icons">add</i></a>
+				<a href="/poll/new/" id="add-button" aria-label=${translate('add')}><i class="icon material-icons">add</i></a>
 			</div>`}
 			<div class="page-content">
-				${section('open-polls', 'Obertes', polls.value.filter(poll => !poll.isClosed))}
-				${section('closed-polls', 'Tancades', polls.value.filter(poll => poll.isClosed))}
+				${section('open-polls', translate('open_polls'), polls.value.filter(poll => !poll.isClosed))}
+				${section('closed-polls', translate('closed_polls'), polls.value.filter(poll => poll.isClosed))}
 				${polls.value.length === 0 &&
-				emptyScreen($h, { id: 'empty', iosIcon: 'chart_bar_alt_fill', mdIcon: 'how_to_vote', text: readOnly ? 'No hi ha cap votació.' : 'Encara no hi ha cap votació. Toca + per preguntar alguna cosa a tothom.' })}
+				emptyScreen($h, { id: 'empty', iosIcon: 'chart_bar_alt_fill', mdIcon: 'how_to_vote', text: readOnly ? translate('empty_to_look_at') : translate('empty') })}
 			</div>
 		</div>`;
 }
 
 // ---- One poll ----
 
-const timesOf = ({ start, end }) => (start && end ? `${start} – ${end}` : (start ?? 'tot el dia'));
+const timesOf = ({ start, end }) => (start && end ? `${start} – ${end}` : (start ?? translate('all_day_inside')));
 
-const listed = new Intl.ListFormat('ca');
+const listed = new Intl.ListFormat(language);
 
 async function Poll(props, context) {
 	const { $h, $el, $ref, $theme } = context;
@@ -120,11 +120,11 @@ async function Poll(props, context) {
 	};
 
 	const askToClose = () => {
-		if (isMyVoteOnItsWay()) return toast('El teu vot encara s’està desant');
+		if (isMyVoteOnItsWay()) return toast(translate('vote_on_its_way'));
 		confirmDestructive({
-			title: 'Tancar la votació?',
-			text: 'El resultat quedarà com és ara, i ningú més no hi podrà votar.',
-			action: 'Tanca',
+			title: translate('close_poll_title'),
+			text: translate('close_poll_text'),
+			action: translate('close_it'),
 			onConfirm: async () => {
 				const poll = current();
 				if (poll) await write(pollsTopic, 'close-poll', { poll: poll.hash, votes: poll.votes.map(({ hash }) => hash) });
@@ -134,9 +134,9 @@ async function Poll(props, context) {
 
 	const askToRemove = poll =>
 		confirmDestructive({
-			title: 'Esborrar-la?',
-			text: `«${escaped(poll.question)}» i els vots que té desapareixeran per a tothom.`,
-			action: 'Esborra',
+			title: translate('remove_poll_title'),
+			text: translate('remove_poll_text', { question: escaped(poll.question) }),
+			action: translate('remove'),
 			onConfirm: async () => {
 				if (await write(pollsTopic, 'remove-poll', { poll: poll.hash })) leaveIfStillHere(context);
 			},
@@ -158,7 +158,7 @@ async function Poll(props, context) {
 		}
 		isAskingForEvents.value = false;
 		const answers = results.filter(({ output }) => output);
-		if (answers.length === 0) return toast('Cap de les teves eines ho ha pogut dir');
+		if (answers.length === 0) return toast(translate('no_tool_could_say'));
 		myEvents.value = answers.flatMap(({ tool, output }) => output.events.map(event => ({ ...event, from: tool.name })));
 	};
 
@@ -172,7 +172,7 @@ async function Poll(props, context) {
 			daysInMyCalendar.value = [...daysInMyCalendar.value, day];
 		} catch (error) {
 			console.warn(error);
-			toast('Cap de les teves eines ho ha pogut apuntar');
+			toast(translate('no_tool_took_it'));
 		}
 		isAddingToCalendar.value = false;
 	};
@@ -181,7 +181,7 @@ async function Poll(props, context) {
 		const ofDay = myEvents.value.filter(event => event.day === day).map(event => `${event.title}, ${timesOf(event)} (${event.from})`);
 		return $h`
 			<div class="margin-top-half">
-				${(ofDay.length > 0 ? ofDay : ['No hi tens res']).map((text, index) => $h`<div class="item-footer" key=${index}>${text}</div>`)}
+				${(ofDay.length > 0 ? ofDay : [translate('nothing_on_that_day')]).map((text, index) => $h`<div class="item-footer" key=${index}>${text}</div>`)}
 			</div>`;
 	};
 
@@ -222,7 +222,7 @@ async function Poll(props, context) {
 				<div class="item-media">${$theme.ios ? $h`<i class="icon f7-icons text-color-primary">rosette</i>` : $h`<i class="icon material-icons text-color-primary">emoji_events</i>`}</div>
 				<div class="item-inner"><div class="item-title">
 					<b>${optionTitle(poll, option)}</b>
-					<div class="item-footer">${isEven ? 'Ha empatat' : 'Ha guanyat'} amb ${votesText(voters.length)}</div>
+					<div class="item-footer">${isEven ? translate('tied_with_votes', { votes: votesText(voters.length) }) : translate('won_with_votes', { votes: votesText(voters.length) })}</div>
 				</div></div>
 			</div>
 		</li>`;
@@ -236,7 +236,7 @@ async function Poll(props, context) {
 		const isThere = daysInMyCalendar.value.includes(day);
 		return actionButton({
 			id: `add-${day}`,
-			text: isThere ? 'Ja és al teu calendari' : `Posa ${dayWithArticle(day)} al calendari`,
+			text: isThere ? translate('on_your_calendar') : addDayText(day),
 			isOff: isThere || isAddingToCalendar.value,
 			onTap: () => addToMyCalendar(poll, day),
 		});
@@ -244,10 +244,10 @@ async function Poll(props, context) {
 
 	const openPoll = poll => $h`
 		<div key="open">
-			<div class="block-title">${poll.allowsSeveral ? 'Tria’n les que vulguis' : 'Tria’n una'}</div>
+			<div class="block-title">${poll.allowsSeveral ? translate('choose_several') : translate('choose_one')}</div>
 			<div class="list media-list list-strong inset list-dividers-ios"><ul id="options">${resultsOf(poll).map(ofOption => optionToVote(poll, ofOption))}</ul></div>
-			${poll.kind === 'days' && !readOnly && !myEvents.value && actionButton({ id: 'look-at-my-days', text: 'Mira què tinc aquests dies', isOff: isAskingForEvents.value, onTap: () => lookAtMyDays(poll) })}
-			${poll.author === myId && actionButton({ id: 'poll-close', text: 'Tanca la votació', onTap: askToClose })}
+			${poll.kind === 'days' && !readOnly && !myEvents.value && actionButton({ id: 'look-at-my-days', text: translate('look_at_my_days'), isOff: isAskingForEvents.value, onTap: () => lookAtMyDays(poll) })}
+			${poll.author === myId && actionButton({ id: 'poll-close', text: translate('close_poll'), onTap: askToClose })}
 		</div>`;
 
 	const closedPoll = poll => {
@@ -256,7 +256,7 @@ async function Poll(props, context) {
 		<div key="closed">
 			${winners.length > 0 && $h`<div class="list list-strong inset list-dividers-ios"><ul id="winners">${winners.map(one => winner(poll, one, winners.length > 1))}</ul></div>`}
 			${poll.kind === 'days' && !readOnly && winners.map(({ option }) => calendarButton(poll, option))}
-			<div class="block-title">Tots els vots</div>
+			<div class="block-title">${translate('all_votes')}</div>
 			<div class="list media-list list-strong inset list-dividers-ios"><ul id="results">
 				${resultsOf(poll).map(ofOption => $h`<li key=${ofOption.index}><div class="item-content">${result(poll, ofOption)}</div></li>`)}
 			</ul></div>
@@ -265,8 +265,8 @@ async function Poll(props, context) {
 
 	const about = poll => {
 		const count = peopleWhoVoted(poll).length;
-		const people = count === 0 ? 'No ha votat ningú' : count === 1 ? 'Ha votat 1 persona' : `Han votat ${count} persones`;
-		return `Preguntat per ${nameOf(profiles.value, poll.author)}. ${people}.`;
+		const turnout = count === 0 ? translate('nobody_voted') : translate('people_voted', { count });
+		return translate('asked_by', { name: nameOf(profiles.value, poll.author), turnout });
 	};
 
 	return () => {
@@ -276,11 +276,11 @@ async function Poll(props, context) {
 			<div class=${detailNavbarClass}>
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
-					<div class="left"><a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a></div>
+					<div class="left"><a href="#" class="link back" aria-label=${translate('back')}><i class="icon icon-back"></i></a></div>
 					<div class="title">${poll?.question}</div>
 					${poll?.author === myId &&
 					$h`<div class="right">
-						<a href="#" class="link icon-only" id="poll-remove" aria-label="Esborra" @click.prevent=${() => askToRemove(poll)}>
+						<a href="#" class="link icon-only" id="poll-remove" aria-label=${translate('remove')} @click.prevent=${() => askToRemove(poll)}>
 							<i class="icon f7-icons if-not-md">trash</i>
 							<i class="icon material-icons md-only">delete</i>
 						</a>
@@ -294,7 +294,7 @@ async function Poll(props, context) {
 						<div class="block" id="about">${about(poll)}</div>
 						${poll.isClosed ? closedPoll(poll) : openPoll(poll)}
 					</div>`
-					: emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: 'Aquesta votació ja no hi és: algú l’ha esborrada.' })}
+					: emptyScreen($h, { id: 'removed', iosIcon: 'trash', mdIcon: 'delete_outline', text: translate('poll_gone') })}
 			</div>
 		</div>`;
 	};

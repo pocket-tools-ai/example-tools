@@ -1,8 +1,15 @@
-import { topic } from './__api.js';
+import { topic, translate } from './__api.js';
 import { topicStores } from './lib/logs.js';
 import { write } from './lib/screens.js';
 
 export const boardTopic = await topic('board');
+
+/** Those every board begins with, called so until someone renames them. */
+export const START_COLUMNS = [
+	{ id: 'todo', name: translate('to_do') },
+	{ id: 'doing', name: translate('doing') },
+	{ id: 'done', name: translate('done_column') },
+];
 
 const byPosition = (a, b) => a.position - b.position || (a.hash < b.hash ? -1 : 1);
 
@@ -10,7 +17,7 @@ const byPosition = (a, b) => a.position - b.position || (a.hash < b.hash ? -1 : 
 // is about it, unless it was removed.
 function columnsFrom(ops) {
 	// Nobody writes the first ones, or two people opening an empty board would each make theirs.
-	const columns = new Map([['todo', 'Per fer'], ['doing', 'Fent'], ['done', 'Fet']].map(([id, name]) => [id, { id, name }]));
+	const columns = new Map(START_COLUMNS.map(({ id, name }) => [id, { id, name }]));
 	const removedColumns = new Map();
 	const cards = new Map();
 

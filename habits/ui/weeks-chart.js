@@ -1,3 +1,4 @@
+import { translate } from './__api.js';
 import { shortDay } from './days.js';
 import { habitWith, redrawWithHabits } from './habits.js';
 import { daysText, lastWeeks } from './progress.js';
@@ -18,7 +19,7 @@ export function WeeksChart(props, context) {
 				{ color: 'rgba(var(--f7-theme-color-rgb), 0.15)', values: weeks.map(({ daysDone }) => 7 - daysDone) },
 			],
 			axisLabels: weeks.map(({ monday }) => shortDay(monday)),
-			formatTooltip: ({ index }) => `Setmana del ${shortDay(weeks[index].monday)}: ${daysText(weeks[index].daysDone)}`,
+			formatTooltip: ({ index }) => translate('week_of', { day: shortDay(weeks[index].monday), days: daysText(weeks[index].daysDone) }),
 		};
 	};
 
