@@ -13,4 +13,4 @@ With the person's other tools:
 - **Gives** the quizzes, and each one's questions and results (`quizzes`, `quiz`)
 - **Lets** them add a quiz, and change or remove those of the person (`add-quiz`, `change-quiz`, `remove-quiz`)
 - **Asks** who the person is (`identity`)
-- **Brings in**, when it is a clone just made, the quizzes, with their questions, from the tool it was cloned from (`export-quizzes`)
+- **Imports**, when it is a clone just made, the quizzes, with their questions, from the tool it was cloned from (`export-quizzes`)

@@ -1,5 +1,5 @@
 import { manifest, me, readOnly, topic } from './__api.js';
-import { bringIn } from './bring-in.js';
+import { importFromOriginal } from './import-from-original.js';
 import { topicStores } from './lib/logs.js';
 import { avatarOf, nameOf, offerToIntroduceMyself, profilesOf, refreshMyProfile } from './lib/profiles.js';
 import {
@@ -368,5 +368,5 @@ const app = startApp({
 	],
 });
 
-bringIn(itemsTopic);
+importFromOriginal(itemsTopic);
 refreshMyProfile();

@@ -14,4 +14,4 @@ With the person's other tools:
 - **Lets** them add things to it, such as what a recipe needs (`add-tasks`)
 - **Lets** them rename one or tick it (`change-task`), and remove it (`remove-task`)
 - **Asks** who the person is (`identity`)
-- **Brings in**, when it is a clone just made, what is in the list, done or not, from the tool it was cloned from (`export-task-list`)
+- **Imports**, when it is a clone just made, what is in the list, done or not, from the tool it was cloned from (`export-task-list`)

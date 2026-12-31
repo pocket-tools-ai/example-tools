@@ -1,8 +1,8 @@
 import { createOperation } from './__api.js';
-import { allHabits, topicForNewHabits } from './habits.js';
-import { bringInFromTheOriginal } from './lib/from-the-original.js';
+import { topicForNewHabits } from './habits.js';
+import { importFromOriginalWith } from './lib/call-original.js';
 
-async function writeAll({ habits }) {
+async function writePart({ habits }) {
 	if (habits.length === 0) return;
 	const topicId = await topicForNewHabits();
 	for (const { name, weekdays, weekdayChanges, archived, doneDays } of habits) {
@@ -13,4 +13,4 @@ async function writeAll({ habits }) {
 	}
 }
 
-export const bringIn = () => bringInFromTheOriginal({ exportName: 'export-habits', isEmpty: async () => allHabits().length === 0, writeAll });
+export const importFromOriginal = () => importFromOriginalWith('export-habits', writePart);

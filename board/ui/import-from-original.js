@@ -1,6 +1,6 @@
 import { createOperation } from './__api.js';
 import { boardTopic } from './board.js';
-import { bringInFromTheOriginal, isTopicEmpty } from './lib/from-the-original.js';
+import { importFromOriginalWith } from './lib/call-original.js';
 
 const START_COLUMNS = { todo: 'Per fer', doing: 'Fent', done: 'Fet' };
 
@@ -10,7 +10,7 @@ async function columnFor({ start, name }) {
 	return start;
 }
 
-async function writeAll({ columns }) {
+async function writePart({ columns }) {
 	const written = [];
 	for (const column of columns) {
 		const id = await columnFor(column);
@@ -26,4 +26,4 @@ async function writeAll({ columns }) {
 	for (const column of removed) await createOperation(boardTopic, 'remove-column', { column, cardsTo: written[0], moveBy: 0 });
 }
 
-export const bringIn = () => bringInFromTheOriginal({ exportName: 'export-board', isEmpty: () => isTopicEmpty(boardTopic), writeAll });
+export const importFromOriginal = () => importFromOriginalWith('export-board', writePart);

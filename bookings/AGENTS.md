@@ -45,14 +45,12 @@ In `ui/`, `bookings.js` works out whose each slot is, `slots.js` which slots a t
 and when they are over, `days.js` has the week and writes days, `other-tools.js` asks what
 else the person has, `new-thing.js` is the form and `app.js` has the screens.
 
-**In a clone.** A clone starts empty. When whoever cloned it opens it, `ui/bring-in.js` asks the tool
-it was cloned from for the things there are to book, with their hours, with
-`functions/export-things-to-book`, whose definition is also in `external-functions/`, for the clone to call it on the
-original. The app asks the person first. The bookings stay: they are of whoever made them.
-In a tool of your own, give it a name and a description of its own, the same in both places: with
-these, it would ask every other tool that started from this example. Once people have it, never change
-them, or the clones there are no longer find it. When there is something new to keep, export it
-too, if it is as useful with other people or alone.
+**In a clone.** A clone starts empty. The first time whoever cloned it opens it, `ui/import-from-original.js`
+imports the things there are to book, with their hours, from the tool it was cloned from: the app says which
+(`clonedFrom()`), and `functions/export-things-to-book` of that one gives them. Its definition is also in
+`external-functions/`, for the clone to call it: change both together. The app asks the person first. The bookings stay: they are of whoever made them.
+In a tool of your own, give it a name and a description of its own. When there is something new to
+keep, export it too, if it is as useful with other people or alone.
 
 ## How it is built
 

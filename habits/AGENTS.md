@@ -44,14 +44,12 @@ weeks, and `days.js` has the days. `habit-page.js` is a habit's page, with `habi
 `weeks-chart.js` in it, `new-habit.js` the form, and `day-buttons.js` the seven round
 buttons that the list, the page and the form share.
 
-**In a clone.** A clone starts empty. When whoever cloned it opens it, `ui/bring-in.js` asks the tool
-it was cloned from for the habits, with the days they were done, with
-`functions/export-habits`, whose definition is also in `external-functions/`, for the clone to call it on the
-original. The app asks the person first. They are in a private topic, but one with only this person in it, and go to another such one.
-In a tool of your own, give it a name and a description of its own, the same in both places: with
-these, it would ask every other tool that started from this example. Once people have it, never change
-them, or the clones there are no longer find it. When there is something new to keep, export it
-too, if it is as useful with other people or alone.
+**In a clone.** A clone starts empty. The first time whoever cloned it opens it, `ui/import-from-original.js`
+imports the habits, with the days they were done, from the tool it was cloned from: the app says which
+(`clonedFrom()`), and `functions/export-habits` of that one gives them. Its definition is also in
+`external-functions/`, for the clone to call it: change both together. The app asks the person first. They are in a private topic, but one with only this person in it, and go to another such one.
+In a tool of your own, give it a name and a description of its own. When there is something new to
+keep, export it too, if it is as useful with other people or alone.
 
 ## How it is built
 

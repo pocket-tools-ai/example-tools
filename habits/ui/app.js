@@ -1,9 +1,9 @@
 import { manifest, readOnly } from './__api.js';
-import { bringIn } from './bring-in.js';
 import { WEEKDAYS, daysAfter, longDay, today, weekdayOf } from './days.js';
 import { dayButtons } from './day-buttons.js';
 import { HabitPage } from './habit-page.js';
 import { allHabits, followMyTopics, habitWith, isPlannedOn, isWeekdayPlanned, markOrUnmark, redrawWithHabits } from './habits.js';
+import { importFromOriginal } from './import-from-original.js';
 import { emptyScreen, firstNavbarClass, startApp } from './lib/screens.js';
 import { NewHabit } from './new-habit.js';
 import { daysText, streaksOf } from './progress.js';
@@ -122,4 +122,4 @@ startApp({
 	],
 });
 
-bringIn();
+importFromOriginal();

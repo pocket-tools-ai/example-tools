@@ -1,6 +1,6 @@
 import { callAll, callOne, manifest, offerApp, readOnly } from './__api.js';
-import { bringIn } from './bring-in.js';
 import { expiryText, isPast, isSoonOrPast } from './days.js';
+import { importFromOriginal } from './import-from-original.js';
 import { changeOf, itemsOf, itemsTopic } from './items.js';
 import {
 	confirmDestructive,
@@ -439,4 +439,4 @@ startApp({
 	],
 });
 
-bringIn();
+importFromOriginal();

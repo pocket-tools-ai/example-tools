@@ -23,8 +23,8 @@ thing many tools have (`events` between two days, `tasks` still to do), and
 takes what most would ask with: neither "events tomorrow evening" nor "everything".
 
 An example whose data would be as useful with other people, or alone, has a function that
-exports it, `export-…`, and `ui/bring-in.js`, with which a clone asks its original for it the
-first time it opens (`ui/lib/from-the-original.js`, the same in all).
+exports it, `export-…`, and `ui/import-from-original.js`, with which a clone asks its original for
+it the first time it opens (`ui/lib/call-original.js`, the same in all).
 
 What is merged here ends up in people's tools and is read by the model that
 edits them, so every pull request is read by a person first.

@@ -1,8 +1,8 @@
 import { callOne, manifest, readOnly } from './__api.js';
 import { amountText, ingredientsFor } from './amounts.js';
 import { askWhatIsAtHome, atHomeOf } from './at-home.js';
-import { bringIn } from './bring-in.js';
 import { goneScreen } from './gone-screen.js';
+import { importFromOriginal } from './import-from-original.js';
 import {
 	confirmDestructive,
 	detailNavbarClass,
@@ -299,4 +299,4 @@ startApp({
 	],
 });
 
-bringIn();
+importFromOriginal();

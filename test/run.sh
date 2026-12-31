@@ -17,7 +17,7 @@ for tool in "${@:-$(node -p "JSON.parse(require('fs').readFileSync('index.json')
 done
 failed=0
 node test/definitions.mjs || failed=1
-node test/bringing-in.mjs "$@" || failed=1
+node test/importing-from-original.mjs "$@" || failed=1
 for pid in "${running[@]}"; do wait "$pid" || failed=1; done
 echo "screenshots: $SHOTS"
 exit $failed

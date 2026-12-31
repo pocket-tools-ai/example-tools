@@ -1,8 +1,8 @@
-// A clone has what its original exports, and exports the same: `node test/bringing-in.mjs recipes`.
+// A clone has what its original exports, and exports the same: `node test/importing-from-original.mjs recipes`.
 import assert from 'node:assert/strict'; import { existsSync, globSync, readFileSync } from 'node:fs'; import path from 'node:path';
 import { open } from './drive.mjs';
 const chosen = process.argv.slice(2);
-const exporting = globSync('*/ui/bring-in.js').map(file => path.dirname(path.dirname(file))).filter(tool => chosen.length === 0 || chosen.includes(tool)).sort();
+const exporting = globSync('*/ui/import-from-original.js').map(file => path.dirname(path.dirname(file))).filter(tool => chosen.length === 0 || chosen.includes(tool)).sort();
 
 // What its scenarios write, as Marta and Joan, with a photo wherever one may go.
 const fillFromScenarios = async ({ run }, tool) => {
@@ -54,25 +54,29 @@ for (const tool of exporting) {
 		await b.pause(800); await fillFromScenarios(t, tool);
 		const parts = await exported(t, name), original = await comparable(t, tool, together(parts)); assert.ok(original.length > 0, 'there is something to export');
 
-		// With something here, nothing is asked.
-		await b.execute(() => (window.author = 'marta')); await reload(t, 'marta'); assert.deepEqual(await askedFor(t, name), []);
+		// Emptied, as a clone is. It is no clone yet, so nothing is asked.
+		await b.execute(({ parts, name }) => {
+			const { ops, members } = window.shared; ops.clear(); members.clear();
+			window.gives = { [name]: ({ from = 0 }) => { let at = 0; while (at < parts.length && from !== (at === 0 ? 0 : parts[at - 1].next)) at++; return parts[at]; } };
+			window.answers = window.gives;
+		}, { parts, name });
+		await reload(t, 'marta'); assert.deepEqual(await askedFor(t, name), []);
 
-		// Empty, and only of who made it.
-		await b.execute(parts => { const { ops, members } = window.shared; ops.clear(); members.clear(); window.parts = parts; window.partAt = {}; }, parts);
-		await b.execute(name => { window.answers = { [name]: ({ from = 0 }) => { let at = 0; while (at < window.parts.length && from !== (at === 0 ? 0 : window.parts[at - 1].next)) at++; return window.parts[at]; } }; }, name);
-		await reload(t, 'joan'); assert.deepEqual(await askedFor(t, name), [], 'who was invited is not asked');
-		await b.execute(name => { window.kept = window.answers; window.answers = { [name]: () => { throw new Error('no other tool answers this'); } }; }, name);
+		const cloned = () => b.execute(() => { window.clonedFrom = { marta: 'original' }; window.shared.called = []; });
+		await cloned(); await b.execute(name => (window.answers = { [name]: () => { throw new Error('no other tool answers this'); } }), name);
 		await reload(t, 'marta'); assert.equal(await operationCount(t), 0, 'the person said no'); assert.ok(!(await run('marta', 'return !!$(".dialog.modal-in, .toast.modal-in")')), 'and nothing is said');
-		await b.execute(() => { window.answers = window.kept; window.shared.called = []; });
-		await sim('{ fails: (m, name) => m === "callOne" && name.startsWith("export-") }'); await reload(t, 'marta'); assert.equal(await operationCount(t), 0, 'the original could not answer'); assert.match(await run('marta', 'return $(".toast.modal-in")?.textContent ?? ""'), /No s’han pogut portar/); await sim('{}');
+		await cloned(); await sim('{ fails: (m, name) => m === "callOne" && name.startsWith("export-") }'); await reload(t, 'marta');
+		assert.equal(await operationCount(t), 0, 'the original could not answer'); assert.match(await run('marta', 'return $(".toast.modal-in")?.textContent ?? ""'), /No s’han pogut portar/); await sim('{}');
 
-		await reload(t, 'marta'); await b.waitUntil(async () => (await operationCount(t)) > 0, { timeout: 8000, timeoutMsg: 'it is brought in' }); await until('marta', "!$('.dialog.modal-in')"); await b.pause(300);
-		assert.deepEqual(await comparable(t, tool, together(await exported(t, name))), original); await t.shot('brought-in');
+		await cloned(); await b.execute(() => (window.answers = window.gives)); await reload(t, 'joan'); assert.deepEqual(await askedFor(t, name), [], 'who was invited imports nothing');
+		await reload(t, 'marta'); await b.waitUntil(async () => (await operationCount(t)) > 0, { timeout: 8000, timeoutMsg: 'it is imported' }); await until('marta', "!$('.dialog.modal-in')"); await b.pause(300);
+		assert.deepEqual(await comparable(t, tool, together(await exported(t, name))), original); await t.shot('imported');
 		assert.deepEqual(await askedFor(t, name), parts.map(() => 'marta'), 'each part once');
+		assert.ok(await run('marta', 'return w.top.shared.called.filter(c => c.name === a[0]).every(c => c.tool === "original")', name), 'and of the original alone');
 		await reload(t, 'marta'); assert.equal((await askedFor(t, name)).length, parts.length, 'and never again');
 		assert.deepEqual(await t.errors(), []);
-		console.log(tool, 'brings in', original.length, 'good');
-	} catch (error) { failed = true; console.error(tool, 'bringing in:', error.message); await t.shot('failed'); }
+		console.log(tool, 'imports', original.length, 'good');
+	} catch (error) { failed = true; console.error(tool, 'importing:', error.message); await t.shot('failed'); }
 	await t.close();
 }
 process.exit(failed ? 1 : 0);

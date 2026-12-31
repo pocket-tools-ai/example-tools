@@ -1,8 +1,8 @@
 import { createOperation } from './__api.js';
 import { itemsTopic } from './items.js';
-import { bringInFromTheOriginal, isTopicEmpty } from './lib/from-the-original.js';
+import { importFromOriginalWith } from './lib/call-original.js';
 
-async function writeAll({ items }) {
+async function writePart({ items }) {
 	for (const item of items) {
 		if (item.quantity > 0) {
 			await createOperation(itemsTopic, 'add-item', item);
@@ -14,4 +14,4 @@ async function writeAll({ items }) {
 	}
 }
 
-export const bringIn = () => bringInFromTheOriginal({ exportName: 'export-pantry', isEmpty: () => isTopicEmpty(itemsTopic), writeAll });
+export const importFromOriginal = () => importFromOriginalWith('export-pantry', writePart);

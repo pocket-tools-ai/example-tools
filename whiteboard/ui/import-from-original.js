@@ -1,8 +1,8 @@
 import { createOperation } from './__api.js';
 import { boardsTopic } from './boards.js';
-import { bringInFromTheOriginal, isTopicEmpty } from './lib/from-the-original.js';
+import { importFromOriginalWith } from './lib/call-original.js';
 
-async function writeAll({ boards }) {
+async function writePart({ boards }) {
 	for (const { name, strokes } of boards) {
 		const board = await createOperation(boardsTopic, 'add-board', {});
 		if (name) await createOperation(boardsTopic, 'rename-board', { board, name });
@@ -10,4 +10,4 @@ async function writeAll({ boards }) {
 	}
 }
 
-export const bringIn = () => bringInFromTheOriginal({ exportName: 'export-whiteboards', isEmpty: () => isTopicEmpty(boardsTopic), writeAll });
+export const importFromOriginal = () => importFromOriginalWith('export-whiteboards', writePart);

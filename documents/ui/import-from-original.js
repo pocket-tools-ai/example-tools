@@ -1,6 +1,6 @@
 import { createOperation } from './__api.js';
 import { documentsTopic } from './documents.js';
-import { bringInFromTheOriginal, isTopicEmpty } from './lib/from-the-original.js';
+import { importFromOriginalWith } from './lib/call-original.js';
 import { openSharedText, textFromUpdates } from './shared-text.js';
 
 // Written again as it is now: what was deleted and who wrote each thing stay behind.
@@ -13,7 +13,7 @@ async function writeText(document, updates) {
 	text.close();
 }
 
-async function writeAll({ documents }) {
+async function writePart({ documents }) {
 	for (const { title, updates } of documents) {
 		const document = await createOperation(documentsTopic, 'add-document', {});
 		if (title) await createOperation(documentsTopic, 'rename-document', { document, title });
@@ -21,4 +21,4 @@ async function writeAll({ documents }) {
 	}
 }
 
-export const bringIn = () => bringInFromTheOriginal({ exportName: 'export-documents', isEmpty: () => isTopicEmpty(documentsTopic), writeAll });
+export const importFromOriginal = () => importFromOriginalWith('export-documents', writePart);
