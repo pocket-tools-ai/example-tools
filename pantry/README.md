@@ -13,4 +13,3 @@ With the person's other tools:
 - **Lets** them add something, change how much there is of it, its name, unit or expiry day, and remove it (`add-stock-item`, `change-stock-item`, `remove-stock-item`)
 - **Adds** what has run out to a list, such as the shopping list (`add-tasks`)
 - **Asks** them for recipes with something there is (`recipes`)
-- **Gives** its clones each thing and how much there is of it (`export-pantry`)

@@ -45,11 +45,6 @@ In `ui/`, `bookings.js` works out whose each slot is, `slots.js` which slots a t
 and when they are over, `days.js` has the week and writes days, `other-tools.js` asks what
 else the person has, `new-thing.js` is the form and `app.js` has the screens.
 
-**For its clones.** A clone starts empty. `functions/export-things-to-book` gives the things there are to book, with their hours,
-for one to import from its original. The bookings stay: they are of whoever made them.
-This example does not import them yet: `recipes` shows how. In a tool of your own, give the function a name
-and a description of its own.
-
 ## How it is built
 
 Framework7's core, with nothing on top, loaded as the global `Framework7` from

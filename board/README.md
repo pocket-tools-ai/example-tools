@@ -14,4 +14,3 @@ With the person's other tools:
 - **Gives** one card, with its notes (`task`)
 - **Lets** them add cards to the first column (`add-tasks`), change one (`change-task`) and remove it (`remove-task`)
 - **Asks** who the person is (`identity`)
-- **Gives** its clones the columns and the cards, with their notes and days (`export-board`)

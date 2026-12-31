@@ -14,4 +14,3 @@ With the person's other tools:
 - **Lets** them book a free slot and cancel one (`add-booking`, `remove-booking`), and add or remove something to book (`add-resource`, `remove-resource`)
 - **Asks** them what the person already has at that time, to warn before booking (`events`)
 - **Asks** who the person is (`identity`)
-- **Gives** its clones the things there are to book, with their hours (`export-things-to-book`)

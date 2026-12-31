@@ -29,11 +29,6 @@ lists those between two days, `functions/event` gives one, and `functions/add-ev
 operations as the page. `external-functions/events.json`, word for word the same definition,
 asks the other tools for theirs.
 
-**For its clones.** A clone starts empty. `functions/export-calendar` gives all the events,
-for one to import from its original.
-This example does not import them yet: `recipes` shows how. In a tool of your own, give the function a name
-and a description of its own.
-
 ## How it is built
 
 Framework7's core, with nothing on top, loaded as the global `Framework7` from

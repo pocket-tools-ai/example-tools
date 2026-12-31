@@ -14,4 +14,3 @@ With the person's other tools:
 - **Lets** them add things to it, such as what a recipe needs (`add-tasks`)
 - **Lets** them rename one or tick it (`change-task`), and remove it (`remove-task`)
 - **Asks** who the person is (`identity`)
-- **Gives** its clones what is in the list, done or not (`export-task-list`)

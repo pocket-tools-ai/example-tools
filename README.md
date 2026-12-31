@@ -22,8 +22,9 @@ for it in the others: `grep -rl '"name": "events"' .`. A function is about a kin
 thing many tools have (`events` between two days, `tasks` still to do), and
 takes what most would ask with: neither "events tomorrow evening" nor "everything".
 
-An example whose data would be as useful with other people, or alone, has a function that
-exports it, `export-…`, for its clones. `recipes` also imports it: an empty clone offers it, and
+An example whose data someone who clones it would miss, such as recipes collected over years, has a
+function that exports it, `export-…`, for its clones. Most have none: what is of the people in a tool,
+or soon out of date, stays there. `recipes` also imports it: an empty clone offers it, and
 the person chooses what.
 
 What is merged here ends up in people's tools and is read by the model that

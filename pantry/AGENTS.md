@@ -42,11 +42,6 @@ In `ui/`, `items.js` works the items out, `quantity-taps.js` gathers the taps on
 the steppers, `quantities.js` has the units, their steps and how a number is
 written and read, and `days.js` when something expires.
 
-**For its clones.** A clone starts empty. `functions/export-pantry` gives each thing and how much there is of it,
-for one to import from its original.
-This example does not import them yet: `recipes` shows how. In a tool of your own, give the function a name
-and a description of its own.
-
 ## How it is built
 
 Framework7's core, with nothing on top, loaded as the global `Framework7` from

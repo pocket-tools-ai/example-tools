@@ -13,4 +13,3 @@ With the person's other tools:
 - **Gives** one of them (`event`)
 - **Lets** them add one (`add-event`), change it (`change-event`) and remove it (`remove-event`)
 - **Asks** them for the events they have (`events`)
-- **Gives** its clones all the events (`export-calendar`)

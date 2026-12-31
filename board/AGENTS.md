@@ -56,11 +56,6 @@ In `ui/`, `board.js` works the columns out and says where a card goes,
 `edited-in-place.js` saves what is changed where it is read, `one-line-form.js` is the form
 for a new card or column, `menu.js` each platform's menu, and `days.js` how a day is said.
 
-**For its clones.** A clone starts empty. `functions/export-board` gives the columns and the cards, with their notes and days,
-for one to import from its original. Who does each card stays: they may not be in the clone.
-This example does not import them yet: `recipes` shows how. In a tool of your own, give the function a name
-and a description of its own.
-
 ## How it is built
 
 Framework7's core, with nothing on top, loaded as the global `Framework7` from
