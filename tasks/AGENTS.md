@@ -38,12 +38,10 @@ adds some, such as what is missing for a recipe, and `functions/change-task` and
 rules judge them alike: only its author removes an item. The list keeps no notes or days, so
 `change-task` leaves those out.
 
-**In a clone.** A clone starts empty. The first time whoever cloned it opens it, `ui/import-from-original.js`
-imports what is in the list, done or not, from the tool it was cloned from: the app says which
-(`clonedFrom()`), and `functions/export-task-list` of that one gives them. Its definition is also in
-`external-functions/`, for the clone to call it: change both together. The app asks the person first. Who added each thing and the comments stay: they are of the people who are there.
-In a tool of your own, give it a name and a description of its own. When there is something new to
-keep, export it too, if it is as useful with other people or alone.
+**For its clones.** A clone starts empty. `functions/export-task-list` gives what is in the list, done or not,
+for one to import from its original. Who added each thing and the comments stay: they are of the people who are there.
+This example does not import them yet: `recipes` shows how. In a tool of your own, give the function a name
+and a description of its own.
 
 ## How it is built
 

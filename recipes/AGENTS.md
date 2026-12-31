@@ -35,12 +35,12 @@ and editing; `recipes.js`, what the operations add up to; `amounts.js`, quantiti
 as typed, shown and scaled; `at-home.js`, what there is of each ingredient;
 `pictures.js`, the photos; `servings.js` and `gone-screen.js`, what several screens draw.
 
-**In a clone.** A clone starts empty. The first time whoever cloned it opens it, `ui/import-from-original.js`
-imports the recipes, with their steps and photos, from the tool it was cloned from: the app says which
-(`clonedFrom()`), and `functions/export-recipe-book` of that one gives them. Its definition is also in
-`external-functions/`, for the clone to call it: change both together. The app asks the person first.
-In a tool of your own, give it a name and a description of its own. When there is something new to
-keep, export it too, if it is as useful with other people or alone.
+**In a clone.** A clone starts empty. While it is, whoever cloned it finds `Importa receptes` there
+(`import-recipes.js`): the app says which book it was cloned from (`clonedFrom()`), and
+`functions/export-recipe-book` of that one gives its recipes, with their steps and photos, for them to
+choose. Its definition is also in `external-functions/`, for the clone to call it: change both together.
+In a tool of your own, give it a name and a description of its own, and let people choose what makes
+sense there.
 
 ## How it is built
 

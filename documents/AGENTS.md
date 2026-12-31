@@ -57,12 +57,10 @@ bar of formats; `text-editor.js`, writing in the page; `lines.js`, the text as e
 and `differences.js`, what changed of it; `others-carets.js`, where the others
 write; `documents.js`, what the operations of the first topic add up to.
 
-**In a clone.** A clone starts empty. The first time whoever cloned it opens it, `ui/import-from-original.js`
-imports the documents, with their text and formats, from the tool it was cloned from: the app says which
-(`clonedFrom()`), and `functions/export-documents` of that one gives them. Its definition is also in
-`external-functions/`, for the clone to call it: change both together. The app asks the person first. What was deleted and who wrote each thing stay.
-In a tool of your own, give it a name and a description of its own. When there is something new to
-keep, export it too, if it is as useful with other people or alone.
+**For its clones.** A clone starts empty. `functions/export-documents` gives the documents, with their text and formats,
+for one to import from its original. What was deleted and who wrote each thing stay.
+This example does not import them yet: `recipes` shows how. In a tool of your own, give the function a name
+and a description of its own.
 
 ## How it is built
 

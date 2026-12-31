@@ -42,12 +42,10 @@ In `ui/`, `items.js` works the items out, `quantity-taps.js` gathers the taps on
 the steppers, `quantities.js` has the units, their steps and how a number is
 written and read, and `days.js` when something expires.
 
-**In a clone.** A clone starts empty. The first time whoever cloned it opens it, `ui/import-from-original.js`
-imports each thing and how much there is of it, from the tool it was cloned from: the app says which
-(`clonedFrom()`), and `functions/export-pantry` of that one gives them. Its definition is also in
-`external-functions/`, for the clone to call it: change both together. The app asks the person first.
-In a tool of your own, give it a name and a description of its own. When there is something new to
-keep, export it too, if it is as useful with other people or alone.
+**For its clones.** A clone starts empty. `functions/export-pantry` gives each thing and how much there is of it,
+for one to import from its original.
+This example does not import them yet: `recipes` shows how. In a tool of your own, give the function a name
+and a description of its own.
 
 ## How it is built
 

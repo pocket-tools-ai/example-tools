@@ -56,12 +56,10 @@ In `ui/`, `board.js` works the columns out and says where a card goes,
 `edited-in-place.js` saves what is changed where it is read, `one-line-form.js` is the form
 for a new card or column, `menu.js` each platform's menu, and `days.js` how a day is said.
 
-**In a clone.** A clone starts empty. The first time whoever cloned it opens it, `ui/import-from-original.js`
-imports the columns and the cards, with their notes and days, from the tool it was cloned from: the app says which
-(`clonedFrom()`), and `functions/export-board` of that one gives them. Its definition is also in
-`external-functions/`, for the clone to call it: change both together. The app asks the person first. Who does each card stays: they may not be in the clone.
-In a tool of your own, give it a name and a description of its own. When there is something new to
-keep, export it too, if it is as useful with other people or alone.
+**For its clones.** A clone starts empty. `functions/export-board` gives the columns and the cards, with their notes and days,
+for one to import from its original. Who does each card stays: they may not be in the clone.
+This example does not import them yet: `recipes` shows how. In a tool of your own, give the function a name
+and a description of its own.
 
 ## How it is built
 

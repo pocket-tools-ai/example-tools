@@ -53,12 +53,10 @@ remove one of the person's: the rules keep that to its author. Each has its own 
 `inOrder` and of what `quizzesFrom` does, for a function cannot import: change them
 together.
 
-**In a clone.** A clone starts empty. The first time whoever cloned it opens it, `ui/import-from-original.js`
-imports the quizzes, with their questions, from the tool it was cloned from: the app says which
-(`clonedFrom()`), and `functions/export-quizzes` of that one gives them. Its definition is also in
-`external-functions/`, for the clone to call it: change both together. The app asks the person first. How those played ended stays: it is of the people who played.
-In a tool of your own, give it a name and a description of its own. When there is something new to
-keep, export it too, if it is as useful with other people or alone.
+**For its clones.** A clone starts empty. `functions/export-quizzes` gives the quizzes, with their questions,
+for one to import from its original. How those played ended stays: it is of the people who played.
+This example does not import them yet: `recipes` shows how. In a tool of your own, give the function a name
+and a description of its own.
 
 ## How it is built
 

@@ -1,7 +1,6 @@
 import { createOperation, manifest, me, readOnly, topic } from './__api.js';
 import { DocumentPage } from './document-page.js';
 import { afterLatest, askToRemoveDocument, documentsOf, documentsTopic, titleOf } from './documents.js';
-import { importFromOriginal } from './import-from-original.js';
 import { offerToIntroduceMyself, refreshMyProfile } from './lib/profiles.js';
 import { emptyScreen, firstNavbarClass, sayItWasNotSaved, startApp } from './lib/screens.js';
 
@@ -97,5 +96,4 @@ startApp({
 	],
 });
 
-importFromOriginal();
 refreshMyProfile();

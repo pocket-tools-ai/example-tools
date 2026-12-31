@@ -28,12 +28,8 @@ const listen = (listeners, listener) => (listeners.add(listener), () => listener
 export const offerApp = () => void shared.offers++;
 export const showingRoute = route => (window.shownRoute = route);
 export const me = async () => who;
-/** `top.clonedFrom` says of which tool it is a clone for each one, `{ marta: 'original' }`, and each is told once. */
-export async function clonedFrom() {
-	const original = top.clonedFrom?.[who] ?? null;
-	if (original) delete top.clonedFrom[who];
-	return original;
-}
+/** `top.clonedFrom` says of which tool it is a clone for each one: `{ marta: 'original' }`. */
+export const clonedFrom = async () => top.clonedFrom?.[who] ?? null;
 export const manifest = async () => (await fetch('manifest.json')).json();
 export async function topic(topicType, key = '') {
 	await answering('topic', topicType, key);

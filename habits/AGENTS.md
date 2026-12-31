@@ -44,12 +44,10 @@ weeks, and `days.js` has the days. `habit-page.js` is a habit's page, with `habi
 `weeks-chart.js` in it, `new-habit.js` the form, and `day-buttons.js` the seven round
 buttons that the list, the page and the form share.
 
-**In a clone.** A clone starts empty. The first time whoever cloned it opens it, `ui/import-from-original.js`
-imports the habits, with the days they were done, from the tool it was cloned from: the app says which
-(`clonedFrom()`), and `functions/export-habits` of that one gives them. Its definition is also in
-`external-functions/`, for the clone to call it: change both together. The app asks the person first. They are in a private topic, but one with only this person in it, and go to another such one.
-In a tool of your own, give it a name and a description of its own. When there is something new to
-keep, export it too, if it is as useful with other people or alone.
+**For its clones.** A clone starts empty. `functions/export-habits` gives the habits, with the days they were done,
+for one to import from its original. They are in a private topic, but one with only this person in it, and go to another such one.
+This example does not import them yet: `recipes` shows how. In a tool of your own, give the function a name
+and a description of its own.
 
 ## How it is built
 
