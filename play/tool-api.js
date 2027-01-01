@@ -219,3 +219,253 @@ export async function callAll(name, input = {}) {
 	const output = name === 'events' && !top.answers?.events ? { events: today.filter(({ day }) => day >= from && day <= to) } : await answerOf(name, input);
 	return [{ tool: { id: 'other', name: name === 'events' ? 'Menú setmanal' : 'Una altra eina' }, output }];
 }
+
+// ---- Queries and mutations ----
+
+const QUERY = /^queries\/([^/]+)\/index\.js$/;
+const MUTATION = /^mutations\/([^/]+)\/index\.js$/;
+const RULE = /^rules\/topics\/([^/]+)\/ops\/([^/]+)\/validate\.js$/;
+const EXTERNAL = /^(.+)\/external-(?:queries|mutations)\/([^/]+)\.json$/;
+
+// Their code is synchronous, so all of it is loaded before any runs.
+let loading;
+const loadedCode = () =>
+	(loading ??= (async () => {
+		const code = { queries: {}, mutations: {}, rules: {}, external: {} };
+		const files = await (await fetch('__code.json')).json();
+		await Promise.all(
+			files.map(async file => {
+				const [, query] = QUERY.exec(file) ?? [], [, mutation] = MUTATION.exec(file) ?? [];
+				const [, topicType, type] = RULE.exec(file) ?? [], [, folder, name] = EXTERNAL.exec(file) ?? [];
+				if (query) code.queries[query] = (await import(`./${file}`)).query;
+				if (mutation) code.mutations[mutation] = (await import(`./${file}`)).mutate;
+				if (topicType) code.rules[`${topicType}/${type}`] = (await import(`./${file}`)).validate;
+				if (folder) code.external[`${folder}/${name}`] = await (await fetch(file)).json();
+			}),
+		);
+		return code;
+	})());
+
+// As the app's, each operation after those its payload names.
+function inOrder(ops) {
+	const known = new Set(ops.map(({ hash }) => hash)), timeOf = new Map();
+	const logs = Object.values(Object.groupBy(ops, ({ logId }) => logId)).map(log => ({ left: [...log], last: -Infinity }));
+	for (let moved = true; moved; ) {
+		moved = false;
+		for (const log of logs) {
+			while (log.left.length > 0) {
+				const named = JSON.stringify(log.left[0].payload).match(/"[^"]*"/g)?.map(text => text.slice(1, -1)).filter(text => known.has(text)) ?? [];
+				if (named.some(hash => !timeOf.has(hash))) break;
+				const op = log.left.shift();
+				log.last = Math.max(op.timestamp, log.last + 1, ...named.map(hash => timeOf.get(hash) + 1));
+				timeOf.set(op.hash, log.last);
+				moved = true;
+			}
+		}
+	}
+	return ops.filter(({ hash }) => timeOf.has(hash)).sort((a, b) => timeOf.get(a.hash) - timeOf.get(b.hash) || (a.hash < b.hash ? -1 : 1));
+}
+
+const readable = topicId => opsOf(topicId).filter(({ logId, position }) => reads(topicId) || position < (keptBy(topicId)?.[logId] ?? 0));
+
+// The same bytes have the same one.
+function hashOf(base64) {
+	let hash = '';
+	for (let seed = 1; seed <= 8; seed++) {
+		let part = seed;
+		for (let at = 0; at < base64.length; at++) part = Math.imul(part ^ base64.charCodeAt(at), 16777619);
+		hash += (part >>> 0).toString(16).padStart(8, '0');
+	}
+	return hash;
+}
+
+/** What runs of a query or a mutation need, and what it did. */
+function contextOf(code, run) {
+	const fail = (method, ...args) => {
+		if (sim().fails?.(method, ...args)) throw new Error(`${method} failed`);
+	};
+	const ctx = folder => {
+		const askOther = (method, name, input = {}, { tool } = {}) => {
+			fail(method, name);
+			const definition = code.external[`${folder}/${name}`];
+			if (!definition) throw new Error(`there is no ${name}.json beside ${folder}`);
+			if (readOnly) throw new Error('no other tool answers this');
+			if (name === 'identity') {
+				// The person decides, and all of it runs again.
+				if (!shared.mayReadIdentity.has(who)) run.needs = allowsIdentity;
+				if (!shared.mayReadIdentity.get(who)) throw new Error('no other tool answers this');
+				return copy(identities()[who] ?? { name: '' });
+			}
+			(shared.called ??= []).push({ who, name, input: copy(input), tool });
+			return copy(top.answers?.[name] ? top.answers[name](input) : definition.outputSchema.examples[0]);
+		};
+		const reading = {
+			me: () => who,
+			topic: (topicType, key = '') => `${topicType}/${key}`,
+			listTopics: () => (run.reads.add('topics'), [...shared.members.keys()].filter(id => reads(id) || keptBy(id)).map(id => ({ kind: 'space', id, topicType: typeOf(id) }))),
+			operationsInOrder: topicId => (run.reads.add(topicId), copy(inOrder(readable(topicId)))),
+			allLogsForTopic: topicId => (run.reads.add(topicId), Object.entries(Object.groupBy(readable(topicId), ({ logId }) => logId)).map(([logId, log]) => ({ logId, author: logId, length: log.length }))),
+			getLog: (topicId, logId, start, end) => (run.reads.add(topicId), copy(readable(topicId).filter(op => op.logId === logId).slice(start, end))),
+			getMembers: topicId => (run.reads.add(topicId), reads(topicId) ? copy(shared.members.get(topicId) ?? []) : []),
+			readBlob: hash => shared.bytes?.get(hash),
+			query: (name, input = {}) => {
+				if (!code.queries[name]) throw new Error(`this tool has no queries/${name}/`);
+				return copy(code.queries[name](copy(input), ctx(`queries/${name}`).reading) ?? null);
+			},
+			queryTool: (name, input, options) => askOther('queryTool', name, input, options),
+			queryTools: (name, input) => {
+				if (readOnly) return [];
+				return [{ tool: { id: 'other', name: 'Una altra eina' }, output: askOther('queryTools', name, input) }];
+			},
+		};
+		const writing = {
+			...reading,
+			mutateTool: (name, input, options) => askOther('mutateTool', name, input, options),
+			createOperation: (topicId, type, payload, { blobs = [] } = {}) => {
+				fail('createOperation', topicId, type, payload);
+				if (!reads(topicId)) throw new Error('not in this private topic');
+				const get = hash => {
+					const { author, type, payload, blobs, rules } = opsOf(topicId).find(other => other.hash === hash) ?? {};
+					if (!author) throw new Error(`no operation ${hash}`);
+					return copy({ author, type, payload, blobs, rules });
+				};
+				const op = copy({ author: who, type, payload, blobs, rules: 'rules' });
+				if (code.rules[`${typeOf(topicId)}/${type}`](op, { get }) !== true) throw new Error(`the rules refuse ${type}`);
+				const position = logOf(topicId, who).length;
+				Object.assign(op, { hash: `hash${++shared.count}`, timestamp: now(), logId: who, position });
+				opsOf(topicId).push(op);
+				run.grown.push({ topicId, logId: who, author: who, length: position + 1 });
+				return copy(op);
+			},
+			storeBlob: (file, { mime } = {}) => {
+				fail('storeBlob');
+				const { base64, type } = typeof file === 'string' ? { base64: file, type: mime } : run.files[file.$file];
+				const hash = hashOf(base64);
+				(shared.bytes ??= new Map()).set(hash, base64);
+				if (!shared.blobs.has(hash)) shared.blobs.set(hash, `data:${type};base64,${base64}`);
+				return hash;
+			},
+			createSpace: topicType => {
+				const topicId = `${topicType}/space${++shared.count}`;
+				shared.members.set(topicId, [{ member: who, access: 'manage' }]);
+				run.changedMembers.push(topicId);
+				return topicId;
+			},
+			joinSpace: (_topicType, topicId) => topicId,
+			myKeyBundle: () => `bundle-of-${who}`,
+			addMember: (topicId, keyBundle, access = 'write') => {
+				fail('addMember', topicId, keyBundle);
+				const member = keyBundle.replace('bundle-of-', '');
+				if (!mayManage(topicId)) throw new Error('only who manages it adds to it');
+				if (shared.members.get(topicId).some(one => one.member === member)) throw new Error('already in it');
+				shared.members.set(topicId, [...shared.members.get(topicId), { member, access }]);
+				run.changedMembers.push(topicId);
+				return member;
+			},
+			removeMember: (topicId, member) => {
+				fail('removeMember', topicId, member);
+				if (member !== who && !mayManage(topicId)) throw new Error('only who manages it removes others');
+				if (!shared.members.get(topicId).some(one => one.member === member)) throw new Error('not in it');
+				const lengths = {};
+				for (const { logId } of opsOf(topicId)) lengths[logId] = (lengths[logId] ?? 0) + 1;
+				shared.kept ??= new Map();
+				shared.kept.set(topicId, { ...shared.kept.get(topicId), [member]: lengths });
+				shared.members.set(topicId, shared.members.get(topicId).filter(one => one.member !== member));
+				run.changedMembers.push(topicId);
+			},
+		};
+		return { reading, writing };
+	};
+	return ctx;
+}
+
+/** Runs it again once the person decides, and leaves nothing of what fails. */
+async function runCode(kind, name, input, files = []) {
+	const code = await loadedCode();
+	for (;;) {
+		const run = { reads: new Set(), grown: [], changedMembers: [], files };
+		const before = { lengths: new Map([...shared.ops].map(([id, ops]) => [id, ops.length])), members: new Map(shared.members), kept: new Map(shared.kept) };
+		const folder = `${kind}/${name}`;
+		if (!code[kind][name]) throw new Error(`this tool has no ${folder}/`);
+		const ctx = contextOf(code, run)(folder)[kind === 'queries' ? 'reading' : 'writing'];
+		let output, error;
+		try {
+			output = copy(code[kind][name](copy(input), ctx) ?? null);
+		} catch (thrown) {
+			error = thrown;
+		}
+		if (error || run.needs) {
+			for (const [id, ops] of shared.ops) ops.length = before.lengths.get(id) ?? 0;
+			shared.members.clear();
+			before.members.forEach((members, id) => shared.members.set(id, members));
+			shared.kept = before.kept;
+		}
+		if (run.needs) {
+			shared.mayReadIdentity.set(who, await run.needs());
+			continue;
+		}
+		if (error) throw error;
+		for (const grown of run.grown) tellAll(shared.newOps, grown);
+		for (const topicId of run.changedMembers) {
+			tellAll(shared.memberChanges, { topicId });
+			for (const { logId } of opsOf(topicId)) tellAll(shared.newOps, { topicId, logId, author: logId, length: logOf(topicId, logId).length });
+		}
+		return { output, reads: run.reads };
+	}
+}
+
+export function query(name, input = {}, { onError = console.error } = {}) {
+	const read = async () => (await wait(sim().delay ?? 0), runCode('queries', name, input));
+	return {
+		read,
+		subscribe(onOutput) {
+			let following = true, running = false, again = false, seen = null, last;
+			const run = async () => {
+				if (running) return void (again = true);
+				running = true;
+				do {
+					again = false;
+					try {
+						const { output, reads } = await read();
+						seen = reads;
+						const asJson = JSON.stringify(output);
+						if (following && asJson !== last) onOutput(output);
+						last = asJson;
+					} catch (error) {
+						seen = null;
+						if (following) onError(error);
+					}
+				} while (following && again);
+				running = false;
+			};
+			const changed = ({ topicId }) => (running || !seen || seen.has(topicId) || seen.has('topics')) && run();
+			const stops = [listen(shared.newOps, changed), listen(shared.memberChanges, changed)];
+			run();
+			return () => ((following = false), stops.forEach(stop => stop()));
+		},
+	};
+}
+export const get = async aQuery => (await aQuery.read()).output;
+
+export async function mutate(name, input = {}) {
+	if (readOnly) {
+		offerApp();
+		throw new Error('only looking');
+	}
+	const files = [];
+	const withStandIns = value => {
+		if (value instanceof ArrayBuffer || ArrayBuffer.isView(value)) value = new Blob([value]);
+		if (value instanceof Blob) return { $file: files.push(value) - 1 };
+		if (Array.isArray(value)) return value.map(withStandIns);
+		if (value === null || typeof value !== 'object') return value;
+		return Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined).map(([name, field]) => [name, withStandIns(field)]));
+	};
+	const sent = withStandIns(input);
+	const base64Of = async blob => ({ type: blob.type, base64: btoa(Array.from(new Uint8Array(await blob.arrayBuffer()), byte => String.fromCharCode(byte)).join('')) });
+	const read = await Promise.all(files.map(base64Of));
+	await wait(sim().delay ?? 0);
+	return (await runCode('mutations', name, sent, read)).output;
+}
+
+/** The tool this one was cloned from, only for whoever cloned it: `top.author`. */
+export const clonedFrom = async () => (top.author && top.author === who ? 'the-original' : null);

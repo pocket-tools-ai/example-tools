@@ -10,8 +10,6 @@ A list that everyone who has it shares.
 With the person's other tools:
 
 - **Gives** what is in the list, all of it or only what is left to do (`tasks`)
-- **Gives** one of them (`task`)
 - **Lets** them add things to it, such as what a recipe needs (`add-tasks`)
-- **Lets** them rename one or tick it (`change-task`), and remove it (`remove-task`)
 - **Asks** who the person is (`identity`)
 - **Brings in**, when it is a clone just made, what is in the list, done or not, from the tool it was cloned from (`export-task-list`)

@@ -1,7 +1,7 @@
-import { manifest, me, readOnly, topic } from './__api.js';
-import { bringIn } from './bring-in.js';
-import { topicStores } from './lib/logs.js';
-import { avatarOf, nameOf, offerToIntroduceMyself, profilesOf, refreshMyProfile } from './lib/profiles.js';
+import { manifest, readOnly } from './__api.js';
+import { bringInFromTheOriginal } from './lib/from-the-original.js';
+import { avatarOf, nameOf, offerToIntroduceMyself, refreshMyProfile } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import {
 	confirmDestructive,
 	confirmDiscard,
@@ -18,31 +18,6 @@ import {
 const { name } = await manifest();
 document.title = name;
 
-const myId = await me();
-const itemsTopic = await topic('items');
-
-// ---- What each type of topic works out from its operations ----
-
-// Operations come after those they name, so an item is always here before
-// what is about it, unless it was removed.
-function itemsFrom(ops) {
-	const byHash = new Map();
-	for (const { hash, author, type, payload } of ops) {
-		if (type === 'add-item') byHash.set(hash, { hash, author, text: payload.text.trim(), done: false });
-		if (type === 'remove-item') byHash.delete(payload.item);
-		const item = byHash.get(payload.item);
-		if (type === 'edit-item' && item) Object.assign(item, { text: payload.text.trim(), lastEdit: hash });
-		if (type === 'check-item' && item) Object.assign(item, { done: payload.done, lastCheck: hash });
-	}
-	return [...byHash.values()].sort((a, b) => a.done - b.done);
-}
-
-const itemsOf = topicStores('items', { items: itemsFrom });
-// Each item's comments are a topic of their own, keyed by the item's hash.
-const commentsOf = topicStores('comments', {
-	comments: ops => ops.filter(op => op.type === 'add-comment'),
-});
-
 // ---- Dialogs ----
 
 const askToRemove = (item, onRemoved = () => {}) =>
@@ -51,25 +26,26 @@ const askToRemove = (item, onRemoved = () => {}) =>
 		text: `«${escaped(item.text)}» desapareixerà per a tothom.`,
 		action: 'Esborra',
 		onConfirm: async () => {
-			if (await write(itemsTopic, 'remove-item', { item: item.hash })) onRemoved();
+			if (await write('remove-item', { item: item.hash })) onRemoved();
 		},
 	});
 
 // ---- The list ----
 
 async function CommentCount(props, context) {
-	const { comments } = await commentsOf(context, props.item);
+	const comments = await follow(context, 'comments', { item: props.item });
 	return ({ $h }) => $h`<span>${comments.value.length > 0 && $h`<span class="badge">${comments.value.length}</span>`}</span>`;
 }
 
+const doneLast = items => [...items].sort((a, b) => a.done - b.done);
+
 async function List(props, context) {
 	const { $h, $theme } = context;
-	const { items } = await itemsOf(context);
-	const { profiles } = await profilesOf(context);
+	const items = await follow(context, 'items');
+	const people = await follow(context, 'people');
 
 	const check = async (item, { target }) => {
-		const after = item.lastCheck && { after: item.lastCheck };
-		await write(itemsTopic, 'check-item', { item: item.hash, done: target.checked, ...after });
+		await write('check-item', { item: item.hash, done: target.checked });
 		// Refused or overtaken, the redraw sees no change and leaves the box.
 		target.checked = items.value.find(({ hash }) => hash === item.hash)?.done ?? false;
 	};
@@ -83,7 +59,7 @@ async function List(props, context) {
 			<a href=${`/item/${item.hash}/`} class="item-inner open-item">
 				<div class="item-title">
 					${item.text}
-					<div class="item-footer">Afegit per ${nameOf(profiles.value, item.author)}</div>
+					<div class="item-footer">Afegit per ${nameOf(people.value, item.author)}</div>
 				</div>
 				<div class="item-after"><${CommentCount} item=${item.hash} /></div>
 			</a>
@@ -93,7 +69,7 @@ async function List(props, context) {
 	// Android does not uncover buttons with a swipe.
 	// The item's own page offers the same, for who does not know to swipe.
 	const listItem = item =>
-		$theme.ios && item.author === myId
+		$theme.ios && item.author === people.value.me
 			? $h`
 				<li class="swipeout" key=${item.hash}>
 					<div class="swipeout-content">${row(item)}</div>
@@ -123,7 +99,7 @@ async function List(props, context) {
 
 			<div class="page-content">
 				${items.value.length > 0
-					? $h`<div class="list list-strong inset list-dividers-ios"><ul id="items">${items.value.map(listItem)}</ul></div>`
+					? $h`<div class="list list-strong inset list-dividers-ios"><ul id="items">${doneLast(items.value).map(listItem)}</ul></div>`
 					: emptyScreen($h, { id: 'empty', iosIcon: 'checkmark_circle', mdIcon: 'task_alt', text: readOnly ? 'La llista és buida.' : 'La llista és buida. Toca + per afegir-hi alguna cosa.' })}
 			</div>
 		</div>`;
@@ -151,7 +127,7 @@ async function NewItem(props, context) {
 		if (!canSave()) return;
 		saving.value = true;
 		await offerToIntroduceMyself();
-		const saved = await write(itemsTopic, 'add-item', { text: text.value.trim() });
+		const saved = await write('add-item', { text: text.value.trim() });
 		saving.value = false;
 		if (saved) leave();
 	};
@@ -219,9 +195,9 @@ async function NewItem(props, context) {
 
 async function Item(props, context) {
 	const { $h, $f7, $el, $on, $ref, $theme, $onMounted, $onUpdated } = context;
-	const { items } = await itemsOf(context);
-	const { profiles } = await profilesOf(context);
-	const { comments, topicId } = await commentsOf(context, props.item);
+	const items = await follow(context, 'items');
+	const people = await follow(context, 'people');
+	const comments = await follow(context, 'comments', { item: props.item });
 	const sending = $ref(false);
 
 	const send = async () => {
@@ -230,7 +206,7 @@ async function Item(props, context) {
 		if (!text || sending.value) return;
 		sending.value = true;
 		await offerToIntroduceMyself();
-		if (await write(topicId, 'add-comment', { text })) $f7.messagebar.clear($el.value.find('.messagebar')[0]);
+		if (await write('add-comment', { item: props.item, text })) $f7.messagebar.clear($el.value.find('.messagebar')[0]);
 		sending.value = false;
 	};
 
@@ -272,9 +248,7 @@ async function Item(props, context) {
 			return showName();
 		}
 		nameBeingSaved = text;
-		// Naming the one it follows keeps it after that, whatever the clocks say.
-		const after = item.lastEdit && { after: item.lastEdit };
-		const saved = await write(itemsTopic, 'edit-item', { item: item.hash, text, ...after });
+		const saved = await write('rename-item', { item: item.hash, text });
 		nameBeingSaved = null;
 		if (saved && textOf(field) === text) {
 			isNameUnsaved = false;
@@ -302,7 +276,7 @@ async function Item(props, context) {
 						<a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a>
 					</div>
 					<div class="title">${item?.text}</div>
-					${item?.author === myId &&
+					${item?.author === people.value.me &&
 					$h`<div class="right">
 						<a href="#" class="link icon-only" id="item-remove" aria-label="Esborra" @click.prevent=${() => remove(item)}>
 							<i class="icon f7-icons if-not-md">trash</i>
@@ -342,10 +316,10 @@ async function Item(props, context) {
 							comment => $h`
 								<li key=${comment.hash}>
 									<div class="item-content">
-										<div class="item-media">${avatarOf($h, profiles.value, comment.author)}</div>
+										<div class="item-media">${avatarOf($h, people.value, comment.author)}</div>
 										<div class="item-inner"><div class="item-title">
-											<div class="typed">${comment.payload.text}</div>
-											<div class="item-footer">${nameOf(profiles.value, comment.author)}</div>
+											<div class="typed">${comment.text}</div>
+											<div class="item-footer">${nameOf(people.value, comment.author)}</div>
 										</div></div>
 									</div>
 								</li>`,
@@ -368,5 +342,5 @@ const app = startApp({
 	],
 });
 
-bringIn(itemsTopic);
+bringInFromTheOriginal();
 refreshMyProfile();

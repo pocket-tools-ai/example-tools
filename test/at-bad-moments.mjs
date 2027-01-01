@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'; import { open } from './drive.mjs';
 import { quantityFrom } from '../recipes/ui/amounts.js';
 const [tool, theme = 'ios'] = process.argv.slice(2);
 // Only what is written: what is opened meanwhile has to be read.
-const SLOW_TO_WRITE = '{ get delay() { return new Error().stack.includes("createOperation") ? 1800 : 0; } }';
+const SLOW_TO_WRITE = '{ get delay() { return /createOperation|mutate/.test(new Error().stack) ? 1800 : 0; } }';
 
 // Removes one while it is slow to write, and opens something else meanwhile.
 const removeSlowlyAndGoElsewhere = async ({ run, click, button, sim, b }, { open, remove, confirm = 'Esborra', elsewhere, isThere }) => {

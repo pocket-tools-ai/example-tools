@@ -16,8 +16,10 @@ Open a pull request with a folder and its entry in `index.json`:
 that the others do not show. Keep it small, and give it a `scenarios.json`
 with what its rules must accept and refuse.
 
-Tools ask each other for things through `functions/` and `external-functions/`, and
-meet only on a definition that is word for word the same. Before writing one, look
+A tool reads and writes through its `queries/` and `mutations/`, and other tools can call
+those its `manifest.json` exports. They meet only on a definition that is word for word the
+same. (`tasks` is done so. The others still have the `functions/` and `external-functions/`
+of before, and are being moved.) Before writing one, look
 for it in the others: `grep -rl '"name": "events"' .`. A function is about a kind of
 thing many tools have (`events` between two days, `tasks` still to do), and
 takes what most would ask with: neither "events tomorrow evening" nor "everything".
