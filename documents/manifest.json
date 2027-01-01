@@ -1,1 +1,8 @@
-{"name": "Documents", "icon": "icon.svg"}
+{
+	"name": "Documents",
+	"icon": "icon.svg",
+	"exportedQueries": [
+		"documents",
+		"export-documents"
+	]
+}

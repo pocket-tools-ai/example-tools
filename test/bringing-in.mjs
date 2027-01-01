@@ -52,7 +52,7 @@ for (const tool of exporting) {
 	const { b, run, until, sim } = t;
 	try {
 		const isQuery = existsSync(`${tool}/mutations/bring-in`), name = path.basename(globSync(`${tool}/{functions,queries}/export-*`)[0]);
-		const asks = isQuery ? `${tool}/mutations/bring-in/external-queries/${name}.json` : `${tool}/external-functions/${name}.json`, has = `${tool}/${isQuery ? 'queries' : 'functions'}/${name}/definition.json`;
+		const asks = globSync(`${tool}/{queries,mutations}/*/external-queries/${name}.json`)[0] ?? `${tool}/external-functions/${name}.json`, has = `${tool}/${isQuery ? 'queries' : 'functions'}/${name}/definition.json`;
 		assert.ok(existsSync(asks), 'it calls what it exports');
 		assert.equal(readFileSync(has, 'utf8'), readFileSync(asks, 'utf8'));
 		await b.pause(800); await fillFromScenarios(t, tool);

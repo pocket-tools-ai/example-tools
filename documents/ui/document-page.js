@@ -1,12 +1,11 @@
-import { me, readOnly } from './__api.js';
-import { askToRemoveDocument, documentsOf, renameDocument, titleOf } from './documents.js';
-import { nameOf, offerToIntroduceMyself, profilesOf } from './lib/profiles.js';
+import { readOnly } from './__api.js';
+import { askToRemoveDocument, renameDocument, titleOf } from './documents.js';
+import { myId, nameOf, offerToIntroduceMyself } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import { detailNavbarClass, emptyScreen, leaveIfStillHere } from './lib/screens.js';
 import { showCarets } from './others-carets.js';
 import { openSharedText } from './shared-text.js';
 import { startTextEditor } from './text-editor.js';
-
-const myId = await me();
 
 const NOTHING_TO_FORMAT = { isWriting: false, canUndo: false, canRedo: false };
 
@@ -14,8 +13,8 @@ export async function DocumentPage(props, context) {
 	const { $h, $f7, $el, $on, $ref, $theme, $onMounted, $onUpdated, $onBeforeUnmount } = context;
 	let isGone = false;
 	$onBeforeUnmount(() => (isGone = true));
-	const { documents } = await documentsOf(context);
-	const { profiles } = await profilesOf(context);
+	const documents = await follow(context, 'all-documents');
+	const people = await follow(context, 'people');
 	const sharedText = await openSharedText(props.document);
 	const buttons = $ref(NOTHING_TO_FORMAT);
 
@@ -91,7 +90,7 @@ export async function DocumentPage(props, context) {
 				showButtons();
 			},
 		});
-		othersCarets = showCarets({ layer: find('#carets'), sharedText, editor, nameOf: person => nameOf(profiles.value, person) });
+		othersCarets = showCarets({ layer: find('#carets'), sharedText, editor, nameOf: person => nameOf(people.value, person) });
 	}
 
 	const saveIfHidden = () => document.hidden && sharedText.saveNow();

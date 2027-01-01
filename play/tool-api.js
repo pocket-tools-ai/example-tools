@@ -310,7 +310,7 @@ function contextOf(code, run) {
 			listTopics: () => (run.reads.add('topics'), [...shared.members.keys()].filter(id => reads(id) || keptBy(id)).map(id => ({ kind: 'space', id, topicType: typeOf(id) }))),
 			operationsInOrder: topicId => (run.reads.add(topicId), copy(inOrder(readable(topicId)))),
 			allLogsForTopic: topicId => (run.reads.add(topicId), Object.entries(Object.groupBy(readable(topicId), ({ logId }) => logId)).map(([logId, log]) => ({ logId, author: logId, length: log.length }))),
-			getLog: (topicId, logId, start, end) => (run.reads.add(topicId), copy(readable(topicId).filter(op => op.logId === logId).slice(start, end))),
+			getLog: (topicId, logId, start, end) => (fail('getLog', topicId), run.reads.add(topicId), copy(readable(topicId).filter(op => op.logId === logId).slice(start, end))),
 			getMembers: topicId => (run.reads.add(topicId), reads(topicId) ? copy(shared.members.get(topicId) ?? []) : []),
 			readBlob: hash => {
 				if (!shared.bytes?.has(hash)) throw new Error('that blob is not here yet');
@@ -332,6 +332,7 @@ function contextOf(code, run) {
 			mutateTool: (name, input, options) => askOther('mutateTool', name, input, options),
 			createOperation: (topicId, type, payload, { blobs = [] } = {}) => {
 				fail('createOperation', topicId, type, payload);
+				if (run.grown.length === 1000) throw new Error('it may write 1000 operations at once');
 				if (!reads(topicId)) throw new Error('not in this private topic');
 				const get = hash => {
 					const { author, type, payload, blobs, rules } = opsOf(topicId).find(other => other.hash === hash) ?? {};

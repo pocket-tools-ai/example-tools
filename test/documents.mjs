@@ -1,5 +1,5 @@
-import assert from 'node:assert/strict'; import { call } from '../documents/functions/documents/index.js'; import { open } from './drive.mjs';
-const [theme, dark] = process.argv.slice(2); const t = await open('documents', theme, { dark: !!dark }); const { b, run, until, click, type, button, sim, op, allow, writeName } = t;
+import assert from 'node:assert/strict'; import { open } from './drive.mjs';
+const [theme, dark] = process.argv.slice(2); const t = await open('documents', theme, { dark: !!dark }); const { b, ask, run, until, click, type, button, sim, op, allow, writeName } = t;
 const keys = { Enter: 13, Backspace: 8, z: 90, b: 66 }; const CTRL = 2;
 /** Real keys, in whichever of the two pages has the focus. */
 const press = async (key, modifiers = 0) => { const event = { key, code: key, windowsVirtualKeyCode: keys[key], modifiers, ...(key === 'Enter' && { text: '\r' }) }; await b.sendCommand('Input.dispatchKeyEvent', { type: 'keyDown', ...event }); await b.sendCommand('Input.dispatchKeyEvent', { type: 'keyUp', ...event }); await b.pause(40); };
@@ -82,9 +82,7 @@ try {
 	const fromSnapshot = await openCounting(); await run('joan', 'w.top.shared.blobs.clear()'); const fromAll = await openCounting(); assert.ok(fromSnapshot < fromAll, `${fromSnapshot} pages with a snapshot, ${fromAll} without`); await sim('{}');
 
 	// What other tools are told, without Loro: the text of whoever had seen most of it.
-	const dump = await run('marta', 'return [...w.top.shared.ops]'); const logsOf = topicId => Map.groupBy(dump.find(([id]) => id === topicId)?.[1] ?? [], ({ logId }) => logId);
-	const ctx = { topic: (topicType, key = '') => `${topicType}/${key}`, allLogsForTopic: topicId => [...logsOf(topicId)].map(([logId, ops]) => ({ logId, author: logId, length: ops.length })), getLog: (topicId, logId, start, end) => logsOf(topicId).get(logId).slice(start, end) };
-	const plain = await run('joan', 'return [...$("#text").children].map(line => line.textContent).join("\\n")'); assert.deepEqual(call({}, ctx).documents.map(({ id, ...document }) => (assert.match(id, /^hash/), document)), [{ title: 'Acta de la reunió', text: plain }]); assert.equal(call({ text: 'REUNIO' }, ctx).documents.length, 1); assert.equal(call({ text: 'girafa' }, ctx).documents.length, 0);
+	const plain = await run('joan', 'return [...$("#text").children].map(line => line.textContent).join("\\n")'); assert.deepEqual((await ask('marta', 'documents', {})).documents.map(({ id, ...document }) => (assert.match(id, /^hash/), document)), [{ title: 'Acta de la reunió', text: plain }]); assert.equal((await ask('marta', 'documents', { text: 'REUNIO' })).documents.length, 1); assert.equal((await ask('marta', 'documents', { text: 'girafa' })).documents.length, 0);
 
 	// The last changed goes first, though a phone was a year ahead before it.
 	await sim('{ clock: { joan: 365 * 864e5 } }'); const other = await op('joan', 'documents/', 'add-document', { after: (await run('marta', 'return w.top.shared.ops.get("documents/").at(-1).hash')) }); await op('joan', 'documents/', 'rename-document', { document: other, title: 'Què ens emportem de viatge, per a tots cinc, si al final hi anem amb tren', after: other }); await op('joan', 'documents/', 'describe-document', { document: other, beginning: 'Passaports\nCarregadors\nCrema de sol, barrets i alguna cosa per llegir durant el camí, que és llarg', after: other });

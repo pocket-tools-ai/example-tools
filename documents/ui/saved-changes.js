@@ -1,12 +1,12 @@
 // Reads what was saved of a document, from its last snapshot on.
-import { allLogsForTopic, blobUrl, getLog, onNewOperations } from './__api.js';
+import { blobUrl, get, query } from './__api.js';
 import { fromBase64 } from './base64.js';
 import { decodeImportBlobMeta } from './lib/loro/index.js';
 
 // More than there are in a log between two snapshots, sum-ups among them.
 const PAGE = 200;
 
-const updatesOf = ops => ops.filter(({ type }) => type === 'change').map(({ payload }) => fromBase64(payload.update));
+const updatesOf = saved => saved.filter(({ update }) => update !== undefined).map(({ update }) => fromBase64(update));
 
 function isAlreadyIn(doc, update) {
 	try {
@@ -33,55 +33,58 @@ async function mergeSnapshot(doc, hash) {
  * what they do not have and then with each thing that is saved. Resolves, once all there was is
  * read, with how to stop.
  */
-export async function followSavedChanges(topicId, doc, onChanges) {
+export async function followSavedChanges(document, doc, onChanges) {
+	const savedIn = (log, from, to) => get(query('saved-in', { document, log, from, to }));
 	const readUpTo = new Map();
 
 	// Each log is read from its end back to what a snapshot has: what comes
 	// before that in the log is in the snapshot too.
-	async function readAll() {
+	async function readAll(lengths) {
 		const logs = await Promise.all(
-			(await allLogsForTopic(topicId)).map(async ({ logId, length }) => {
-				readUpTo.set(logId, length);
+			lengths.map(async ({ log, length }) => {
+				readUpTo.set(log, length);
 				const from = Math.max(0, length - PAGE);
-				return { logId, from, ops: await getLog(topicId, logId, from, length) };
+				return { log, from, saved: await savedIn(log, from, length) };
 			}),
 		);
-		for (const { ops } of logs) {
-			const summedUp = ops.findLast(({ blobs }) => blobs.length > 0);
-			if (summedUp) await mergeSnapshot(doc, summedUp.blobs[0]);
+		for (const { saved } of logs) {
+			const snapshot = saved.findLast(({ snapshot }) => snapshot)?.snapshot;
+			if (snapshot) await mergeSnapshot(doc, snapshot);
 		}
-		for (let { logId, from, ops } of logs) {
+		for (let { log, from, saved } of logs) {
 			for (;;) {
-				const all = updatesOf(ops);
+				const all = updatesOf(saved);
 				const updates = all.filter(update => !isAlreadyIn(doc, update));
 				onChanges({ updates, hasSnapshot: false });
 				if (from === 0 || updates.length < all.length) break;
 				const end = from;
 				from = Math.max(0, end - PAGE);
-				ops = await getLog(topicId, logId, from, end);
+				saved = await savedIn(log, from, end);
 			}
 		}
 	}
 
-	async function readNew({ logId, length }) {
-		const from = readUpTo.get(logId) ?? 0;
-		if (length <= from) return;
-		const ops = await getLog(topicId, logId, from, length);
-		readUpTo.set(logId, length);
-		onChanges({ updates: updatesOf(ops), hasSnapshot: ops.some(({ blobs }) => blobs.length > 0) });
+	async function readNew(lengths) {
+		for (const { log, length } of lengths) {
+			const from = readUpTo.get(log) ?? 0;
+			if (length <= from) continue;
+			const saved = await savedIn(log, from, length);
+			readUpTo.set(log, length);
+			onChanges({ updates: updatesOf(saved), hasSnapshot: saved.some(({ snapshot }) => snapshot) });
+		}
 	}
 
-	// One at a time, and heard from before the first, so that nothing in between is missed.
-	const readingAll = readAll();
-	let reading = readingAll;
-	const readNext = grown => {
-		const isRead = reading.then(() => readNew(grown));
-		// What one could not read, the next one reads.
-		reading = isRead.catch(() => {});
-	};
-	const stop = onNewOperations(grown => {
-		if (grown.topicId === topicId) readNext(grown);
+	return new Promise((resolve, reject) => {
+		// One at a time.
+		let reading = null;
+		const stop = query('logs-of', { document }, { onError: reject }).subscribe(lengths => {
+			if (!reading) {
+				reading = readAll(lengths);
+				reading.then(() => resolve(stop), reject);
+			} else {
+				// What one could not read, the next one reads.
+				reading = reading.then(() => readNew(lengths)).catch(console.warn);
+			}
+		});
 	});
-	await readingAll;
-	return stop;
 }

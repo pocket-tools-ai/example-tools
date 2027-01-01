@@ -1,6 +1,6 @@
 {
 	"name": "bring-in",
-	"description": "Writes here the habits of the tool this one was cloned from, if there are none here. The app asks the person first",
+	"description": "Writes here the habits of the tool this one was cloned from, if there are none here. The app asks the person first. There may be more than fits in a mutation: then it gives the `next` to call it again with",
 	"inputSchema": {
 		"type": "object",
 		"additionalProperties": false,
@@ -10,7 +10,50 @@
 		"properties": {
 			"original": {
 				"type": "string"
+			},
+			"next": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": [
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer"
+					},
+					"habit": {
+						"type": "string"
+					},
+					"daysDone": {
+						"type": "integer"
+					}
+				}
 			}
 		}
+	},
+	"outputSchema": {
+		"anyOf": [
+			{
+				"type": "null"
+			},
+			{
+				"type": "object",
+				"additionalProperties": false,
+				"required": [
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer"
+					},
+					"habit": {
+						"type": "string"
+					},
+					"daysDone": {
+						"type": "integer"
+					}
+				}
+			}
+		]
 	}
 }
