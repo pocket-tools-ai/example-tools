@@ -1,32 +1,8 @@
-// A function cannot import: `inOrder` is as in ui/lib/logs.js, and `columnsFrom`
-// as in ui/board.js.
-function inOrder(logs) {
-	const known = new Set(logs.flatMap(log => log.ops.map(op => op.hash)));
-	const timeOf = new Map();
-	const waiting = logs.map(({ ops }) => ({ ops, next: 0, last: -Infinity }));
-	for (let moved = true; moved; ) {
-		moved = false;
-		for (const log of waiting) {
-			while (log.next < log.ops.length) {
-				const op = log.ops[log.next];
-				const named = Object.values(op.payload).filter(value => known.has(value));
-				if (named.some(hash => !timeOf.has(hash))) break;
-				log.last = Math.max(op.timestamp, log.last + 1, ...named.map(hash => timeOf.get(hash) + 1));
-				timeOf.set(op.hash, log.last);
-				log.next++;
-				moved = true;
-			}
-		}
-	}
-	return logs
-		.flatMap(log => log.ops)
-		.filter(op => timeOf.has(op.hash))
-		.sort((a, b) => timeOf.get(a.hash) - timeOf.get(b.hash) || (a.hash < b.hash ? -1 : 1));
-}
-
 const byPosition = (a, b) => a.position - b.position || (a.hash < b.hash ? -1 : 1);
 
-function columnsFrom(ops) {
+// Operations come after those they name, so a card is always here before what
+// is about it, unless it was removed.
+export function query(_input, ctx) {
 	// Nobody writes the first ones, or two people opening an empty board would each make theirs.
 	const columns = new Map([['todo', 'Per fer'], ['doing', 'Fent'], ['done', 'Fet']].map(([id, name]) => [id, { id, name }]));
 	const removedColumns = new Map();
@@ -44,7 +20,7 @@ function columnsFrom(ops) {
 		Object.assign(card, { column, position });
 	};
 
-	for (const { hash, type, payload } of ops) {
+	for (const { hash, type, payload } of ctx.operationsInOrder(ctx.topic('board'))) {
 		if (type === 'add-column') columns.set(hash, { id: hash, name: payload.name.trim() });
 		if (type === 'edit-column' && columns.has(payload.column)) {
 			Object.assign(columns.get(payload.column), { name: payload.name.trim(), lastEdit: hash });
@@ -81,22 +57,4 @@ function columnsFrom(ops) {
 
 	const cardsOf = ({ id }) => [...cards.values()].filter(({ column }) => column === id).sort(byPosition);
 	return [...columns.values()].map(column => ({ ...column, cards: cardsOf(column) }));
-}
-
-function readColumns(topicId, ctx) {
-	const logs = ctx.allLogsForTopic(topicId).map(log => ({ ops: ctx.getLog(topicId, log.logId, 0, log.length) }));
-	return columnsFrom(inOrder(logs));
-}
-
-function cardsFrom(ctx) {
-	const topicId = ctx.topic('board');
-	const cards = new Map(readColumns(topicId, ctx).flatMap(column => column.cards.map(card => [card.hash, card])));
-	return { topicId, cards };
-}
-
-const known = ({ hash, title, done, due }) => ({ id: hash, title, done, ...(due && { due }) });
-
-export function call({ done }, ctx) {
-	const { cards } = cardsFrom(ctx);
-	return { tasks: [...cards.values()].filter(card => done === undefined || card.done === done).map(known) };
 }

@@ -1,18 +1,17 @@
-import { me, offerApp, readOnly } from './__api.js';
-import { boardOf, boardTopic, editCard, findCard, moveCard, placeIn } from './board.js';
+import { offerApp, readOnly } from './__api.js';
+import { editCard, findCard, moveCard, placeIn } from './board.js';
 import { isPast } from './days.js';
 import { editInPlace } from './edited-in-place.js';
-import { avatarOf, nameOf, offerToIntroduceMyself, profilesOf } from './lib/profiles.js';
+import { avatarOf, myId, nameOf, offerToIntroduceMyself } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import { confirmDestructive, detailNavbarClass, emptyScreen, escaped, leaveIfStillHere, write } from './lib/screens.js';
 import { openMenu } from './menu.js';
-
-const myId = await me();
 
 // Everything is changed where it is read.
 export async function Card(props, context) {
 	const { $h, $theme } = context;
-	const { columns } = await boardOf(context);
-	const { profiles } = await profilesOf(context);
+	const columns = await follow(context, 'columns');
+	const people = await follow(context, 'people');
 	const cardNow = () => findCard(columns.value, props.card);
 
 	const { rememberTyped, saveOnChange, leaveOnEnter } = editInPlace(context, {
@@ -55,12 +54,12 @@ export async function Card(props, context) {
 			text: `«${escaped(card.title)}» desapareixerà per a tothom.`,
 			action: 'Esborra',
 			onConfirm: async () => {
-				if (await write(boardTopic, 'remove-card', { card: card.hash })) leaveIfStillHere(context);
+				if (await write('remove-card', { card: card.hash })) leaveIfStillHere(context);
 			},
 		});
 
 	// Who has it may not have said who they are.
-	const people = ({ person }) => [...new Set([myId, ...profiles.value.keys(), person])].filter(Boolean);
+	const assignable = ({ person }) => [...new Set([myId, ...Object.keys(people.value.profiles), person])].filter(Boolean);
 	const inCapital = text => text[0].toUpperCase() + text.slice(1);
 
 	const row = (title, value) => $h`
@@ -85,10 +84,10 @@ export async function Card(props, context) {
 					</a>
 				</li>
 				<li>${row('Qui ho fa', $h`
-					${card.person && avatarOf($h, profiles.value, card.person)}
+					${card.person && avatarOf($h, people.value, card.person)}
 					<div class="input"><select name="person" aria-label="Qui ho fa" disabled=${readOnly} @input=${rememberTyped} @change=${saveOnChange}>
 						<option value="">Ningú</option>
-						${people(card).map(person => $h`<option key=${person} value=${person}>${inCapital(nameOf(profiles.value, person))}</option>`)}
+						${assignable(card).map(person => $h`<option key=${person} value=${person}>${inCapital(nameOf(people.value, person))}</option>`)}
 					</select></div>`)}</li>
 				<li>${row('Data límit', $h`
 					<div class="input"><input type="date" name="due" class=${card.due && !card.done && isPast(card.due) ? 'text-color-red' : ''} min="2000-01-01" max="2099-12-31" aria-label="Data límit" disabled=${readOnly} @input=${rememberTyped} @change=${saveOnChange} /></div>`)}</li>
