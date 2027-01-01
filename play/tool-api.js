@@ -350,6 +350,7 @@ function contextOf(code, run) {
 				return hash;
 			},
 			createSpace: topicType => {
+				fail('createSpace', topicType);
 				const topicId = `${topicType}/space${++shared.count}`;
 				shared.members.set(topicId, [{ member: who, access: 'manage' }]);
 				run.changedMembers.push(topicId);

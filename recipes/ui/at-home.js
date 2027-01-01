@@ -1,12 +1,5 @@
-import { callAll } from './__api.js';
 import { amountText } from './amounts.js';
 import { plainText } from './recipes.js';
-
-/** What the person's other tools say there is at home, and which of them say it. */
-export async function askWhatIsAtHome() {
-	const answers = (await callAll('stock', {})).filter(({ output }) => output);
-	return { items: answers.flatMap(({ output }) => output.items), tools: answers.map(({ tool }) => tool.name) };
-}
 
 const IN_SMALLER_UNITS = { kg: ['g', 1000], l: ['ml', 1000], dl: ['ml', 100], cl: ['ml', 10] };
 const SHORT_UNITS = { gram: 'g', grams: 'g', quilo: 'kg', quilos: 'kg', kilo: 'kg', kilos: 'kg', litre: 'l', litres: 'l' };

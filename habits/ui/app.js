@@ -1,9 +1,9 @@
 import { manifest, readOnly } from './__api.js';
-import { bringIn } from './bring-in.js';
 import { WEEKDAYS, daysAfter, longDay, today, weekdayOf } from './days.js';
 import { dayButtons } from './day-buttons.js';
 import { HabitPage } from './habit-page.js';
-import { allHabits, followMyTopics, habitWith, isPlannedOn, isWeekdayPlanned, markOrUnmark, redrawWithHabits } from './habits.js';
+import { allHabits, habitWith, isPlannedOn, isWeekdayPlanned, markOrUnmark, redrawWithHabits } from './habits.js';
+import { bringInFromTheOriginal } from './lib/from-the-original.js';
 import { emptyScreen, firstNavbarClass, startApp } from './lib/screens.js';
 import { NewHabit } from './new-habit.js';
 import { daysText, streaksOf } from './progress.js';
@@ -109,8 +109,6 @@ function Today(props, context) {
 		</div>`;
 }
 
-await followMyTopics();
-
 startApp({
 	colors: { primary: '#0b8a63' },
 	// The habits are private: a link to one would open nothing for anyone else.
@@ -122,4 +120,4 @@ startApp({
 	],
 });
 
-bringIn();
+bringInFromTheOriginal();

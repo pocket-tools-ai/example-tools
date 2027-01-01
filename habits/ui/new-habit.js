@@ -1,7 +1,6 @@
 import { WEEKDAYS } from './days.js';
 import { dayButtons } from './day-buttons.js';
-import { addHabit } from './habits.js';
-import { confirmDiscard, navbarClass, saveClass } from './lib/screens.js';
+import { confirmDiscard, navbarClass, saveClass, write } from './lib/screens.js';
 
 const EVERY_DAY = WEEKDAYS.map(({ weekday }) => weekday);
 
@@ -24,7 +23,7 @@ export function NewHabit(props, context) {
 	const save = async () => {
 		if (!canSave()) return;
 		saving.value = true;
-		const saved = await addHabit({ name: habitName.value.trim(), weekdays: weekdays.value });
+		const saved = await write('add-habit', { name: habitName.value.trim(), weekdays: weekdays.value });
 		saving.value = false;
 		if (saved) leave();
 	};

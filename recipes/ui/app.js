@@ -1,8 +1,9 @@
-import { callOne, manifest, readOnly } from './__api.js';
+import { get, manifest, mutate, query, readOnly } from './__api.js';
 import { amountText, ingredientsFor } from './amounts.js';
-import { askWhatIsAtHome, atHomeOf } from './at-home.js';
-import { bringIn } from './bring-in.js';
+import { atHomeOf } from './at-home.js';
 import { goneScreen } from './gone-screen.js';
+import { bringInFromTheOriginal } from './lib/from-the-original.js';
+import { follow } from './lib/queries.js';
 import {
 	confirmDestructive,
 	detailNavbarClass,
@@ -18,7 +19,7 @@ import {
 } from './lib/screens.js';
 import { pictureOf } from './pictures.js';
 import { RecipeForm } from './recipe-form.js';
-import { hasInTitleOrIngredients, peopleText, recipesOf, recipesTopic } from './recipes.js';
+import { byTitle, hasInTitleOrIngredients, peopleText } from './recipes.js';
 import { servingsRow } from './servings.js';
 
 const { name } = await manifest();
@@ -28,7 +29,7 @@ document.title = name;
 
 async function RecipeList(props, context) {
 	const { $h, $ref, $theme } = context;
-	const { recipes } = await recipesOf(context);
+	const recipes = await follow(context, 'all-recipes');
 	const searched = $ref('');
 
 	const recipeRow = recipe => $h`
@@ -47,7 +48,7 @@ async function RecipeList(props, context) {
 		emptyScreen($h, { id: 'empty', iosIcon: 'book', mdIcon: 'menu_book', text: readOnly ? 'Encara no hi ha cap recepta.' : 'Encara no hi ha cap recepta. Toca + per escriure la primera.' });
 
 	const foundRecipes = () => {
-		const found = recipes.value.filter(recipe => hasInTitleOrIngredients(recipe, searched.value));
+		const found = recipes.value.filter(recipe => hasInTitleOrIngredients(recipe, searched.value)).sort(byTitle);
 		return found.length > 0
 			? $h`<div key="recipes" class=${`list media-list list-strong inset list-dividers-ios ${$theme.md ? 'no-chevron' : ''}`}><ul id="recipes">${found.map(recipeRow)}</ul></div>`
 			: emptyScreen($h, { id: 'not-found', iosIcon: 'search', mdIcon: 'search', text: `Cap recepta no té «${searched.value}».` });
@@ -90,7 +91,7 @@ async function RecipeList(props, context) {
 
 async function Recipe(props, context) {
 	const { $h, $ref, $theme } = context;
-	const { recipes } = await recipesOf(context);
+	const recipes = await follow(context, 'all-recipes');
 	// Only on this screen: the recipe stays for as many as it was written.
 	const chosenServings = $ref(null);
 	const atHome = $ref(null);
@@ -99,7 +100,7 @@ async function Recipe(props, context) {
 	const askAtHome = async () => {
 		isAsking.value = true;
 		try {
-			const answer = await askWhatIsAtHome();
+			const answer = await get(query('at-home'));
 			if (answer.tools.length > 0) atHome.value = answer;
 			else toast('Cap altra eina no ha dit què tens a casa');
 		} catch (error) {
@@ -115,7 +116,7 @@ async function Recipe(props, context) {
 			text: `«${escaped(recipe.title)}» desapareixerà per a tothom.`,
 			action: 'Esborra',
 			onConfirm: async () => {
-				if (await write(recipesTopic, 'remove-recipe', { recipe: recipe.hash })) leaveIfStillHere(context);
+				if (await write('remove-recipe', { recipe: recipe.hash })) leaveIfStillHere(context);
 			},
 		});
 
@@ -212,7 +213,7 @@ async function Recipe(props, context) {
 
 async function Shopping(props, context) {
 	const { $h, $f7router, $ref, $theme, $onBeforeUnmount } = context;
-	const { recipes } = await recipesOf(context);
+	const recipes = await follow(context, 'all-recipes');
 	const recipe = recipes.value.find(({ hash }) => hash === props.recipe);
 	// Its link opens it with neither.
 	const { servings = recipe?.servings, athome: atHome } = props;
@@ -237,7 +238,7 @@ async function Shopping(props, context) {
 		if (!canAdd()) return;
 		isAdding.value = true;
 		try {
-			await callOne('add-tasks', { titles: chosen.value.map(one => [one.name, amountText(one)].filter(Boolean).join(', ')) });
+			await mutate('add-to-shopping-list', { ingredients: chosen.value.map(one => [one.name, amountText(one)].filter(Boolean).join(', ')) });
 			toast('Afegit a la compra');
 			leave();
 		} catch (error) {
@@ -299,4 +300,4 @@ startApp({
 	],
 });
 
-bringIn();
+bringInFromTheOriginal();
