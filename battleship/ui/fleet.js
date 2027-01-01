@@ -1,5 +1,3 @@
-import { sha256 } from './sha256.js';
-
 // Where ships can be, and what a shot does to them. A place is `{ cell, vertical }`,
 // `cell` being its first, 0–63, left to right and top to bottom. `ships` are four
 // places, in the order of `SHIP_LENGTHS`.
@@ -22,8 +20,6 @@ function fits(ships, ship, place) {
 	const taken = cellsOfShips(ships).filter((_, other) => other !== ship).flat();
 	return !cellsAt(place, SHIP_LENGTHS[ship]).some(cell => taken.some(other => areTouching(cell, other)));
 }
-
-export const areWellPlaced = ships => ships.every((place, ship) => fits(ships, ship, place));
 
 /** The closest to `wanted` where the ship fits, or where it was if there is no room. */
 export function closestPlace(ships, ship, wanted) {
@@ -51,12 +47,6 @@ export function shuffledShips() {
 	return ships;
 }
 
-export function resultOfShot(ships, earlierCells, cell) {
-	const hitShip = cellsOfShips(ships).find(cells => cells.includes(cell));
-	if (!hitShip) return 'water';
-	return hitShip.every(other => other === cell || earlierCells.includes(other)) ? 'sunk' : 'hit';
-}
-
 /** The cells of each ship that is known to be sunk, from the shots at it. */
 export function sunkShipsFrom(shots) {
 	const hits = shots.filter(({ result }) => result === 'hit' || result === 'sunk').map(({ cell }) => cell);
@@ -74,8 +64,3 @@ export function sunkShipsFrom(shots) {
 
 /** Without it, trying every fleet there can be would find the one of a promise. */
 export const newSalt = () => [...crypto.getRandomValues(new Uint8Array(16))].map(byte => byte.toString(16).padStart(2, '0')).join('');
-
-/** Changing how this is written would make cheaters of all who promised before. */
-export function promiseOf({ ships, salt }) {
-	return sha256([salt, ...ships.map(({ cell, vertical }) => `${cell}${vertical ? 'v' : 'h'}`)].join(' '));
-}

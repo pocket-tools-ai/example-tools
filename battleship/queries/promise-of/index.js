@@ -1,5 +1,8 @@
-// `crypto.subtle` does the same, but a browser may keep it from a page that it
-// does not count as secure, as one shown inside an app can be.
+// Changing how this is written would make cheaters of all who promised before.
+export function query({ ships, salt }) {
+	return sha256([salt, ...ships.map(({ cell, vertical }) => `${cell}${vertical ? 'v' : 'h'}`)].join(' '));
+}
+
 const primes = Array.from({ length: 312 }, (_, number) => number).filter(number => {
 	for (let divisor = 2; divisor * divisor <= number; divisor++) if (number % divisor === 0) return false;
 	return number > 1;
@@ -11,7 +14,8 @@ const INITIAL_STATE = primes.slice(0, 8).map(prime => firstBitsAfterPoint(Math.s
 const rotated = (word, bits) => (word >>> bits) | (word << (32 - bits));
 
 function paddedWords(text) {
-	const bytes = new TextEncoder().encode(text);
+	// It has only letters and numbers.
+	const bytes = [...text].map(letter => letter.charCodeAt(0));
 	const padded = new DataView(new ArrayBuffer(Math.ceil((bytes.length + 9) / 64) * 64));
 	bytes.forEach((byte, at) => padded.setUint8(at, byte));
 	padded.setUint8(bytes.length, 0x80);
@@ -20,7 +24,7 @@ function paddedWords(text) {
 }
 
 /** The SHA-256 of a text, in hexadecimal. */
-export function sha256(text) {
+function sha256(text) {
 	const words = paddedWords(text);
 	let state = INITIAL_STATE;
 	for (let block = 0; block < words.length; block += 16) {

@@ -1,13 +1,11 @@
-import { me } from './__api.js';
 import { boardOf } from './board.js';
 import { cellsOfShips, SHIP_LENGTHS, sunkShipsFrom } from './fleet.js';
-import { avatarOf, introduceMyself, nameOf, profilesOf } from './lib/profiles.js';
+import { avatarOf, introduceMyself, myId, nameOf } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import { navbarClass } from './lib/screens.js';
-import { canShoot, followMatchesWith, historyWith, isGoingOn, isMyTurn, isRequest, playWith, redrawWithMatches, shootAt } from './my-matches.js';
 import { myFleet } from './my-fleets.js';
+import { canShoot, followMatchesWith, historyWith, isGoingOn, isMyTurn, isRequest, playWith, redrawWithMatches, shootAt } from './my-matches.js';
 import { PlaceShips } from './place-ships.js';
-
-const myId = await me();
 
 const RESULTS = { water: 'aigua', hit: 'tocat', sunk: 'enfonsat' };
 
@@ -22,7 +20,7 @@ function statusOf(match, theirName) {
 	if (match.isOver) return { title: resultText(match, theirName), more: honestyText(match, theirName) };
 	if (isRequest(match)) return { title: `${theirName} vol jugar` };
 	if (!match.isJoined) return { title: `Esperant ${theirName}`, more: 'Quan posi els seus vaixells, farà el primer tret.' };
-	if (!myFleet(match.fleetOf.get(myId))) return { title: 'Falten els teus vaixells', more: 'Obre l’eina al mòbil on els vas posar.' };
+	if (!myFleet(match.fleetOf[myId])) return { title: 'Falten els teus vaixells', more: 'Obre l’eina al mòbil on els vas posar.' };
 	if (!canShoot(match)) return { title: `Esperant ${theirName}`, more: 'Quan obri l’eina sabràs si has tocat res.' };
 	return { title: 'Et toca: tria on dispares', more: match.shots.length > 0 ? lastShotsText(match) : 'Comences tu.' };
 }
@@ -50,8 +48,8 @@ function shipsDrawn(ships, shots) {
 /** What this person can see of the other's: those sunk, and all once revealed. */
 function theirShips(match, other) {
 	const shots = shotsOf(match, myId);
-	const reveal = match.reveals.get(other);
-	return reveal ? shipsDrawn(reveal.payload.ships, shots) : sunkShipsFrom(shots).map(cells => ({ cells, isSunk: true }));
+	const reveal = match.reveals[other];
+	return reveal ? shipsDrawn(reveal.ships, shots) : sunkShipsFrom(shots).map(cells => ({ cells, isSunk: true }));
 }
 
 /** How long each of the other's ships is, and whether it is sunk. */
@@ -67,7 +65,7 @@ function theirShipsLeft(match) {
 export async function Match(props, context) {
 	const { $h, $ref } = context;
 	const other = props.player;
-	const { profiles } = await profilesOf(context);
+	const people = await follow(context, 'people');
 	await followMatchesWith(other);
 	redrawWithMatches(context);
 
@@ -101,7 +99,7 @@ export async function Match(props, context) {
 
 	const player = (person, won, isNext) => $h`
 		<div class=${`player display-flex align-items-center ${isNext ? 'player-next' : ''}`} key=${person}>
-			${avatarOf($h, profiles.value, person)}
+			${avatarOf($h, people.value, person)}
 			<div class="player-won">${won}</div>
 		</div>`;
 
@@ -112,7 +110,7 @@ export async function Match(props, context) {
 		const [mine, theirs] = [shotsOf(match, myId), shotsOf(match, other)];
 		const marks = marksOf(mine);
 		if (aim.value !== null && canShoot(match)) marks.set(aim.value, 'aim');
-		const myShips = match.reveals.get(myId)?.payload.ships ?? myFleet(match.fleetOf.get(myId))?.ships ?? [];
+		const myShips = match.reveals[myId]?.ships ?? myFleet(match.fleetOf[myId])?.ships ?? [];
 		const left = theirShipsLeft(match);
 		return $h`
 		<div class="game display-flex flex-direction-column align-items-center" key="boards">
@@ -136,7 +134,7 @@ export async function Match(props, context) {
 		const { now, previous, mine, theirs } = historyWith(other);
 		const match = matchNow();
 		const isPlacing = !match || isRequest(match);
-		const theirName = nameOf(profiles.value, other);
+		const theirName = nameOf(people.value, other);
 		const { title, more } = statusOf(match, theirName);
 		// Whoever plays again at once would leave the other without knowing how it ended.
 		const lastResult = now && isRequest(now) && previous && `${resultText(previous, theirName)} l’última partida. `;

@@ -1,6 +1,6 @@
 // Stand-in for the app's tool API: whoever is in the page's iframes shares one
 // store, in memory, and the tool's own rules accept or refuse what is written.
-// `top.sim` makes it go wrong, for tests: `{ delay, clock: { marta: ms }, fails: (method, ...args) => boolean }`.
+// `top.sim` makes it go wrong, for tests: `{ delay, apart: count, clock: { marta: ms }, fails: (method, ...args) => boolean }`.
 const address = new URLSearchParams(location.search);
 export const readOnly = address.get('readOnly') === '1';
 const who = readOnly ? null : (address.get('as') ?? 'me');
@@ -267,7 +267,9 @@ function inOrder(ops) {
 	return ops.filter(({ hash }) => timeOf.has(hash)).sort((a, b) => timeOf.get(a.hash) - timeOf.get(b.hash) || (a.hash < b.hash ? -1 : 1));
 }
 
-const readable = topicId => opsOf(topicId).filter(({ logId, position }) => reads(topicId) || position < (keptBy(topicId)?.[logId] ?? 0));
+// With `sim.apart`, what others have written since that count has not arrived yet.
+const hasArrived = ({ logId, hash }) => logId === who || sim().apart === undefined || !(Number(hash.slice(4)) > sim().apart);
+const readable = topicId => opsOf(topicId).filter(hasArrived).filter(({ logId, position }) => reads(topicId) || position < (keptBy(topicId)?.[logId] ?? 0));
 
 // The same bytes have the same one.
 function hashOf(base64) {
