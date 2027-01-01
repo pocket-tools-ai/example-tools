@@ -23,16 +23,18 @@ A calendar everyone who has it shares. One public topic, `topic('events')`:
 Anyone may edit or remove any event, as on a calendar on the fridge. To let
 only its author, compare `ctx.get(event).author` with `op.author` in both rules.
 
-Other tools reach the events by the hash of their `add-event` as `id`: `functions/events`
-lists those between two days, `functions/event` gives one, and `functions/add-event`,
-`functions/change-event` and `functions/remove-event` add, change and remove one with the same
-operations as the page. `external-functions/events.json`, word for word the same definition,
-asks the other tools for theirs.
+`queries/all-events` works out the events, and all the rest starts from it. Each thing a person
+does is a mutation: `add-event`, `edit-event`, `remove-event`.
 
-**In a clone.** A clone starts empty. When whoever cloned it opens it, `ui/bring-in.js` asks the tool
-it was cloned from for all the events, with
-`functions/export-calendar`, whose definition is also in `external-functions/`, for the clone to call it on the
-original. The app asks the person first.
+Other tools reach the events by the hash of their `add-event` as `id`: `manifest.json` exports
+`queries/events`, which lists those between two days, and `mutations/add-event`.
+`queries/events-of-others` asks the other tools for theirs, with `external-queries/events.json`,
+word for word the definition of `events`.
+
+**In a clone.** A clone starts empty. When whoever cloned it opens it, `mutations/bring-in` asks the
+tool it was cloned from for all the events, with
+`queries/export-calendar`, whose definition is also in its `external-queries/`. The app asks the
+person first.
 In a tool of your own, give it a name and a description of its own, the same in both places: with
 these, it would ask every other tool that started from this example. Once people have it, never change
 them, or the clones there are no longer find it. When there is something new to keep, export it
@@ -46,30 +48,28 @@ Framework7's core, with nothing on top, loaded as the global `Framework7` from
 - **A component for each screen**: a function given `props` and a context, that
   returns the function that draws it with `$h`. What is in `${…}` is always text,
   never markup. Docs: https://framework7.io/docs/router-component
-- **`topicStores` for the data** (`lib/logs.js`). Say once what a type of topic
-  works out from its operations: `const eventsOf = topicStores('events', { events: eventsFrom })`.
-  A component opens it, `const { events } = await eventsOf(context)`, which waits for
-  what the device has, then reads `events.value` as it draws and redraws whenever it
-  changes. It closes by itself.
+- **`follow` for the data** (`lib/queries.js`). A component asks for what a query gives,
+  `const events = await follow(context, 'all-events')`, which waits for what the device has, then
+  reads `events.value` as it draws and redraws whenever it changes. It stops by itself.
+  What is worked out from the operations is always in a query, never in the page.
 - **Routes to move between screens**. Opening something is a link,
   `<a href=${`/event/${event.hash}/`}>`, and what is after `:` in the route's path reaches the
   component as a prop (`props.event`). A popup is a route too.
-- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` for
-  an operation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
+- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` to
+  run a mutation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
   `emptyScreen`, and the classes of the bars. `lib/look.css` is what every tool's look has in common.
 
 What to keep to:
 
-- **The order is `inOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
-  and its owner can set it. `topicStores` gives operations after those before
-  them in their author's log and after those their payload names by hash. So
-  one pass is enough to work things out, and an operation that must come after
-  another names it.
-- **Open topics at the top of a component, never inside the function it
+- **The order is `operationsInOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
+  and its owner can set it. It gives operations after those before them in their
+  author's log and after those their payload names by hash. So one pass is enough
+  to work things out, and an operation that must come after another names it.
+- **Follow queries at the top of a component, never inside the function it
   returns**, which runs on every redraw. Draw only from `.value`s and props; what
   is only of the screen is a `$ref`.
-- **Handlers only write.** The screen changes when the operation comes back
-  through the topic, never by hand.
+- **Handlers only run mutations**, one for each thing the person does. The screen changes
+  when a query gives something else, never by hand.
 - **Writing takes time and can fail.** A second tap meanwhile does nothing, what
   was typed stays if it fails, and the person may have gone elsewhere by the
   time it ends (`leaveIfStillHere`).
@@ -107,11 +107,11 @@ Patterns this one shows, to reuse:
   screen, inside `days.js`: never `toISOString()`, which can give the day before.
 - **Framework7's calendar in the page** (`$onMounted` in `Month`): it draws
   itself, so it is told what changed, and its handlers are attached once made.
-- **Reading the person's other tools** (`readOthers`): by itself, for the
+- **Reading the person's other tools** (`followOthers`): by itself, for the
   month on screen, each event with the tool it came from. The first time, the app
   asks the person which may answer.
-- **A function cannot import**: each `functions/*/index.js` but `add-event` has its own
-  copy of `inOrder` and of what `eventsFrom` does. Change them together.
+- **What two need is a query**: there is no `import` in `queries/` and `mutations/`, so what
+  several start from is a query of its own, which they call with `ctx.query(…)`.
 
 ## The look: each platform's own
 

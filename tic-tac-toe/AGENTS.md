@@ -26,11 +26,10 @@ Tic-tac-toe for two. Two public topic types:
 The first screen is the matches: first those someone has started and this person
 has not moved in, then those waiting for them; + chooses someone for another. Two people have one match at a time.
 
-`functions/games` gives other tools the matches of the person with each of the others,
-as the first page finds them, by the profiles: whether each is over and who won, or
-whose turn it is. Matches are only made by playing, so no function adds or changes one.
-It has its own copy of `inOrder`, `matchesOfPair` and `standingOf`, for a function
-cannot import: change them together.
+`queries/matches-with` works out the matches with another person. There is one mutation, `move`,
+which starts a match if there is none and looks at whose turn it is. `manifest.json` exports
+`queries/games`: with each of the others, whether each match is over and who won, or whose turn
+it is. Matches are only made by playing, so nothing that adds one is exported.
 
 ## How it is built
 
@@ -40,30 +39,28 @@ Framework7's core, with nothing on top, loaded as the global `Framework7` from
 - **A component for each screen**: a function given `props` and a context, that
   returns the function that draws it with `$h`. What is in `${…}` is always text,
   never markup. Docs: https://framework7.io/docs/router-component
-- **`topicStores` for the data** (`lib/logs.js`). Say once what a type of topic
-  works out from its operations: `const profilesOf = topicStores('profiles', { profiles: latestProfiles })`.
-  A component opens it, `const { profiles } = await profilesOf(context)`, which waits for
-  what the device has, then reads `profiles.value` as it draws and redraws whenever it
-  changes. It closes by itself.
+- **`follow` for the data** (`lib/queries.js`). A component asks for what a query gives,
+  `const people = await follow(context, 'people')`, which waits for what the device has, then
+  reads `people.value` as it draws and redraws whenever it changes. It stops by itself.
+  What is worked out from the operations is always in a query, never in the page.
 - **Routes to move between screens**. Opening something is a link,
   `<a href=${`/with/${person}/`}>`, and what is after `:` in the route's path reaches the
   component as a prop (`props.player`). A popup is a route too.
-- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` for
-  an operation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
+- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` to
+  run a mutation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
   `emptyScreen`, and the classes of the bars. `lib/look.css` is what every tool's look has in common.
 
 What to keep to:
 
-- **The order is `inOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
-  and its owner can set it. `topicStores` gives operations after those before
-  them in their author's log and after those their payload names by hash. So
-  one pass is enough to work things out, and an operation that must come after
-  another names it.
-- **Open topics at the top of a component, never inside the function it
+- **The order is `operationsInOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
+  and its owner can set it. It gives operations after those before them in their
+  author's log and after those their payload names by hash. So one pass is enough
+  to work things out, and an operation that must come after another names it.
+- **Follow queries at the top of a component, never inside the function it
   returns**, which runs on every redraw. Draw only from `.value`s and props; what
   is only of the screen is a `$ref`.
-- **Handlers only write.** The screen changes when the operation comes back
-  through the topic, never by hand.
+- **Handlers only run mutations**, one for each thing the person does. The screen changes
+  when a query gives something else, never by hand.
 - **Writing takes time and can fail.** A second tap meanwhile does nothing, what
   was typed stays if it fails, and the person may have gone elsewhere by the
   time it ends (`leaveIfStillHere`).
@@ -93,7 +90,7 @@ Patterns this one shows, to reuse:
 
 - **People** (`lib/profiles.js`): the names and pictures of whoever has said who
   they are. The app knows both, and gives them if the person lets it
-  (`external-functions/identity.json`, whose words never change); nobody else can
+  (`mutations/introduce-me/external-queries/identity.json`, whose words never change); nobody else can
   ask theirs, so each publishes a copy in `topic('profiles')`. `offerToIntroduceMyself`
   asks on opening, since nobody can play with who is not in the list, and
   `introduceMyself` again before playing, for who said no.

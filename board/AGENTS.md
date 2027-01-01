@@ -44,22 +44,23 @@ word. A renamed `done` is still `done`.
 - `set-profile` `{ name }`, with at most one picture in `blobs`: a copy of who
   someone is in the app, or a name they wrote. The latest one counts.
 
+`queries/columns` works out the columns with their cards, and all the rest starts from it. Each
+thing a person does is a mutation, such as `move-card` or `rename-column`.
+
 Other tools reach the cards as tasks, each by the hash of its `add-card` as `id`:
-`functions/tasks` lists them, done or not, `functions/task` gives one with its notes,
-`functions/add-tasks` adds cards to the first column, and `functions/change-task` and
-`functions/remove-task` change or remove one with the same `edit-card` and `remove-card` as
-the page. `functions/events` gives those with a day. Columns and who does each card stay
-in the tool: another tool has nothing to do with them.
+`manifest.json` exports `queries/tasks`, which lists them, done or not, `queries/events`, those
+with a day, and `mutations/add-tasks`, which adds cards to the first column. Columns and who
+does each card stay in the tool: another tool has nothing to do with them.
 
 In `ui/`, `board.js` works the columns out and says where a card goes,
 `board-page.js` and `card-page.js` are the two pages, `carrying.js` moves a card with the finger,
 `edited-in-place.js` saves what is changed where it is read, `one-line-form.js` is the form
 for a new card or column, `menu.js` each platform's menu, and `days.js` how a day is said.
 
-**In a clone.** A clone starts empty. When whoever cloned it opens it, `ui/bring-in.js` asks the tool
-it was cloned from for the columns and the cards, with their notes and days, with
-`functions/export-board`, whose definition is also in `external-functions/`, for the clone to call it on the
-original. The app asks the person first. Who does each card stays: they may not be in the clone.
+**In a clone.** A clone starts empty. When whoever cloned it opens it, `mutations/bring-in` asks the
+tool it was cloned from for the columns and the cards, with their notes and days, with
+`queries/export-board`, whose definition is also in its `external-queries/`. The app asks the
+person first. Who does each card stays: they may not be in the clone.
 In a tool of your own, give it a name and a description of its own, the same in both places: with
 these, it would ask every other tool that started from this example. Once people have it, never change
 them, or the clones there are no longer find it. When there is something new to keep, export it
@@ -73,30 +74,28 @@ Framework7's core, with nothing on top, loaded as the global `Framework7` from
 - **A component for each screen**: a function given `props` and a context, that
   returns the function that draws it with `$h`. What is in `${…}` is always text,
   never markup. Docs: https://framework7.io/docs/router-component
-- **`topicStores` for the data** (`lib/logs.js`). Say once what a type of topic
-  works out from its operations: `const boardOf = topicStores('board', { columns: columnsFrom })`.
-  A component opens it, `const { columns } = await boardOf(context)`, which waits for
-  what the device has, then reads `columns.value` as it draws and redraws whenever it
-  changes. It closes by itself.
+- **`follow` for the data** (`lib/queries.js`). A component asks for what a query gives,
+  `const columns = await follow(context, 'columns')`, which waits for what the device has, then
+  reads `columns.value` as it draws and redraws whenever it changes. It stops by itself.
+  What is worked out from the operations is always in a query, never in the page.
 - **Routes to move between screens**. Opening something is a link,
   `<a href=${`/card/${card.hash}/`}>`, and what is after `:` in the route's path reaches the
   component as a prop (`props.card`). A popup is a route too.
-- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` for
-  an operation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
+- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` to
+  run a mutation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
   `emptyScreen`, and the classes of the bars. `lib/look.css` is what every tool's look has in common.
 
 What to keep to:
 
-- **The order is `inOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
-  and its owner can set it. `topicStores` gives operations after those before
-  them in their author's log and after those their payload names by hash. So
-  one pass is enough to work things out, and an operation that must come after
-  another names it.
-- **Open topics at the top of a component, never inside the function it
+- **The order is `operationsInOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
+  and its owner can set it. It gives operations after those before them in their
+  author's log and after those their payload names by hash. So one pass is enough
+  to work things out, and an operation that must come after another names it.
+- **Follow queries at the top of a component, never inside the function it
   returns**, which runs on every redraw. Draw only from `.value`s and props; what
   is only of the screen is a `$ref`.
-- **Handlers only write.** The screen changes when the operation comes back
-  through the topic, never by hand.
+- **Handlers only run mutations**, one for each thing the person does. The screen changes
+  when a query gives something else, never by hand.
 - **Writing takes time and can fail.** A second tap meanwhile does nothing, what
   was typed stays if it fails, and the person may have gone elsewhere by the
   time it ends (`leaveIfStillHere`).
@@ -140,7 +139,7 @@ Patterns this one shows, to reuse:
   is not in the operations yet.
 - **The same without carrying**: the row `Columna` of a card's page moves it to the top, the
   bottom or another column, for who cannot do a long press.
-- **Things that are there without anybody writing them** (`columnsFrom`): the first three
+- **Things that are there without anybody writing them** (`queries/columns`): the first three
   columns have fixed ids, so two people who open an empty board at once do not make six.
 - **Removing what has things inside**: the operation says where they go, instead of
   moving them one by one, and what arrives late follows. Two people who remove the last two
@@ -152,7 +151,7 @@ Patterns this one shows, to reuse:
   one in view, and the form says which.
 - **People** (`lib/profiles.js`): the names and pictures of whoever has said who
   they are. The app knows both, and gives them if the person lets it
-  (`external-functions/identity.json`, whose words never change); nobody else can
+  (`mutations/introduce-me/external-queries/identity.json`, whose words never change); nobody else can
   ask theirs, so each publishes a copy in `topic('profiles')`. `offerToIntroduceMyself`
   asks before the first card someone adds or takes on, never only to look, and goes on without.
   `refreshMyProfile` copies again each time the tool opens. Show people with
@@ -160,8 +159,8 @@ Patterns this one shows, to reuse:
   two with the same name.
 - **Days are text**, compared and sorted as they are. A `Date` is only for the
   screen, inside `days.js`: never `toISOString()`, which can give the day before.
-- **A function cannot import**: those in `functions/` have their own copy of `inOrder`
-  and of `columnsFrom`, word for word. Change them together.
+- **What two need is a query**: there is no `import` in `queries/` and `mutations/`, so what
+  several start from is a query of its own, which they call with `ctx.query(…)`.
 
 ## The look: each platform's own
 

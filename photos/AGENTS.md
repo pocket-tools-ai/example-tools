@@ -22,9 +22,8 @@ Photo albums, each readable only by the people in it. Three topic types:
   where it was taken said, `2026-03-14T10:22:05`.
 - `remove-photo` `{ photo }`: only the photo's author may.
 - `tell-membership` `{ member, isIn, after? }`: written by who leaves, before going, and
-  by whoever adds them again. Who is in is what `topicMembers` says; this
-  tells it to `functions/photos`, which cannot ask, and to a device that opens
-  again on an album it left. `after` is the last one about the same person.
+  by whoever adds them again. Who is in is what `getMembers` says; this
+  tells it to a device that opens again on an album it left. `after` is the last one about the same person.
 
 `topic('people')`, public, one for the whole tool:
 
@@ -43,10 +42,11 @@ Everyone in an album is added with `manage`, so that anyone can add more people 
 no album depends on who started it. The app would let them remove others too,
 which this tool does not offer.
 
-`functions/photos` gives other tools the thumbnails of the albums the person is in, `functions/photo`
-one photo whole, and `functions/remove-photo` removes one of the person's. `functions/albums` and
-`functions/album` give the albums, by the id of their topic, and `functions/change-album` renames one.
-None adds a photo or an album: a function cannot `storeBlob` nor `createSpace`.
+`queries/all-albums` gives the albums with their photos and who is in, and `bundles` who can be
+added. Each thing a person does is a mutation, such as `add-person` or `leave-album`.
+
+`manifest.json` exports `queries/photos`, the thumbnails of the albums the person is in, and
+`queries/albums`. Nothing that adds a photo is exported: it is given files, which only a page has.
 
 In `ui/`: `albums.js` works the albums out and starts, joins and leaves them,
 `people.js` has who can be added, `uploads.js` the photos on their way, `pictures.js`
@@ -62,30 +62,28 @@ Framework7's core, with nothing on top, loaded as the global `Framework7` from
 - **A component for each screen**: a function given `props` and a context, that
   returns the function that draws it with `$h`. What is in `${…}` is always text,
   never markup. Docs: https://framework7.io/docs/router-component
-- **`topicStores` for the data** (`lib/logs.js`). Say once what a type of topic
-  works out from its operations: `const bundlesOf = topicStores('people', { bundles: latestBundles })`.
-  A component opens it, `const { bundles } = await bundlesOf(context)`, which waits for
-  what the device has, then reads `bundles.value` as it draws and redraws whenever it
-  changes. It closes by itself. Albums are not read so: see `albums.js` below.
+- **`follow` for the data** (`lib/queries.js`). A component asks for what a query gives,
+  `const bundles = await follow(context, 'bundles')`, which waits for what the device has, then
+  reads `bundles.value` as it draws and redraws whenever it changes. It stops by itself.
+  What is worked out from the operations is always in a query, never in the page.
 - **Routes to move between screens**. Opening something is a link,
   `<a href=${`/album/${encodeURIComponent(topicId)}/`}>`, and what is after `:` in the route's path reaches the
   component as a prop (`props.topicId`). A popup is a route too.
-- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` for
-  an operation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
+- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` to
+  run a mutation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
   `emptyScreen`, and the classes of the bars. `lib/look.css` is what every tool's look has in common.
 
 What to keep to:
 
-- **The order is `inOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
-  and its owner can set it. `topicStores` gives operations after those before
-  them in their author's log and after those their payload names by hash. So
-  one pass is enough to work things out, and an operation that must come after
-  another names it.
-- **Open topics at the top of a component, never inside the function it
+- **The order is `operationsInOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
+  and its owner can set it. It gives operations after those before them in their
+  author's log and after those their payload names by hash. So one pass is enough
+  to work things out, and an operation that must come after another names it.
+- **Follow queries at the top of a component, never inside the function it
   returns**, which runs on every redraw. Draw only from `.value`s and props; what
   is only of the screen is a `$ref`.
-- **Handlers only write.** The screen changes when the operation comes back
-  through the topic, never by hand.
+- **Handlers only run mutations**, one for each thing the person does. The screen changes
+  when a query gives something else, never by hand.
 - **Writing takes time and can fail.** A second tap meanwhile does nothing, what
   was typed stays if it fails, and the person may have gone elsewhere by the
   time it ends (`leaveIfStillHere`).
@@ -115,18 +113,17 @@ What to keep to:
 
 Patterns this one shows, to reuse:
 
-- **Private topics whose number is not known beforehand** (`albums.js`): one store of
+- **Private topics whose number is not known beforehand** (`albums.js`): one query gives
   all of them, followed while the tool is open, since the first page shows them
   all. A component calls `redrawWithAlbums(context)` and draws from `shownAlbums()` or
-  `albumOf(topicId)`. `listTopics()` says nothing when it changes: whoever starts or
-  joins an album calls `findAlbums`.
+  `albumOf(topicId)`.
 - **Adding someone to a private topic** (`addPeople`): `invite` in public, then `addMember`
   with their bundle, last, so that whatever fails can be tried again whole. A bundle
   runs out, and the person is told who was left. One that is someone else's
   is refused.
 - **Leaving a private topic** (`leaveAlbum`): said in it before going, since nothing can
   be written after, and taken back if going fails.
-- **Blobs of a private topic** are stored for it, `storeBlob(…, { topic: topicId })`, or the
+- **Blobs of a private topic** are stored for it, `ctx.storeBlob(…, { topic: album })`, or the
   operation that names them is refused.
 - **Many files at once** (`uploads.js`): one at a time, going on whatever page is
   open, with how many are done. What is no picture is said, and what could not
@@ -143,7 +140,7 @@ Patterns this one shows, to reuse:
   a `fab` with `fab-buttons`, and the camera's is an input with `capture`.
 - **People** (`lib/profiles.js`): the names and pictures of whoever has said who
   they are. The app knows both, and gives them if the person lets it
-  (`external-functions/identity.json`, whose words never change); nobody else can
+  (`mutations/introduce-me/external-queries/identity.json`, whose words never change); nobody else can
   ask theirs, so each publishes a copy in `topic('profiles')`. `offerToIntroduceMyself`
   asks on opening, since nobody can add who has not said it.
   `refreshMyProfile` copies again each time the tool opens. Show people with
@@ -154,8 +151,8 @@ Patterns this one shows, to reuse:
   stays if it could not be saved.
 - **`scenarios.json` cannot name blobs**, so it has no `add-photo` that is accepted, nor a
   `remove-photo`: `check` notes both as never accepted, and that is as it should be.
-- **A function cannot import**: each `functions/*/index.js` has its own copy of
-  `inOrder` and of what `albumFrom` does. Change them together.
+- **What two need is a query**: there is no `import` in `queries/` and `mutations/`, so what
+  several start from is a query of its own, which they call with `ctx.query(…)`.
 
 ## The look: each platform's own
 

@@ -31,21 +31,22 @@ remove anything, as in a kitchen.
 What has run out stays, with 0, to be bought again. It loses its `expires`, for
 what is bought next will have another; that is worked out, not written.
 
-`functions/stock` gives other tools what there is, or what has run out, and `functions/events` the days on
-which something expires. `functions/stock-item` gives one, even at 0, and `add-stock-item`,
-`change-stock-item` (by how much more or less, as `change-quantity`) and `remove-stock-item` write
-the same operations as the page, after the last change of the item. `external-functions/add-tasks.json` puts what has run out on
-a list of another tool, and `external-functions/recipes.json` asks what can be made
-with something.
+`queries/items` works out what there is, and all the rest starts from it. Each thing a person
+does is a mutation, such as `change-quantity`.
+
+`manifest.json` exports `queries/stock`, what there is, or what has run out, `queries/events`,
+the days on which something expires, and `mutations/add-stock-item`.
+`mutations/add-to-shopping-list` puts what has run out on a list of another tool, and
+`queries/recipes-with` asks what can be made with something.
 
 In `ui/`, `items.js` works the items out, `quantity-taps.js` gathers the taps on
 the steppers, `quantities.js` has the units, their steps and how a number is
 written and read, and `days.js` when something expires.
 
-**In a clone.** A clone starts empty. When whoever cloned it opens it, `ui/bring-in.js` asks the tool
-it was cloned from for each thing and how much there is of it, with
-`functions/export-pantry`, whose definition is also in `external-functions/`, for the clone to call it on the
-original. The app asks the person first.
+**In a clone.** A clone starts empty. When whoever cloned it opens it, `mutations/bring-in` asks the
+tool it was cloned from for each thing and how much there is of it, with
+`queries/export-pantry`, whose definition is also in its `external-queries/`. The app asks the
+person first.
 In a tool of your own, give it a name and a description of its own, the same in both places: with
 these, it would ask every other tool that started from this example. Once people have it, never change
 them, or the clones there are no longer find it. When there is something new to keep, export it
@@ -59,30 +60,28 @@ Framework7's core, with nothing on top, loaded as the global `Framework7` from
 - **A component for each screen**: a function given `props` and a context, that
   returns the function that draws it with `$h`. What is in `${…}` is always text,
   never markup. Docs: https://framework7.io/docs/router-component
-- **`topicStores` for the data** (`lib/logs.js`). Say once what a type of topic
-  works out from its operations: `const itemsOf = topicStores('items', { items: itemsFrom })`.
-  A component opens it, `const { items } = await itemsOf(context)`, which waits for
-  what the device has, then reads `items.value` as it draws and redraws whenever it
-  changes. It closes by itself.
+- **`follow` for the data** (`lib/queries.js`). A component asks for what a query gives,
+  `const items = await follow(context, 'items')`, which waits for what the device has, then
+  reads `items.value` as it draws and redraws whenever it changes. It stops by itself.
+  What is worked out from the operations is always in a query, never in the page.
 - **Routes to move between screens**. Opening something is a link,
   `<a href=${`/item/${item.hash}/`}>`, and what is after `:` in the route's path reaches the
   component as a prop (`props.item`). A popup is a route too.
-- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` for
-  an operation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
+- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` to
+  run a mutation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
   `emptyScreen`, and the classes of the bars. `lib/look.css` is what every tool's look has in common.
 
 What to keep to:
 
-- **The order is `inOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
-  and its owner can set it. `topicStores` gives operations after those before
-  them in their author's log and after those their payload names by hash. So
-  one pass is enough to work things out, and an operation that must come after
-  another names it.
-- **Open topics at the top of a component, never inside the function it
+- **The order is `operationsInOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
+  and its owner can set it. It gives operations after those before them in their
+  author's log and after those their payload names by hash. So one pass is enough
+  to work things out, and an operation that must come after another names it.
+- **Follow queries at the top of a component, never inside the function it
   returns**, which runs on every redraw. Draw only from `.value`s and props; what
   is only of the screen is a `$ref`.
-- **Handlers only write.** The screen changes when the operation comes back
-  through the topic, never by hand.
+- **Handlers only run mutations**, one for each thing the person does. The screen changes
+  when a query gives something else, never by hand.
 - **Writing takes time and can fail.** A second tap meanwhile does nothing, what
   was typed stays if it fails, and the person may have gone elsewhere by the
   time it ends (`leaveIfStillHere`).
@@ -121,7 +120,7 @@ Patterns this one shows, to reuse:
   number never jumps; if it fails it is said and taken back. It is the one
   thing shown that is not in the operations yet. A row changes section only once
   it is written, never under a finger that is still tapping.
-- **Each change names the one it follows** (`changeOf`), so it comes after it even if
+- **Each change names the one it follows**: the mutation finds it, so the change comes after it even if
   that one came from a phone whose clock is ahead.
 - **A page where everything is changed where it is read** (`Item`): each field has the
   `name` of what it changes. Leaving it saves it, Enter too; what is being typed is
@@ -130,15 +129,14 @@ Patterns this one shows, to reuse:
 - **Framework7's stepper and searchbar with our own data**: the stepper has its classes
   but not `stepper-init`, which would keep a number of its own, and the searchbar
   has `data-custom-search`, so the list is filtered as it is drawn.
-- **Asking the person's other tools when they tap for it**: `callOne` to write
-  (`addToShoppingList`) and `callAll` to read (`askForRecipes`), with which tool each
+- **Asking the person's other tools when they tap for it**: a mutation to write
+  (`add-to-shopping-list`) and a query to read, once, with `get` (`recipes-with`), with which tool each
   recipe came from. That something was put on a list is only remembered while
   the tool is open.
 - **Days are text**, compared and sorted as they are. A `Date` is only for the
   screen, inside `days.js`: never `toISOString()`, which can give the day before.
-- **A function cannot import**: `functions/stock/index.js` and
-  `functions/events/index.js` each have their own copy of `inOrder` and of what
-  `itemsFrom` does. Change them together.
+- **What two need is a query**: there is no `import` in `queries/` and `mutations/`, so what
+  several start from is a query of its own, which they call with `ctx.query(…)`.
 
 ## The look: each platform's own
 

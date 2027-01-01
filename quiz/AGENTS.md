@@ -46,17 +46,14 @@ taken for the points. That is fine among friends, and not for an exam.
 all the messages and what the host decides, without drawing anything, `game.js` draws a
 game, and `app.js` has the list, the page of a quiz and the invitation.
 
-`functions/quizzes` gives other tools the quizzes, `functions/quiz` one with its
-questions and how each time it was played ended, and `functions/add-quiz`,
-`functions/change-quiz` and `functions/remove-quiz` let them add one and change or
-remove one of the person's: the rules keep that to its author. Each has its own copy of
-`inOrder` and of what `quizzesFrom` does, for a function cannot import: change them
-together.
+`queries/all-quizzes` works out the quizzes and how each time they were played ended. Each thing
+a person does is a mutation, such as `edit-quiz` or `add-result`. `manifest.json` exports
+`queries/quizzes` and `mutations/add-quiz`.
 
-**In a clone.** A clone starts empty. When whoever cloned it opens it, `ui/bring-in.js` asks the tool
-it was cloned from for the quizzes, with their questions, with
-`functions/export-quizzes`, whose definition is also in `external-functions/`, for the clone to call it on the
-original. The app asks the person first. How those played ended stays: it is of the people who played.
+**In a clone.** A clone starts empty. When whoever cloned it opens it, `mutations/bring-in` asks the
+tool it was cloned from for the quizzes, with their questions, with
+`queries/export-quizzes`, whose definition is also in its `external-queries/`. The app asks the
+person first. How those played ended stays: it is of the people who played.
 In a tool of your own, give it a name and a description of its own, the same in both places: with
 these, it would ask every other tool that started from this example. Once people have it, never change
 them, or the clones there are no longer find it. When there is something new to keep, export it
@@ -70,30 +67,28 @@ Framework7's core, with nothing on top, loaded as the global `Framework7` from
 - **A component for each screen**: a function given `props` and a context, that
   returns the function that draws it with `$h`. What is in `${…}` is always text,
   never markup. Docs: https://framework7.io/docs/router-component
-- **`topicStores` for the data** (`lib/logs.js`). Say once what a type of topic
-  works out from its operations: `const quizzesOf = topicStores('quizzes', { quizzes: quizzesFrom })`.
-  A component opens it, `const { quizzes } = await quizzesOf(context)`, which waits for
-  what the device has, then reads `quizzes.value` as it draws and redraws whenever it
-  changes. It closes by itself.
+- **`follow` for the data** (`lib/queries.js`). A component asks for what a query gives,
+  `const quizzes = await follow(context, 'all-quizzes')`, which waits for what the device has, then
+  reads `quizzes.value` as it draws and redraws whenever it changes. It stops by itself.
+  What is worked out from the operations is always in a query, never in the page.
 - **Routes to move between screens**. Opening something is a link,
   `<a href=${`/quiz/${quiz.hash}/`}>`, and what is after `:` in the route's path reaches the
   component as a prop (`props.quiz`). A popup is a route too.
-- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` for
-  an operation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
+- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` to
+  run a mutation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
   `emptyScreen`, and the classes of the bars. `lib/look.css` is what every tool's look has in common.
 
 What to keep to:
 
-- **The order is `inOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
-  and its owner can set it. `topicStores` gives operations after those before
-  them in their author's log and after those their payload names by hash. So
-  one pass is enough to work things out, and an operation that must come after
-  another names it.
-- **Open topics at the top of a component, never inside the function it
+- **The order is `operationsInOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
+  and its owner can set it. It gives operations after those before them in their
+  author's log and after those their payload names by hash. So one pass is enough
+  to work things out, and an operation that must come after another names it.
+- **Follow queries at the top of a component, never inside the function it
   returns**, which runs on every redraw. Draw only from `.value`s and props; what
   is only of the screen is a `$ref`.
-- **Handlers only write.** The screen changes when the operation comes back
-  through the topic, never by hand.
+- **Handlers only run mutations**, one for each thing the person does. The screen changes
+  when a query gives something else, never by hand.
 - **Writing takes time and can fail.** A second tap meanwhile does nothing, what
   was typed stays if it fails, and the person may have gone elsewhere by the
   time it ends (`leaveIfStillHere`).
@@ -150,7 +145,7 @@ Patterns this one shows, to reuse:
 - **A rule cannot import**: `add-quiz` and `edit-quiz` have the same `isPlayable`. Change them together.
 - **People** (`lib/profiles.js`): the names and pictures of whoever has said who
   they are. The app knows both, and gives them if the person lets it
-  (`external-functions/identity.json`, whose words never change); nobody else can
+  (`mutations/introduce-me/external-queries/identity.json`, whose words never change); nobody else can
   ask theirs, so each publishes a copy in `topic('profiles')`. `introduceMyself` asks before
   hosting or playing, which cannot be done without, and `offerToIntroduceMyself` before
   saving a first quiz, which can.

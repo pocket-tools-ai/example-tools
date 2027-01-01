@@ -32,23 +32,24 @@ already booked would no longer be of its slots.
 - `set-profile` `{ name }`, with at most one picture in `blobs`: a copy of who
   someone is in the app, or a name they wrote. The latest one counts.
 
-`functions/events` gives other tools the slots that the person has, and never those of
-the others: it is what they have to attend to. `external-functions/events.json`, word
-for word the same definition, asks what they have elsewhere.
+`queries/slots-booked` works out the things and who has each slot, and all the rest starts from
+it. `mutations/book-slot` looks again at whether the slot is free as it writes, and says what
+happened.
 
-Other tools also have the things and the bookings: `functions/resources` and `resource`
-(with the slots of a day, and whether each is free), `add-resource` and `remove-resource`;
-`functions/bookings` (whoever has each slot, between two days), `booking`, `add-booking`, which
-books only a free slot, and `remove-booking`. Neither can be changed, as on the page.
+`manifest.json` exports `queries/events`, the slots that the person has, and never those of the
+others: it is what they have to attend to. Other tools also have `resources`, the things,
+`bookings`, whoever has each slot between two days, and the mutations `add-resource` and
+`add-booking`, which books only a free slot. `queries/my-events-during` asks what the person has
+elsewhere, with `external-queries/events.json`, word for word the definition of `events`.
 
 In `ui/`, `bookings.js` works out whose each slot is, `slots.js` which slots a thing has
 and when they are over, `days.js` has the week and writes days, `other-tools.js` asks what
 else the person has, `new-thing.js` is the form and `app.js` has the screens.
 
-**In a clone.** A clone starts empty. When whoever cloned it opens it, `ui/bring-in.js` asks the tool
-it was cloned from for the things there are to book, with their hours, with
-`functions/export-things-to-book`, whose definition is also in `external-functions/`, for the clone to call it on the
-original. The app asks the person first. The bookings stay: they are of whoever made them.
+**In a clone.** A clone starts empty. When whoever cloned it opens it, `mutations/bring-in` asks the
+tool it was cloned from for the things there are to book, with their hours, with
+`queries/export-things-to-book`, whose definition is also in its `external-queries/`. The app asks the
+person first. The bookings stay: they are of whoever made them.
 In a tool of your own, give it a name and a description of its own, the same in both places: with
 these, it would ask every other tool that started from this example. Once people have it, never change
 them, or the clones there are no longer find it. When there is something new to keep, export it
@@ -62,29 +63,27 @@ Framework7's core, with nothing on top, loaded as the global `Framework7` from
 - **A component for each screen**: a function given `props` and a context, that
   returns the function that draws it with `$h`. What is in `${…}` is always text,
   never markup. Docs: https://framework7.io/docs/router-component
-- **`topicStores` for the data** (`lib/logs.js`). Say once what a type of topic
-  works out from its operations: `const bookingsOf = topicStores('bookings', { things: thingsFrom, bookings: bookingsFrom })`.
-  A component opens it, `const { things, bookings } = await bookingsOf(context)`, which waits for
-  what the device has, then reads `bookings.value` as it draws and redraws whenever it
-  changes. It closes by itself.
+- **`follow` for the data** (`lib/queries.js`). A component asks for what a query gives,
+  `const booked = await follow(context, 'slots-booked')`, which waits for what the device has, then
+  reads `booked.value` as it draws and redraws whenever it changes. It stops by itself.
+  What is worked out from the operations is always in a query, never in the page.
 - **Routes to move between screens**. Opening something is a link,
   `<a href="/mine/">`. A popup is a route too.
-- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` for
-  an operation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
+- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` to
+  run a mutation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
   `emptyScreen`, and the classes of the bars. `lib/look.css` is what every tool's look has in common.
 
 What to keep to:
 
-- **The order is `inOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
-  and its owner can set it. `topicStores` gives operations after those before
-  them in their author's log and after those their payload names by hash. So
-  one pass is enough to work things out, and an operation that must come after
-  another names it.
-- **Open topics at the top of a component, never inside the function it
+- **The order is `operationsInOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
+  and its owner can set it. It gives operations after those before them in their
+  author's log and after those their payload names by hash. So one pass is enough
+  to work things out, and an operation that must come after another names it.
+- **Follow queries at the top of a component, never inside the function it
   returns**, which runs on every redraw. Draw only from `.value`s and props; what
   is only of the screen is a `$ref`.
-- **Handlers only write.** The screen changes when the operation comes back
-  through the topic, never by hand.
+- **Handlers only run mutations**, one for each thing the person does. The screen changes
+  when a query gives something else, never by hand.
 - **Writing takes time and can fail.** A second tap meanwhile does nothing, what
   was typed stays if it fails, and the person may have gone elsewhere by the
   time it ends (`leaveIfStillHere`).
@@ -112,11 +111,11 @@ What to keep to:
 
 Patterns this one shows, to reuse:
 
-- **What only one can have, without a server** (`bookingsFrom`): two people may book the
+- **What only one can have, without a server** (`queries/slots-booked`): two people may book the
   same slot before either sees the other's, and no rule can prevent it: a rule
   sees the operations that its own names, not what else there is, and must answer
-  the same on every device. So both are valid, and each slot has a queue: the first in
-  `inOrder` has it, on every device alike. Who has a slot may still change when an
+  the same on every device. So both are valid, and each slot has a queue: the first that
+  `operationsInOrder` gives has it, on every device alike. Who has a slot may still change when an
   earlier booking arrives from a phone that was offline. That order can come down to
   the phones' clocks, so one that is behind, or set back on purpose, goes first.
 - **Who lost is told** (`lostBooking`), at the top of the first screen, until the slot
@@ -131,22 +130,21 @@ Patterns this one shows, to reuse:
 - **Asking the person's other tools as they book** (`myEventsDuring`): only what is at
   that same time warns, with the tool it came from, and they may book anyway.
   What lasts all day does not. No answer never stops them. The questions may stay
-  open a while, so what they were about is looked at again before writing.
+  open a while, so `mutations/book-slot` looks again as it writes.
 - **A week with the look of Framework7's calendar**, which only draws whole months: its
   classes, drawn by us, so it needs no code to keep it up to date.
 - **What a popup made is shown behind it**: `NewThing` tells the app `thingAdded` with its
   hash, and the first screen picks it.
 - **People** (`lib/profiles.js`): the names and pictures of whoever has said who
   they are. The app knows both, and gives them if the person lets it
-  (`external-functions/identity.json`, whose words never change); nobody else can
+  (`mutations/introduce-me/external-queries/identity.json`, whose words never change); nobody else can
   ask theirs, so each publishes a copy in `topic('profiles')`. `offerToIntroduceMyself`
   asks before the first booking, never only to look, and goes on without.
   `refreshMyProfile` copies again each time the tool opens. Show people with
   `avatarOf` and `nameOf`, which says "tu" for this person and tells apart
   two with the same name.
-- **A function cannot import**: each `functions/*/index.js` has its own copy of
-  `inOrder` and of what `bookingsFrom` does, and the rules of `add-thing` and `book-slot`
-  of which slots there are. Change them together with `ui/bookings.js` and `ui/slots.js`.
+- **What two need is a query**: there is no `import` in `queries/` and `mutations/`, so what
+  several start from is a query of its own, which they call with `ctx.query(…)`.
 
 ## The look: each platform's own
 

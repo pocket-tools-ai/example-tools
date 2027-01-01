@@ -47,12 +47,13 @@ A conversation is a group once anything about a group was written in it, or whil
 more than two are in it, as those made before groups had names are. One without a
 name, and one of two, is called after the others in it.
 
-`functions/conversations` gives other tools the conversations the person is in, `functions/messages`
-the newest messages and `functions/message` one; `functions/add-message` sends one and
-`functions/remove-message` deletes one of the person's. A function cannot ask the app who is in a
-conversation, so they go by who was invited and who wrote in it, and cannot `createSpace`, so none
-starts a conversation. Each `functions/*/index.js` has its own copy of `inOrder` and of what
-`conversationFrom` and `groupFrom` do: change them together.
+`queries/newest-of` gives who is in a conversation and its newest messages, and `group-of` what
+it is called. They are apart because the name may be thousands of messages back, and reading
+all of them takes longer. Each thing a person does is a mutation, such as `take-out`, which
+tells it and does it at once or not at all.
+
+`manifest.json` exports `queries/conversations`, those the person is in, `queries/messages`, the
+newest ones, and `mutations/add-message`.
 
 What the app cannot do today, so do not offer it:
 
@@ -61,7 +62,7 @@ What the app cannot do today, so do not offer it:
   change it: if adding fails they are left out, and each removal makes the next
   ones to be added weigh more, until the app cannot add anyone.
 - **Keep what is said later from who left by themself.** Their device can still read
-  it, unlike when an admin removes them. `conversationFrom` does not show it.
+  it, unlike when an admin removes them. `queries/newest-of` does not show it.
 
 ## How it is built
 
@@ -76,30 +77,28 @@ what a group is called, and `picture.js` a chosen picture made small.
 - **A component for each screen**: a function given `props` and a context, that
   returns the function that draws it with `$h`. What is in `${…}` is always text,
   never markup. Docs: https://framework7.io/docs/router-component
-- **`topicStores` for the data** (`lib/logs.js`). Say once what a type of topic
-  works out from its operations: `const peopleOf = topicStores('people', { people: peopleFrom })`.
-  A component opens it, `const { people } = await peopleOf(context)`, which waits for
-  what the device has, then reads `people.value` as it draws and redraws whenever it
-  changes. It closes by itself.
+- **`follow` for the data** (`lib/queries.js`). A component asks for what a query gives,
+  `const bundles = await follow(context, 'bundles')`, which waits for what the device has, then
+  reads `bundles.value` as it draws and redraws whenever it changes. It stops by itself.
+  What is worked out from the operations is always in a query, never in the page.
 - **Routes to move between screens**. Opening something is a link,
   `<a href=${`/conversation/${encodeURIComponent(topicId)}/`}>`, and what is after `:` in the route's path reaches the
   component as a prop (`props.topicId`). A popup is a route too.
-- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` for
-  an operation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
+- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` to
+  run a mutation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
   `emptyScreen`, and the classes of the bars. `lib/look.css` is what every tool's look has in common.
 
 What to keep to:
 
-- **The order is `inOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
-  and its owner can set it. `topicStores` gives operations after those before
-  them in their author's log and after those their payload names by hash. So
-  one pass is enough to work things out, and an operation that must come after
-  another names it.
-- **Open topics at the top of a component, never inside the function it
+- **The order is `operationsInOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
+  and its owner can set it. It gives operations after those before them in their
+  author's log and after those their payload names by hash. So one pass is enough
+  to work things out, and an operation that must come after another names it.
+- **Follow queries at the top of a component, never inside the function it
   returns**, which runs on every redraw. Draw only from `.value`s and props; what
   is only of the screen is a `$ref`.
-- **Handlers only write.** The screen changes when the operation comes back
-  through the topic, never by hand.
+- **Handlers only run mutations**, one for each thing the person does. The screen changes
+  when a query gives something else, never by hand.
 - **Writing takes time and can fail.** A second tap meanwhile does nothing, what
   was typed stays if it fails, and the person may have gone elsewhere by the
   time it ends (`leaveIfStillHere`).
@@ -137,25 +136,25 @@ What to keep to:
 
 Patterns this one shows, to reuse:
 
-- **`openHistory` for what is too long to hold whole** (`lib/history.js`): the
-  newest messages, and `older()` for a page more. All that was read is shown.
+- **What is too long to hold whole** (`followConversation`): `queries/newest-of` gives the newest
+  messages, `count` of each author, and `older()` follows it with more. All that was read is shown.
 - **`followGroup` for something written long ago** (`group.js`): the name may be thousands
   of messages back, so each log is read whole once, a page at a time, keeping only
   what is about the group.
 - **Telling before doing** (`takeOut`): nothing someone writes after leaving is taken in, nor
   does what is written after removing them reach them, so `tell-membership` goes first, and is
   taken back if it could not be done.
-- **Out, or not known yet** (`conversationFrom`): `getMembers` is empty for a moment
+- **Out, or not known yet** (`queries/newest-of`): `getMembers` is empty for a moment
   each time the tool opens, and for ever for who was removed. What they were told tells them apart.
-- **A picture someone chooses** (`picture.js`): a square JPEG drawn on a canvas, stored with
-  `storeBlob(…, { topic })` of the conversation, or its operation is refused.
+- **A picture someone chooses** (`picture.js`): a square JPEG drawn on a canvas, which the mutation stores
+  with `ctx.storeBlob(…, { topic })` of the conversation, or its operation is refused.
 - **Adding someone to a private topic** (`addPeople`): `invite` in public, and
   `addMember` with their bundle last: whoever is in without an invite never knows,
   and is no longer offered to be added again. Each person may fail alone, since a
   bundle runs out: the rest go on, and the person is told who was left.
 - **People** (`lib/profiles.js`): the names and pictures of whoever has said who
   they are. The app knows both, and gives them if the person lets it
-  (`external-functions/identity.json`, whose words never change); nobody else can
+  (`mutations/introduce-me/external-queries/identity.json`, whose words never change); nobody else can
   ask theirs, so each publishes a copy in `topic('profiles')`. `offerToIntroduceMyself`
   asks on opening, since nobody can write to who has not said it, and
   `introduceMyself` again before starting a conversation, for who said no.
@@ -165,8 +164,8 @@ Patterns this one shows, to reuse:
 - **Nobody checks who people say they are**: two with the same name show how
   their id begins, a bundle that is someone else's is refused, and an invite to
   a conversation this device was not added to does not show.
-- **`listTopics()` says nothing when it changes**: whoever starts or joins a
-  conversation calls `listConversations`, and the list hears it with `onConversationsChanged`.
+- **Being invited is enough to be in** (`joinThoseInvitedTo`): `queries/invites` gives the
+  conversations this device does not follow yet, and the page runs `join-conversation` for each.
 - **Staying at the newest message** unless the person has scrolled up.
 - **Notifications** (`notifications/`): of an invite too, since nothing said in a
   conversation reaches who has not joined it. They are not rules.

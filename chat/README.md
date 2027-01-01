@@ -14,6 +14,6 @@ Private conversations between those who have it.
 
 With the person's other tools:
 
-- **Gives** the conversations (`conversations`) and their newest messages (`messages`, `message`)
-- **Lets** them send a message (`add-message`) and delete one of the person's (`remove-message`)
+- **Gives** the conversations (`conversations`) and their newest messages (`messages`)
+- **Lets** them send a message (`add-message`)
 - **Asks** who the person is (`identity`)

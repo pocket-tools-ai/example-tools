@@ -10,8 +10,8 @@ Questions for everyone who has it to decide together.
 
 With the person's other tools:
 
-- **Gives** the polls with their results (`polls`, `poll`)
-- **Lets** them ask, vote, close and remove a poll (`add-poll`, `change-poll`, `remove-poll`)
+- **Gives** the polls with their results (`polls`)
+- **Lets** them ask something (`add-poll`)
 - **Asks** them what the person has on the days there are to choose from (`events`)
 - **Puts** the day that won in their calendar (`add-event`)
 - **Asks** who the person is (`identity`)

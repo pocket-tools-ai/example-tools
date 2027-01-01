@@ -10,7 +10,6 @@ A calendar that everyone who has it shares.
 With the person's other tools:
 
 - **Gives** the events between two days (`events`)
-- **Gives** one of them (`event`)
-- **Lets** them add one (`add-event`), change it (`change-event`) and remove it (`remove-event`)
+- **Lets** them add one (`add-event`)
 - **Asks** them for the events they have (`events`)
 - **Brings in**, when it is a clone just made, all the events, from the tool it was cloned from (`export-calendar`)

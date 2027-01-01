@@ -35,7 +35,7 @@ http
 			const code = ['queries', 'mutations', 'rules'].flatMap(inTool).filter(file => /\.(js|json)$/.test(file));
 			return response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(code));
 		}
-		const from = { '__api.js': path.join(root, 'play/tool-api.js'), 'manifest.json': path.join(root, tool, 'manifest.json') }[file] ?? path.join(root, tool, /^(rules|functions|external-functions|queries|mutations)\//.test(file) ? '' : 'ui', file);
+		const from = { '__api.js': path.join(root, 'play/tool-api.js'), 'manifest.json': path.join(root, tool, 'manifest.json') }[file] ?? path.join(root, tool, /^(rules|queries|mutations)\//.test(file) ? '' : 'ui', file);
 		if (!from.startsWith(root + path.sep) || !existsSync(from) || !statSync(from).isFile()) return response.writeHead(404).end();
 		response.writeHead(200, { 'content-type': types[path.extname(from)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
 		createReadStream(from).pipe(response);

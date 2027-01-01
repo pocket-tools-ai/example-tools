@@ -43,17 +43,14 @@ of one, `fingers.js` tells drawing from moving, `strokes.js` has the shape of a
 stroke, `view.js` what part of the board is seen, `paint.js` draws on a canvas,
 `live.js` sends and hears what is being drawn, and `menu.js` opens the menu.
 
-`functions/drawings` gives other tools the boards, `functions/drawing` one with an SVG
-of it, drawn as the small pictures of the first screen are, and
-`functions/change-drawing` and `functions/remove-drawing` let them rename one or remove
-one of the person's. None adds one: a board is named after it is added, by its hash,
-which a function does not get back. Each has its own copy of `inOrder` and of what
-`boardsFrom` does, for a function cannot import: change them together.
+`queries/all-boards` works out the boards with what is on them, and `board` gives one. Each thing
+a person does is a mutation, such as `add-stroke` or `undo`. `manifest.json` exports
+`queries/drawings`, which lists the boards.
 
-**In a clone.** A clone starts empty. When whoever cloned it opens it, `ui/bring-in.js` asks the tool
-it was cloned from for the boards, with their drawings, with
-`functions/export-whiteboards`, whose definition is also in `external-functions/`, for the clone to call it on the
-original. The app asks the person first. Who drew each stroke stays.
+**In a clone.** A clone starts empty. When whoever cloned it opens it, `mutations/bring-in` asks the
+tool it was cloned from for the boards, with their drawings, with
+`queries/export-whiteboards`, whose definition is also in its `external-queries/`. The app asks the
+person first. Who drew each stroke stays.
 In a tool of your own, give it a name and a description of its own, the same in both places: with
 these, it would ask every other tool that started from this example. Once people have it, never change
 them, or the clones there are no longer find it. When there is something new to keep, export it
@@ -67,30 +64,28 @@ Framework7's core, with nothing on top, loaded as the global `Framework7` from
 - **A component for each screen**: a function given `props` and a context, that
   returns the function that draws it with `$h`. What is in `${…}` is always text,
   never markup. Docs: https://framework7.io/docs/router-component
-- **`topicStores` for the data** (`lib/logs.js`). Say once what a type of topic
-  works out from its operations: `const boardOpsOf = topicStores('boards', { ops: ops => ops })`.
-  A component opens it, `const { ops } = await boardOpsOf(context)`, which waits for
-  what the device has, then reads `ops.value` as it draws and redraws whenever it
-  changes. It closes by itself.
+- **`follow` for the data** (`lib/queries.js`). A component asks for what a query gives,
+  `const allBoards = await follow(context, 'all-boards')`, which waits for what the device has, then
+  reads `allBoards.value` as it draws and redraws whenever it changes. It stops by itself.
+  What is worked out from the operations is always in a query, never in the page.
 - **Routes to move between screens**. Opening something is a link,
   `<a href=${`/board/${board.hash}/`}>`, and what is after `:` in the route's path reaches the
   component as a prop (`props.board`). A popup is a route too.
-- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` for
-  an operation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
+- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` to
+  run a mutation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
   `emptyScreen`, and the classes of the bars. `lib/look.css` is what every tool's look has in common.
 
 What to keep to:
 
-- **The order is `inOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
-  and its owner can set it. `topicStores` gives operations after those before
-  them in their author's log and after those their payload names by hash. So
-  one pass is enough to work things out, and an operation that must come after
-  another names it.
-- **Open topics at the top of a component, never inside the function it
+- **The order is `operationsInOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
+  and its owner can set it. It gives operations after those before them in their
+  author's log and after those their payload names by hash. So one pass is enough
+  to work things out, and an operation that must come after another names it.
+- **Follow queries at the top of a component, never inside the function it
   returns**, which runs on every redraw. Draw only from `.value`s and props; what
   is only of the screen is a `$ref`.
-- **Handlers only write.** The screen changes when the operation comes back
-  through the topic, never by hand.
+- **Handlers only run mutations**, one for each thing the person does. The screen changes
+  when a query gives something else, never by hand.
 - **Writing takes time and can fail.** A second tap meanwhile does nothing, what
   was typed stays if it fails, and the person may have gone elsewhere by the
   time it ends (`leaveIfStillHere`).
@@ -119,16 +114,14 @@ What to keep to:
 Patterns this one shows, to reuse:
 
 - **What is still being written shows already** (`writeShowingIt`): a line that went
-  away as the finger lifts would blink. It counts as one more operation, worked
-  out by the same `boardsFrom`, until the topic has it, or goes if it fails. This is
+  away as the finger lifts would blink. It counts as done until `queries/board`
+  has it, or goes if it fails. This is
   only for what is drawn by hand: elsewhere handlers only write.
 - **Undoing is an operation about another**, left out before anything else is worked
   out. So undoing an erasure gives the strokes back, and two quick taps undo two
   things, since the second waits for the first to be written.
 - **Emptying names what there was**, never "everything until now": what someone
   draws at that moment stays, whatever the clocks say.
-- **A list of hashes gives no order**: `inOrder` only sees those that are a value of
-  their own. `boardsFrom` gathers all that is erased first, so none is needed.
 - **Seen while it is drawn** (`live.js`): short-lived messages carry only the new
   points, no more than fit in one, and the operation that starts at the same point
   takes their place. One lost is a corner cut until then, and who stops sending
@@ -148,7 +141,7 @@ Patterns this one shows, to reuse:
   board a topic of its own.
 - **People** (`lib/profiles.js`): the names and pictures of whoever has said who
   they are, over the board while they draw. The app knows both, and gives them if the person lets it
-  (`external-functions/identity.json`, whose words never change); nobody else can
+  (`mutations/introduce-me/external-queries/identity.json`, whose words never change); nobody else can
   ask theirs, so each publishes a copy in `topic('profiles')`. `offerToIntroduceMyself`
   asks after the first stroke, never only to look, and goes on without.
   `refreshMyProfile` copies again each time the tool opens. Show people with

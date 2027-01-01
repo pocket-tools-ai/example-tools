@@ -9,7 +9,6 @@ Shared albums that only the people in them can see.
 
 With the person's other tools:
 
-- **Gives** small copies of the photos between two days, from the albums the person is in (`photos`), and one photo whole (`photo`)
-- **Gives** the albums (`albums`, `album`), and lets them rename one (`change-album`)
-- **Lets** them delete a photo of the person's (`remove-photo`)
+- **Gives** small copies of the photos between two days, from the albums the person is in (`photos`)
+- **Gives** the albums (`albums`)
 - **Asks** who the person is (`identity`)

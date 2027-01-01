@@ -27,18 +27,8 @@ const listen = (listeners, listener) => (listeners.add(listener), () => listener
 
 export const offerApp = () => void shared.offers++;
 export const showingRoute = route => (window.shownRoute = route);
-export const me = async () => who;
-/** Nobody, for nothing to be brought in, unless `top.author` says who. */
-export const author = async () => top.author ?? null;
 export const manifest = async () => (await fetch('manifest.json')).json();
-export async function topic(topicType, key = '') {
-	await answering('topic', topicType, key);
-	return `${topicType}/${key}`;
-}
-export async function listTopics() {
-	await answering('listTopics');
-	return [...shared.members.keys()].filter(id => reads(id) || keptBy(id)).map(id => ({ kind: 'space', id, topicType: typeOf(id) }));
-}
+// ---- Only for the tests, to write what they need before they look ----
 
 export async function createOperation(topicId, type, payload, { blobs = [] } = {}) {
 	if (readOnly) {
@@ -62,94 +52,13 @@ export async function createOperation(topicId, type, payload, { blobs = [] } = {
 	return hash;
 }
 
-export async function allLogsForTopic(topicId) {
-	await answering('allLogsForTopic', topicId);
-	if (!reads(topicId)) return Object.entries(keptBy(topicId) ?? {}).map(([logId, length]) => ({ logId, author: logId, length }));
-	const logIds = [...new Set(opsOf(topicId).map(op => op.logId))];
-	return logIds.map(logId => ({ logId, author: logId, length: logOf(topicId, logId).length }));
-}
-export async function getLog(topicId, logId, start, end) {
-	await answering('getLog', topicId);
-	const had = reads(topicId) ? Infinity : (keptBy(topicId)?.[logId] ?? 0);
-	return copy(logOf(topicId, logId).slice(start, Math.min(end, had)));
-}
-export const onNewOperations = onNew => listen(shared.newOps, grown => (reads(grown.topicId) || keptBy(grown.topicId)?.[grown.logId] >= grown.length) && onNew(grown));
-
-export function topicLogs(topicId, onLogs) {
-	const logs = new Map();
-	let following = true;
-	let readAll = false;
-	const tell = () => {
-		if (!following || !readAll) return;
-		const all = [...logs.values()].map(log => ({ ...log, ops: [...log.ops] }));
-		onLogs(all, all.flatMap(log => log.ops).sort((a, b) => a.timestamp - b.timestamp));
-	};
-	async function read({ logId, author, length }) {
-		if (!logs.has(logId)) logs.set(logId, { logId, author, ops: [] });
-		const { ops } = logs.get(logId);
-		if (length <= ops.length) return;
-		for (const op of await getLog(topicId, logId, ops.length, length)) ops[op.position] = op;
-		tell();
-	}
-	const stop = onNewOperations(grown => grown.topicId === topicId && read(grown));
-	allLogsForTopic(topicId).then(all => Promise.all(all.map(read))).then(() => ((readAll = true), tell()));
-	return () => ((following = false), stop());
-}
-
-export async function sendEphemeral(topicId, type, payload) {
-	await answering('sendEphemeral', topicId, type, payload);
-	const message = copy({ topicId, author: who, timestamp: now(), type, payload });
-	setTimeout(() => shared.heard.forEach(hear => hear(message)), 60 + Math.random() * 40);
-}
-export const onEphemeral = (topicId, onMessage) =>
-	listen(shared.heard, message => message.topicId === topicId && message.author !== who && onMessage(copy(message)));
-
 export async function createSpace(topicType) {
 	await answering('createSpace', topicType);
 	const topicId = `${topicType}/space${++shared.count}`;
 	shared.members.set(topicId, [{ member: who, access: 'manage' }]);
 	return topicId;
 }
-export async function joinSpace(_topicType, topicId) {
-	await answering('joinSpace', topicId);
-	return topicId;
-}
-export const myKeyBundle = async () => `bundle-of-${who}`;
-export async function addMember(topicId, keyBundle, access = 'write') {
-	await answering('addMember', topicId, keyBundle);
-	const member = keyBundle.replace('bundle-of-', '');
-	if (!mayManage(topicId)) throw new Error('only who manages it adds to it');
-	if (shared.members.get(topicId).some(one => one.member === member)) throw new Error('already in it');
-	shared.members.set(topicId, [...shared.members.get(topicId).filter(one => one.member !== member), { member, access }]);
-	tellAll(shared.memberChanges, { topicId });
-	for (const { logId, author, length } of await allLogsForTopic(topicId)) tellAll(shared.newOps, { topicId, logId, author, length });
-	return member;
-}
-export async function removeMember(topicId, member) {
-	await answering('removeMember', topicId, member);
-	if (member !== who && !mayManage(topicId)) throw new Error('only who manages it removes others');
-	if (!shared.members.get(topicId).some(one => one.member === member)) throw new Error('not in it');
-	const lengths = {};
-	for (const { logId } of opsOf(topicId)) lengths[logId] = (lengths[logId] ?? 0) + 1;
-	shared.kept ??= new Map();
-	shared.kept.set(topicId, { ...shared.kept.get(topicId), [member]: lengths });
-	shared.members.set(topicId, shared.members.get(topicId).filter(one => one.member !== member));
-	tellAll(shared.memberChanges, { topicId });
-}
-// Someone removed while the tool is open sees who is left, and nobody once it opens again.
-export async function getMembers(topicId) {
-	if (!shared.members.has(topicId)) return [];
-	if (reads(topicId)) membersSeen.add(topicId);
-	return membersSeen.has(topicId) ? copy(shared.members.get(topicId)) : [];
-}
-export const onMembersChanged = onChanged => listen(shared.memberChanges, onChanged);
-export function topicMembers(topicId, onMembers) {
-	const read = () => getMembers(topicId).then(onMembers);
-	read();
-	return onMembersChanged(changed => changed.topicId === topicId && read());
-}
 
-export const blobUrl = hash => shared.blobs.get(hash) ?? '';
 export async function storeBlob(bytes, mime, { topic } = {}) {
 	await answering('storeBlob', mime, topic);
 	const stored = typeof bytes === 'string' ? Uint8Array.from(atob(bytes), character => character.charCodeAt()) : bytes;
@@ -160,6 +69,18 @@ export async function storeBlob(bytes, mime, { topic } = {}) {
 	(shared.bytes ??= new Map()).set(hash, btoa(Array.from(stored, byte => String.fromCharCode(byte)).join('')));
 	return hash;
 }
+
+// ---- What the page has ----
+
+export async function sendEphemeral(topicId, type, payload) {
+	await answering('sendEphemeral', topicId, type, payload);
+	const message = copy({ topicId, author: who, timestamp: now(), type, payload });
+	setTimeout(() => shared.heard.forEach(hear => hear(message)), 60 + Math.random() * 40);
+}
+export const onEphemeral = (topicId, onMessage) =>
+	listen(shared.heard, message => message.topicId === topicId && message.author !== who && onMessage(copy(message)));
+
+export const blobUrl = hash => shared.blobs.get(hash) ?? '';
 
 // Who each one is in the app, for the tools they allow: `top.identities` changes it.
 function picture(from, to) {
@@ -193,33 +114,6 @@ const allowsIdentity = () =>
 		document.body.append(dialog);
 		dialog.showModal();
 	});
-
-// The other tools answer with the example that the definition of each function
-// gives, and `top.shared.called` has what they were asked. `top.answers` changes it: `{ stock: input => output }`.
-async function answerOf(name, input) {
-	const response = await fetch(`external-functions/${name}.json`);
-	if (!response.ok) throw new Error(`${name} is not in external-functions/`);
-	const { outputSchema } = await response.json();
-	(shared.called ??= []).push({ who, name, input: copy(input) });
-	return copy(top.answers?.[name] ? top.answers[name](input) : outputSchema.examples[0]);
-}
-
-export async function callOne(name, input = {}) {
-	await answering('callOne', name);
-	if (readOnly) throw new Error(`no tool answers ${name}`);
-	if (name !== 'identity') return answerOf(name, input);
-	if (!shared.mayReadIdentity.has(who)) shared.mayReadIdentity.set(who, await allowsIdentity());
-	if (!shared.mayReadIdentity.get(who)) throw new Error('the person does not allow it');
-	return copy(identities()[who] ?? { name: '' });
-}
-export async function callAll(name, input = {}) {
-	await answering('callAll', name);
-	if (readOnly) return [];
-	const { from, to } = input;
-	const today = [{ title: 'Canelons', day: new Date().toLocaleDateString('sv'), start: '14:00' }];
-	const output = name === 'events' && !top.answers?.events ? { events: today.filter(({ day }) => day >= from && day <= to) } : await answerOf(name, input);
-	return [{ tool: { id: 'other', name: name === 'events' ? 'Menú setmanal' : 'Una altra eina' }, output }];
-}
 
 // ---- Queries and mutations ----
 
