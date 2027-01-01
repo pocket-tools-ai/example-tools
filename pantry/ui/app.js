@@ -1,7 +1,7 @@
-import { callAll, callOne, manifest, offerApp, readOnly } from './__api.js';
-import { bringIn } from './bring-in.js';
+import { get, manifest, mutate, offerApp, query, readOnly } from './__api.js';
 import { expiryText, isPast, isSoonOrPast } from './days.js';
-import { changeOf, itemsOf, itemsTopic } from './items.js';
+import { byName, itemsOf } from './items.js';
+import { bringInFromTheOriginal } from './lib/from-the-original.js';
 import {
 	confirmDestructive,
 	confirmDiscard,
@@ -54,7 +54,7 @@ const withoutAccents = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLo
 
 async function Pantry(props, context) {
 	const { $h, $ref, $theme } = context;
-	const { items } = await itemsOf(context);
+	const items = await itemsOf(context);
 	redrawWithTaps(context);
 	const searched = $ref('');
 
@@ -68,7 +68,7 @@ async function Pantry(props, context) {
 		// As many as the other tool takes at once.
 		const adding = ranOut.slice(0, 50);
 		try {
-			await callOne('add-tasks', { titles: adding.map(item => item.name) });
+			await mutate('add-to-shopping-list', { names: adding.map(item => item.name) });
 			addedToList.value = new Set([...addedToList.value, ...adding.map(item => item.lastChange)]);
 			toast('S’ha afegit a la llista');
 		} catch (error) {
@@ -111,7 +111,7 @@ async function Pantry(props, context) {
 	};
 
 	const sections = () => {
-		const found = items.value.filter(item => withoutAccents(item.name).includes(withoutAccents(searched.value)));
+		const found = items.value.filter(item => withoutAccents(item.name).includes(withoutAccents(searched.value))).sort(byName);
 		if (found.length === 0) return emptyScreen($h, { id: 'not-found', iosIcon: 'search', mdIcon: 'search_off', text: `No hi ha res amb «${searched.value}».` });
 		const inStock = found.filter(item => item.quantity > 0);
 		const isExpiring = item => item.expires && isSoonOrPast(item.expires);
@@ -181,7 +181,7 @@ async function NewItem(props, context) {
 		if (!canSave()) return;
 		saving.value = true;
 		const { name, quantity, unit, expires } = typed.value;
-		const saved = await write(itemsTopic, 'add-item', { name: name.trim(), quantity: quantityFrom(quantity), unit, ...(expires && { expires }) });
+		const saved = await write('add-item', { name: name.trim(), quantity: quantityFrom(quantity), unit, ...(expires && { expires }) });
 		saving.value = false;
 		if (saved) leave();
 	};
@@ -242,7 +242,7 @@ async function NewItem(props, context) {
 
 async function Item(props, context) {
 	const { $h, $f7, $el, $on, $ref, $theme, $onMounted, $onUpdated } = context;
-	const { items } = await itemsOf(context);
+	const items = await itemsOf(context);
 	redrawWithTaps(context);
 	const itemNow = () => items.value.find(({ hash }) => hash === props.item);
 
@@ -298,7 +298,7 @@ async function Item(props, context) {
 		const isAsItWas = text === savedText(item)[field.name] && !beingSaved.has(field.name);
 		if (isWrong || isAsItWas) return stopEditing(field);
 		beingSaved.set(field.name, text);
-		const saved = await write(itemsTopic, 'edit-item', { ...changeOf(item), [field.name]: text || null });
+		const saved = await write('edit-item', { item: item.hash, [field.name]: text || null });
 		if (beingSaved.get(field.name) === text) beingSaved.delete(field.name);
 		if (!saved || textOf(field) !== text) return;
 		// The item may not have it yet: from here on, what comes back fills it.
@@ -320,7 +320,7 @@ async function Item(props, context) {
 			text: `«${escaped(item.name)}» desapareixerà per a tothom.`,
 			action: 'Esborra',
 			onConfirm: async () => {
-				if (await write(itemsTopic, 'remove-item', { item: item.hash })) leaveIfStillHere(context);
+				if (await write('remove-item', { item: item.hash })) leaveIfStillHere(context);
 			},
 		});
 
@@ -333,9 +333,7 @@ async function Item(props, context) {
 		if (isAsking.value) return;
 		isAsking.value = true;
 		try {
-			const results = await callAll('recipes', { ingredient });
-			const recipes = results.flatMap(({ tool, output }) => (output?.recipes ?? []).map(recipe => ({ ...recipe, from: tool.name })));
-			answer.value = { ingredient, recipes };
+			answer.value = { ingredient, recipes: await get(query('recipes-with', { ingredient })) };
 		} catch (error) {
 			console.warn(error);
 			toast('No s’han pogut demanar les receptes');
@@ -439,4 +437,4 @@ startApp({
 	],
 });
 
-bringIn();
+bringInFromTheOriginal();

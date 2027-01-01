@@ -157,6 +157,7 @@ export async function storeBlob(bytes, mime, { topic } = {}) {
 	const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()));
 	const hash = [...digest].map(byte => byte.toString(16).padStart(2, '0')).join('');
 	if (!shared.blobs.has(hash)) shared.blobs.set(hash, top.URL.createObjectURL(blob));
+	(shared.bytes ??= new Map()).set(hash, btoa(Array.from(stored, byte => String.fromCharCode(byte)).join('')));
 	return hash;
 }
 
