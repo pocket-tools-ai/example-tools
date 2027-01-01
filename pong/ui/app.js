@@ -26,7 +26,6 @@ const historyWith = other => historyIn(matchesWith.get(other)?.value ?? { matche
 // Whoever looks sees their own points first.
 const pointsText = ({ guest, points }) => (guest === myId ? `${points.guest} – ${points.host}` : `${points.host} – ${points.guest}`);
 
-
 // ---- Who has it open now ----
 
 const SAY_EVERY_MS = 4000;
@@ -173,7 +172,7 @@ function hideRequest(person) {
 }
 
 async function Ask(props, context) {
-	const { $h, $f7router, $on, $ref, $theme, $onMounted, $onBeforeUnmount } = context;
+	const { $h, $f7router, $on, $ref, $onMounted, $onBeforeUnmount } = context;
 	const other = props.player;
 	const people = await follow(context, 'people');
 	const { topic: topicId } = await get(query('matches-with', { other }));
@@ -238,7 +237,7 @@ function statusOf(state, waiting, other, people) {
 }
 
 async function Match(props, context) {
-	const { $h, $el, $ref, $theme, $onMounted, $onUpdated, $onBeforeUnmount } = context;
+	const { $h, $el, $ref, $onMounted, $onBeforeUnmount } = context;
 	const other = props.player;
 	const people = await follow(context, 'people');
 	const played = await follow(context, 'matches-with', { other });

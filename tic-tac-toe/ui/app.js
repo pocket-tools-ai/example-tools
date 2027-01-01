@@ -166,7 +166,7 @@ function statusOf(state, other, people) {
 }
 
 async function Match(props, context) {
-	const { $h, $el, $ref, $theme, $onMounted, $onUpdated, $onBeforeUnmount } = context;
+	const { $h, $el, $ref, $onMounted, $onUpdated, $onBeforeUnmount } = context;
 	const other = props.player;
 	const played = await follow(context, 'matches-with', { other });
 	const people = await follow(context, 'people');

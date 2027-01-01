@@ -241,7 +241,7 @@ async function EntryDetails(props, context) {
 const FIELDS = ['title', 'amount', 'payer', 'day', 'among'];
 
 async function ExpensePopup(props, context) {
-	const { $h, $f7, $f7router, $ref, $theme, $onBeforeUnmount } = context;
+	const { $h, $f7, $f7router, $ref, $onBeforeUnmount } = context;
 	const ledger = await follow(context, 'ledger');
 	const everyone = await follow(context, 'everyone');
 	const current = () => ledger.value.entries.find(({ hash, isExpense }) => isExpense && hash === props.entry);

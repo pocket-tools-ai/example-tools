@@ -230,7 +230,7 @@ async function EventDetails(props, context) {
 const FIELDS = ['title', 'day', 'start', 'end'];
 
 async function EventPopup(props, context) {
-	const { $h, $f7router, $ref, $theme, $onBeforeUnmount } = context;
+	const { $h, $f7router, $ref, $onBeforeUnmount } = context;
 	const events = await follow(context, 'all-events');
 	const current = () => events.value.find(event => event.hash === props.event);
 	const removed = props.event && !current();

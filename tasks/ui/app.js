@@ -194,7 +194,7 @@ async function NewItem(props, context) {
 // ---- One item and its comments: a page of its own ----
 
 async function Item(props, context) {
-	const { $h, $f7, $el, $on, $ref, $theme, $onMounted, $onUpdated } = context;
+	const { $h, $f7, $el, $on, $ref, $onMounted, $onUpdated } = context;
 	const items = await follow(context, 'items');
 	const people = await follow(context, 'people');
 	const comments = await follow(context, 'comments', { item: props.item });
@@ -334,7 +334,7 @@ async function Item(props, context) {
 
 const newItemForm = { [theme === 'md' ? 'sheet' : 'popup']: { component: NewItem } };
 
-const app = startApp({
+startApp({
 	routes: [
 		{ path: '/', component: List },
 		{ path: '/item/new/', ...newItemForm },
