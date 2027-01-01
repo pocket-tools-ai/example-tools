@@ -1,5 +1,5 @@
-import assert from 'node:assert/strict'; import { open } from './drive.mjs'; import { call as events } from '../bookings/functions/events/index.js';
-const [theme, dark] = process.argv.slice(2); const t = await open('bookings', theme, { dark: !!dark }); const { b, run, until, click, type, button, sim, op, allow, writeName } = t; const T = 'bookings/';
+import assert from 'node:assert/strict'; import { open } from './drive.mjs';
+const [theme, dark] = process.argv.slice(2); const t = await open('bookings', theme, { dark: !!dark }); const { b, ask, run, until, click, type, button, sim, op, allow, writeName } = t; const T = 'bookings/';
 const written = kind => run('marta', 'return (w.top.shared.ops.get("bookings/") ?? []).filter(o => o.type === a[0]).map(o => ({ author: o.author, hash: o.hash, ...o.payload }))', kind);
 const dayIn = count => run('marta', 'const e = new w.Date(); e.setDate(e.getDate() + a[0]); return e.toLocaleDateString("sv")', count);
 const pickDay = async (who, index) => { await run(who, 'all(".page-current .calendar-day")[a[0]].click()', index); await b.pause(200); };
@@ -9,7 +9,7 @@ const says = (who, start, text) => until(who, `${rowAt(start)}?.textContent.incl
 const tap = (who, start, times = 1) => run(who, `const e = ${rowAt(start)}.querySelector('a'); for (let i = 0; i < a[0]; i++) e.click()`, times).then(() => b.pause(450));
 const called = who => run('marta', 'return (w.top.shared.called ?? []).filter(c => c.name === "events" && c.who === a[0]).map(c => c.input)', who);
 // What the function gives other tools, on the operations there are, for one of them.
-const eventsOf = async (who, from, to) => { const ops = await run('marta', 'return w.top.shared.ops.get("bookings/")'); const logOf = id => ops.filter(o => o.logId === id); return events({ from, to }, { topic: () => T, me: () => who, allLogsForTopic: () => [...new Set(ops.map(o => o.logId))].map(logId => ({ logId, author: logId, length: logOf(logId).length })), getLog: (_topic, id, start, end) => logOf(id).slice(start, end) }).events.map(({ id, ...event }) => (assert.match(id, /^hash/), event)); };
+const eventsOf = async (who, from, to) => (await ask(who, 'events', { from, to })).events.map(({ id, ...event }) => (assert.match(id, /^hash/), event));
 const none = () => b.execute(() => (window.answers = { events: () => ({ events: [] }) }));
 const toastSays = (who, text) => until(who, `$('.toast.modal-in')?.textContent.includes('${text}')`);
 const toTop = who => run(who, '$(".page-current .page-content").scrollTop = 0').then(() => b.pause(300));
@@ -41,7 +41,7 @@ try {
 	await tap('joan', '12:00'); await until('joan', "$('.dialog.modal-in')?.textContent.includes('Dentista <b>nou</b>, 12:30 –⁠ 13:15 (Menú setmanal)')"); assert.ok(!(await run('joan', 'return /Aniversari|Trucar|altre dia/.test($(".dialog.modal-in").textContent)'))); await t.shot('already-have'); await button('joan', 'Cancel·la'); await b.pause(300); await says('joan', '12:00', 'Lliure'); assert.equal((await written('book-slot')).length, 1);
 	await tap('joan', '12:00'); await until('joan', "$('.dialog.modal-in')"); await b.pause(300); await button('joan', 'Reserva igualment'); await writeName('joan', 'Joan <i>Nadal i Puig de Vilafranca</i>'); await says('marta', '12:00', 'Joan <i>'); await b.pause(400); await tap('joan', '16:00'); await says('marta', '16:00', 'Joan'); await b.pause(300); await toTop('marta'); await t.shot('slots');
 	// If they cannot answer, it is booked all the same; if it cannot be written, it is said.
-	await sim('{ fails: m => m === "callAll" }'); await tap('joan', '18:00'); await says('joan', '18:00', 'Teu'); await sim('{ fails: m => m === "createOperation" }'); await tap('joan', '20:00'); await toastSays('joan', 'No s’ha pogut desar'); await says('joan', '20:00', 'Lliure'); await sim('{}'); await none();
+	await sim('{ fails: m => m === "queryTools" }'); await tap('joan', '18:00'); await says('joan', '18:00', 'Teu'); await sim('{ fails: m => m === "createOperation" }'); await tap('joan', '20:00'); await toastSays('joan', 'No s’ha pogut desar'); await says('joan', '20:00', 'Lliure'); await sim('{}'); await none();
 
 	// Taken while the question was open.
 	await b.execute(day => (window.answers = { events: () => ({ events: [{ title: 'Teatre', day, start: '20:30' }] }) }), tomorrow); await tap('joan', '20:00'); await until('joan', "$('.dialog.modal-in')"); await op('marta', T, 'book-slot', { thing: laundry.hash, day: tomorrow, start: '20:00' }); await says('joan', '20:00', 'Marta'); await button('joan', 'Reserva igualment'); await toastSays('joan', 'mentrestant'); await says('joan', '20:00', 'Marta'); await none();
