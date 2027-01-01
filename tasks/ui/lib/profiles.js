@@ -3,6 +3,9 @@ import { blobUrl, get, mutate, query, readOnly } from '../__api.js';
 
 // `people` is what `queries/people/` gives: `{ me, profiles }`.
 
+/** The id of whoever is looking, `null` without the app. */
+export const { me: myId } = await get(query('people'));
+
 // Anyone can take any name: two people with the same one are told apart by
 // how their id begins.
 export function nameOf({ me, profiles }, person) {

@@ -1,19 +1,20 @@
 import assert from 'node:assert/strict'; import { open } from './drive.mjs';
-import { balancesOf, fewestPayments, ledgerFrom, splitEqually } from '../expenses/ui/ledger.js'; import { centsFrom } from '../expenses/ui/money.js';
-import { call as balancesFunction } from '../expenses/functions/balances/index.js'; import { call as expensesFunction } from '../expenses/functions/expenses/index.js';
+import { query as debts } from '../expenses/queries/debts/index.js'; import { query as ledger } from '../expenses/queries/ledger/index.js'; import { centsFrom, splitEqually } from '../expenses/ui/money.js';
 
 // ---- The sums ----
 assert.deepEqual(splitEqually(1000, ['c', 'a', 'b']), [['a', 334], ['b', 333], ['c', 333]], 'the same whatever the order');
 for (const [typed, cents] of [['12,5', 1250], ['12.50', 1250], ['1.234,56', 123456], ['1.234', 123400], ['12 €', 1200], [',5', 50], ['12,', 1200], ['0', null], ['', null], [',', null], ['-3', null], ['12,505', null], ['1,2,3', null], ['pa', null], ['99999999', null], ['19,99', 1999], ['1.15', 115]]) assert.equal(centsFrom(typed), cents, `«${typed}»`);
-const settles = balances => { const left = new Map(Object.entries(balances)); const payments = fewestPayments(left); for (const { from, to, amount } of payments) { assert.ok(amount > 0 && left.get(from) < 0 && left.get(to) > 0); left.set(from, left.get(from) + amount); left.set(to, left.get(to) - amount); } assert.ok([...left.values()].every(balance => balance === 0)); return payments.length; };
+const debtsOf = ledger => debts({}, { query: () => JSON.parse(JSON.stringify(ledger)) });
+const settles = balances => { const left = new Map(Object.entries(balances)); const { payments } = debtsOf({ lastPayments: [], entries: Object.entries(balances).map(([person, amount]) => ({ isExpense: false, from: person, to: 'nobody', amount })) }); for (const { from, to, amount } of payments) { assert.ok(amount > 0 && left.get(from) < 0 && left.get(to) > 0); left.set(from, left.get(from) + amount); left.set(to, left.get(to) - amount); } assert.ok([...left.values()].every(balance => balance === 0)); return payments.length; };
 assert.equal(settles({}), 0); assert.equal(settles({ a: 6, b: 5, c: -4, d: -2, e: -5 }), 3, 'paying the largest first would take four');
 assert.equal(settles({ a: 3, b: 3, c: 2, d: 2, e: -5, f: -5 }), 4); assert.equal(settles(Object.fromEntries([...'abcdefghijklmn'].map((person, index) => [person, index < 7 ? index + 1 : 6 - index]))), 7, 'too many to try every group, and still even');
+const T = 'expenses/';
 // Two write the same payment down, one of them takes theirs back, and a name turns out to be someone.
 const pays = (hash, author, after) => ({ hash, author, type: 'add-payment', payload: { from: 'name:Pere', to: 'marta', amount: 500, day: '2026-03-14', ...(after && { after }) } }); const twice = [pays('p1', 'pere'), pays('p2', 'marta')];
-const balanceOf = (ops, person) => balancesOf(ledgerFrom(ops).entries).get(person) ?? 0; assert.equal(balanceOf(twice, 'marta'), -500); assert.equal(balanceOf([...twice, pays('p3', 'pere', 'p2')], 'marta'), -1000); assert.equal(balanceOf([...twice, { type: 'remove-entry', payload: { entry: 'p2' } }], 'marta'), 0);
+const balanceOf = (ops, person) => debtsOf(ledger({}, { topic: () => T, operationsInOrder: () => ops })).balances[person] ?? 0; assert.equal(balanceOf(twice, 'marta'), -500); assert.equal(balanceOf([...twice, pays('p3', 'pere', 'p2')], 'marta'), -1000); assert.equal(balanceOf([...twice, { type: 'remove-entry', payload: { entry: 'p2' } }], 'marta'), 0);
 assert.equal(balanceOf([...twice, { type: 'claim-name', author: 'pere', payload: { name: 'Pere' } }, { type: 'claim-name', author: 'joan', payload: { name: 'Pere' } }], 'pere'), 500);
 
-const [theme, dark] = process.argv.slice(2); const t = await open('expenses', theme, { dark: !!dark }); const { b, run, until, click, type, button, sim, op, allow, writeName } = t; const T = 'expenses/';
+const [theme, dark] = process.argv.slice(2); const t = await open('expenses', theme, { dark: !!dark }); const { b, run, until, click, type, button, sim, op, allow, writeName, ask } = t;
 // As it is read: without the initials under the pictures, and money has a space that does not break.
 const text = (who, selector) => run(who, 'all(".avatar").forEach(e => e.style.visibility = "hidden"); const said = $(a[0])?.innerText.replace(/\\s+/g, " ").trim(); all(".avatar").forEach(e => e.style.visibility = ""); return said', selector);
 const says = async (who, selector, expected) => { let said; const isSaid = async () => (said = await text(who, selector))?.includes(expected); await b.waitUntil(isSaid, { timeout: 8000 }).catch(() => assert.fail(`${who} ${selector}: «${said}», not «${expected}»`)); };
@@ -25,7 +26,6 @@ const tick = (who, name) => run(who, 'all("#among label").find(e => e.querySelec
 const addSomeone = async (who, name) => { await click(who, '#add-someone'); await until(who, "$('.dialog.modal-in input')"); await b.pause(300); await type(who, '.dialog input', name); await t.shot('someone'); await button(who, 'Desa'); };
 const fill = async (who, title, amount) => { await type(who, '#expense-title', title); await type(who, '#expense-amount', amount); };
 const isOff = who => run(who, 'return $("#expense-save").classList.contains("disabled")');
-const answersAs = async (call, me, input) => { const all = await b.execute(() => Object.fromEntries([...window.shared.ops])); const log = (topicId, who) => (all[topicId] ?? []).filter(({ author }) => author === who); return call(input, { me: () => me, topic: type => `${type}/`, allLogsForTopic: id => [...new Set((all[id] ?? []).map(({ author }) => author))].map(author => ({ logId: author, author, length: log(id, author).length })), getLog: (id, author, start, end) => log(id, author).slice(start, end) }); };
 try {
 	await until('marta', "$('#empty')"); await until('joan', "$('#empty')"); await b.pause(400); await t.shot('empty'); assert.ok(!(await run('marta', 'return $("#permission")')), 'only looking asks nothing');
 
@@ -61,8 +61,8 @@ try {
 	await op('joan', T, 'add-expense', { title: 'Cafès', amount: 2600, payer: 'marta', among: ['marta', 'joan'], day: '2026-03-15' }); await says('joan', '#balance', 'Has de pagar 13,00 €'); await settle('joan'); await run('joan', 'const settles = all(".dialog-button").at(-1); settles.click(); settles.click()'); await says('joan', '#balance', 'Estàs en paus'); assert.equal(await run('marta', 'return all("#entries li").filter(e => e.textContent.includes("Pagament")).length'), 2);
 
 	// What the person's other tools are told is what the page says.
-	assert.deepEqual(await answersAs(balancesFunction, 'marta', {}), { balances: [{ name: 'Pere', amount: 10, currency: 'EUR' }] }); assert.deepEqual(await answersAs(balancesFunction, 'joan', {}), { balances: [] });
-	const { expenses } = await answersAs(expensesFunction, 'joan', { from: '2026-03-01', to: '2026-03-14' }); assert.deepEqual({ expenses: expenses.map(({ id, ...expense }) => (assert.match(id, /^hash/), expense)) }, { expenses: [{ title: 'Sopar de peix', day: '2026-03-14', amount: 66, currency: 'EUR', share: 33, paid_by: 'Marta Puig', by_the_person: false }] });
+	assert.deepEqual(await ask('marta', 'balances', {}), { balances: [{ name: 'Pere', amount: 10, currency: 'EUR' }] }); assert.deepEqual(await ask('joan', 'balances', {}), { balances: [] });
+	const { expenses } = await ask('joan', 'expenses', { from: '2026-03-01', to: '2026-03-14' }); assert.deepEqual({ expenses: expenses.map(({ id, ...expense }) => (assert.match(id, /^hash/), expense)) }, { expenses: [{ title: 'Sopar de peix', day: '2026-03-14', amount: 66, currency: 'EUR', share: 33, paid_by: 'Marta Puig', by_the_person: false }] });
 
 	// A payment has a page too, and undoing it brings the debt back, to both.
 	await openEntry('joan', 'Has pagat a\u00a0Marta'); await openEntry('marta', 'Sopar'); await t.shot('payment'); await click('joan', '.page-current #entry-remove'); await t.shot('remove'); await button('joan', 'Esborra'); await says('joan', '.page-current #balance', 'Has de pagar 13,00 €');

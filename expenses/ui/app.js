@@ -1,8 +1,7 @@
-import { manifest, me, readOnly, topic } from './__api.js';
+import { manifest, readOnly } from './__api.js';
 import { shownDay, today } from './days.js';
-import { balancesOf, fewestPayments, ledgerFrom, nameWithoutTool, personByName, splitEqually } from './ledger.js';
-import { topicStores } from './lib/logs.js';
-import { avatarOf, introduceMyself, profilesOf, refreshMyProfile } from './lib/profiles.js';
+import { avatarOf, introduceMyself, myId, refreshMyProfile } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import {
 	confirmDestructive,
 	confirmDiscard,
@@ -17,15 +16,11 @@ import {
 	toast,
 	write,
 } from './lib/screens.js';
-import { centsFrom, shownMoney, typedMoney } from './money.js';
-import { nameInList, peopleFrom, whatIsOwed, whatWasPaid, whoPaid } from './people.js';
+import { centsFrom, shownMoney, splitEqually, typedMoney } from './money.js';
+import { inOrder, nameInList, nameWithoutTool, personByName, whatIsOwed, whatWasPaid, whoPaid } from './people.js';
 
 const { name } = await manifest();
 document.title = name;
-
-const myId = await me();
-const expensesTopic = await topic('expenses');
-const ledgerOf = topicStores('expenses', { ledger: ledgerFrom });
 
 // ---- What is owed, and what was spent ----
 
@@ -38,13 +33,12 @@ function byDay(entries) {
 
 async function Overview(props, context) {
 	const { $h, $f7, $theme } = context;
-	const { ledger } = await ledgerOf(context);
-	const { profiles } = await profilesOf(context);
+	const ledger = await follow(context, 'ledger');
+	const debts = await follow(context, 'debts');
+	const everyone = await follow(context, 'everyone');
 
 	const askToSettle = (people, debt) => {
-		const { from, to, amount } = debt;
-		const after = ledger.value.lastPaymentBetween(from, to);
-		const markAsPaid = () => write(expensesTopic, 'add-payment', { from, to, amount, day: today(), ...(after && { after }) });
+		const markAsPaid = () => write('add-payment', { ...debt, day: today() });
 		$f7.dialog
 			.create({
 				title: 'Ja està pagat?',
@@ -61,7 +55,7 @@ async function Overview(props, context) {
 				text: 'Tot el que hi ha apuntat amb aquest nom serà teu. No es pot desfer.',
 				buttons: [
 					{ text: 'Cancel·la' },
-					{ text: 'Soc jo', onClick: () => write(expensesTopic, 'claim-name', { name: nameWritten }) },
+					{ text: 'Soc jo', onClick: () => write('claim-name', { name: nameWritten }) },
 				],
 			})
 			.open();
@@ -108,21 +102,21 @@ async function Overview(props, context) {
 
 	const overview = () => {
 		const { entries } = ledger.value;
-		const people = peopleFrom(profiles.value, ledger.value);
-		const balances = balancesOf(entries);
+		const people = everyone.value;
+		const { balances } = debts.value;
 		const isMine = ({ from, to }) => from === myId || to === myId;
-		const debts = fewestPayments(balances).sort((a, b) => isMine(b) - isMine(a));
-		const isInSome = balances.has(myId);
-		const hasClaimedOne = [...ledger.value.ownerOfName.values()].includes(myId);
-		const names = [...balances.keys()].map(nameWithoutTool).filter(Boolean);
+		const payments = [...debts.value.payments].sort((a, b) => isMine(b) - isMine(a));
+		const isInSome = myId in balances;
+		const hasClaimedOne = Object.values(ledger.value.owners).includes(myId);
+		const names = Object.keys(balances).map(nameWithoutTool).filter(Boolean);
 		const mayClaim = !readOnly && !hasClaimedOne && names.length > 0;
 		return $h`
 			<div key="overview">
-				${isInSome && myBalance(balances.get(myId))}
+				${isInSome && myBalance(balances[myId])}
 				${!isInSome && mayClaim && namesToClaim(names)}
-				${debts.length > 0 && $h`
+				${payments.length > 0 && $h`
 					<div class="block-title">Per quedar en paus</div>
-					<div class="list list-strong inset list-dividers-ios"><ul id="debts">${debts.map(debt => debtRow(people, debt))}</ul></div>`}
+					<div class="list list-strong inset list-dividers-ios"><ul id="debts">${payments.map(debt => debtRow(people, debt))}</ul></div>`}
 				<div id="entries">
 					${byDay(entries).map(([day, ofDay]) => $h`
 						<div key=${day}>
@@ -160,8 +154,8 @@ async function Overview(props, context) {
 
 async function EntryDetails(props, context) {
 	const { $h, $theme } = context;
-	const { ledger } = await ledgerOf(context);
-	const { profiles } = await profilesOf(context);
+	const ledger = await follow(context, 'ledger');
+	const everyone = await follow(context, 'everyone');
 
 	const askToRemove = (entry, title) =>
 		confirmDestructive({
@@ -169,7 +163,7 @@ async function EntryDetails(props, context) {
 			text: `«${escaped(title)}» deixarà de comptar per a tothom.`,
 			action: 'Esborra',
 			onConfirm: async () => {
-				if (await write(expensesTopic, 'remove-entry', { entry: entry.hash })) leaveIfStillHere(context);
+				if (await write('remove-entry', { entry: entry.hash })) leaveIfStillHere(context);
 			},
 		});
 
@@ -194,7 +188,7 @@ async function EntryDetails(props, context) {
 
 	return () => {
 		const entry = ledger.value.entries.find(({ hash }) => hash === props.entry);
-		const people = peopleFrom(profiles.value, ledger.value);
+		const people = everyone.value;
 		const title = entry && (entry.isExpense ? entry.title : whatWasPaid(people, entry));
 		const editAddress = entry?.isExpense && `/entry/${entry.hash}/edit/`;
 		return $h`
@@ -228,7 +222,7 @@ async function EntryDetails(props, context) {
 						${entry.isExpense &&
 						$h`<div class="block-title">Què toca a cadascú</div>
 						<div class="list list-strong inset list-dividers-ios"><ul id="shares">
-							${[...people.keys()].filter(person => entry.shares.has(person)).map(person => share(people, person, entry.shares.get(person)))}
+							${inOrder(people).filter(person => person in entry.shares).map(person => share(people, person, entry.shares[person]))}
 						</ul></div>`}
 						${$theme.ios &&
 						!readOnly &&
@@ -248,34 +242,29 @@ const FIELDS = ['title', 'amount', 'payer', 'day', 'among'];
 
 async function ExpensePopup(props, context) {
 	const { $h, $f7, $f7router, $ref, $theme, $onBeforeUnmount } = context;
-	const { ledger } = await ledgerOf(context);
-	const { profiles } = await profilesOf(context);
+	const ledger = await follow(context, 'ledger');
+	const everyone = await follow(context, 'everyone');
 	const current = () => ledger.value.entries.find(({ hash, isExpense }) => isExpense && hash === props.entry);
 	const removed = props.entry && !current();
 
 	// Who takes part without the tool is only written with the expense.
 	const namesAdded = $ref([]);
-	const everyone = () => {
-		const people = peopleFrom(profiles.value, ledger.value);
-		for (const nameAdded of namesAdded.value) {
-			const person = ledger.value.whoIs(personByName(nameAdded));
-			if (!people.has(person)) people.set(person, { name: nameAdded });
-		}
-		return people;
+	const whoIs = person => ledger.value.owners[person] ?? person;
+	const withThoseAdded = () => {
+		const { me, profiles } = everyone.value;
+		const added = namesAdded.value.map(nameAdded => [whoIs(personByName(nameAdded)), { name: nameAdded }]);
+		return { me, profiles: { ...Object.fromEntries(added), ...profiles } };
 	};
 
 	// Worked out once: a redraw must never write over what is being typed.
-	const { title, amount, payer, day, shares } = current() ?? { title: '', payer: myId, day: today(), shares: everyone() };
-	const atOpening = { title, amount: amount ? typedMoney(amount) : '', payer, day, among: [...shares.keys()].sort() };
+	const { title, amount, payer, day, shares } = current() ?? { title: '', payer: myId, day: today(), shares: everyone.value.profiles };
+	const atOpening = { title, amount: amount ? typedMoney(amount) : '', payer, day, among: Object.keys(shares).sort() };
 	const draft = $ref(atOpening);
 	const saving = $ref(false);
 	const change = changes => (draft.value = { ...draft.value, ...changes });
 
 	// Someone written by name may say who they are while this is open.
-	const peopleNow = () => {
-		const { whoIs } = ledger.value;
-		return { payer: whoIs(draft.value.payer), among: [...new Set(draft.value.among.map(whoIs))].sort() };
-	};
+	const peopleNow = () => ({ payer: whoIs(draft.value.payer), among: [...new Set(draft.value.among.map(whoIs))].sort() });
 
 	const fieldsChanged = () => FIELDS.filter(field => String(draft.value[field]) !== String(atOpening[field]));
 	const amountProblem = () => draft.value.amount.trim() && !centsFrom(draft.value.amount) && 'Escriu un import, com ara 12,50';
@@ -294,7 +283,7 @@ async function ExpensePopup(props, context) {
 			const nameAdded = typed.trim().replace(/\s+/g, ' ').slice(0, 40).trim();
 			if (!nameAdded) return;
 			const isSameName = ([, { name }]) => name.toLowerCase() === nameAdded.toLowerCase();
-			const [alreadyHere] = [...everyone()].find(isSameName) ?? [];
+			const [alreadyHere] = Object.entries(withThoseAdded().profiles).find(isSameName) ?? [];
 			if (!alreadyHere) namesAdded.value = [...namesAdded.value, nameAdded];
 			include(alreadyHere ?? personByName(nameAdded), true);
 		});
@@ -311,11 +300,9 @@ async function ExpensePopup(props, context) {
 	const writeExpense = async () => {
 		const expense = { ...draft.value, ...peopleNow(), title: draft.value.title.trim(), amount: centsFrom(draft.value.amount) };
 		// The others have to know who paid.
-		if (!props.entry) return (await introduceMyself()) && write(expensesTopic, 'add-expense', expense);
-		// Naming the edit it follows keeps it after that, whatever the clocks say.
-		const after = current().lastEdit && { after: current().lastEdit };
+		if (!props.entry) return (await introduceMyself()) && write('write-expense', expense);
 		const changes = Object.fromEntries(fieldsChanged().map(field => [field, expense[field]]));
-		return write(expensesTopic, 'edit-expense', { expense: props.entry, ...changes, ...after });
+		return write('edit-expense', { expense: props.entry, ...changes });
 	};
 
 	const save = async () => {
@@ -345,7 +332,7 @@ async function ExpensePopup(props, context) {
 		</li>`;
 
 	const form = () => {
-		const people = everyone();
+		const people = withThoseAdded();
 		const { among, payer } = peopleNow();
 		const shareOf = new Map(splitEqually(centsFrom(draft.value.amount) ?? 0, among));
 		return $h`
@@ -355,13 +342,13 @@ async function ExpensePopup(props, context) {
 					${field('expense-amount', 'Import, en euros', $h`<input id="expense-amount" type="text" inputmode="decimal" maxlength="20" placeholder="0,00" value=${atOpening.amount} @input=${event => change({ amount: event.target.value })} />`, amountProblem())}
 					${field('expense-payer', 'Qui ha pagat', $h`
 						<select id="expense-payer" @change=${event => change({ payer: event.target.value })}>
-							${[...people.keys()].map(person => $h`<option key=${person} value=${person} selected=${person === payer}>${nameInList(people, person)}</option>`)}
+							${inOrder(people).map(person => $h`<option key=${person} value=${person} selected=${person === payer}>${nameInList(people, person)}</option>`)}
 						</select>`)}
 					${field('expense-day', 'Dia', $h`<input id="expense-day" type="date" value=${atOpening.day} @input=${event => change({ day: event.target.value })} />`)}
 				</ul></form>
 				<div class="block-title">Entre qui es reparteix</div>
 				<div class="list list-strong-ios inset-ios list-dividers-ios"><ul id="among">
-					${[...people.keys()].map(person => $h`
+					${inOrder(people).map(person => $h`
 						<li key=${person}>
 							<label class="item-checkbox item-checkbox-icon-start item-content">
 								<input type="checkbox" checked=${among.includes(person)} @change=${event => include(person, event.target.checked)} />
