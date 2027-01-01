@@ -1,7 +1,7 @@
-import { callAll, manifest, readOnly, topic } from './__api.js';
-import { bringIn } from './bring-in.js';
+import { manifest, query, readOnly } from './__api.js';
 import { dayOf, longDay, monthTitle, startOf, today } from './days.js';
-import { topicStores } from './lib/logs.js';
+import { bringInFromTheOriginal } from './lib/from-the-original.js';
+import { follow } from './lib/queries.js';
 import {
 	confirmDestructive,
 	confirmDiscard,
@@ -20,25 +20,6 @@ import {
 const { name } = await manifest();
 document.title = name;
 
-const eventsTopic = await topic('events');
-
-// ---- The events, from the operations ----
-
-// An edit says only what it changes, `null` for a time taken away, so two
-// people changing different things of an event both keep what they did.
-function eventsFrom(ops) {
-	const byHash = new Map();
-	for (const { hash, type, payload } of ops) {
-		const { event, ...changes } = payload;
-		if (type === 'add-event') byHash.set(hash, { ...payload, hash });
-		if (type === 'edit-event' && byHash.has(event)) byHash.set(event, { ...byHash.get(event), ...changes });
-		if (type === 'remove-event') byHash.delete(event);
-	}
-	return [...byHash.values()];
-}
-
-const eventsOf = topicStores('events', { events: eventsFrom });
-
 // What lasts all day goes first.
 const byStart = (a, b) => (a.start ?? '').localeCompare(b.start ?? '') || a.title.localeCompare(b.title);
 
@@ -51,27 +32,28 @@ function timesOf({ start, end }) {
 
 async function Month(props, context) {
 	const { $h, $f7, $ref, $theme, $onMounted, $onBeforeUnmount } = context;
-	const { events } = await eventsOf(context);
+	const events = await follow(context, 'all-events');
 	const picked = $ref(today());
 	const month = $ref(picked.value.slice(0, 7));
 	// Of the person's other tools. The first time, the app asks which may answer.
 	const others = $ref([]);
 
-	async function readOthers() {
+	let stopFollowingOthers = () => {};
+	let gone = false;
+	$onBeforeUnmount(() => {
+		gone = true;
+		stopFollowingOthers();
+	});
+	async function followOthers() {
 		// Only looking, there are no other tools.
 		if (readOnly) return;
-		await broughtIn;
 		const asked = month.value;
-		try {
-			const results = await callAll('events', { from: `${asked}-01`, to: `${asked}-31` });
-			if (asked !== month.value) return;
-			others.value = results.flatMap(({ tool, output }) =>
-				(output?.events ?? []).map(event => ({ ...event, from: tool.name })),
-			);
-		} catch (error) {
-			// The person's own events are still all here.
-			console.warn(error);
-		}
+		await broughtIn;
+		if (gone || asked !== month.value) return;
+		stopFollowingOthers();
+		// The person's own events are still all here if it fails.
+		const ofMonth = query('events-of-others', { from: `${asked}-01`, to: `${asked}-31` }, { onError: console.warn });
+		stopFollowingOthers = ofMonth.subscribe(events => (others.value = events));
 	}
 
 	const all = () => [...events.value, ...others.value];
@@ -102,10 +84,10 @@ async function Month(props, context) {
 			const shown = dayOf(new Date(currentYear, currentMonth, 1)).slice(0, 7);
 			if (shown === month.value) return;
 			month.value = shown;
-			readOthers();
+			followOthers();
 		});
 		markBusyDays();
-		readOthers();
+		followOthers();
 	});
 	context.$onUpdated(markBusyDays);
 	$onBeforeUnmount(() => calendar?.destroy());
@@ -184,7 +166,7 @@ async function Month(props, context) {
 
 async function EventDetails(props, context) {
 	const { $h, $theme } = context;
-	const { events } = await eventsOf(context);
+	const events = await follow(context, 'all-events');
 
 	const askToRemove = event =>
 		confirmDestructive({
@@ -192,7 +174,7 @@ async function EventDetails(props, context) {
 			text: `«${escaped(event.title)}» desapareixerà per a tothom.`,
 			action: 'Esborra',
 			onConfirm: async () => {
-				if (await write(eventsTopic, 'remove-event', { event: event.hash })) leaveIfStillHere(context);
+				if (await write('remove-event', { event: event.hash })) leaveIfStillHere(context);
 			},
 		});
 
@@ -249,7 +231,7 @@ const FIELDS = ['title', 'day', 'start', 'end'];
 
 async function EventPopup(props, context) {
 	const { $h, $f7router, $ref, $theme, $onBeforeUnmount } = context;
-	const { events } = await eventsOf(context);
+	const events = await follow(context, 'all-events');
 	const current = () => events.value.find(event => event.hash === props.event);
 	const removed = props.event && !current();
 	// Worked out once: a redraw must never write over what is being typed.
@@ -282,8 +264,8 @@ async function EventPopup(props, context) {
 		saving.value = true;
 		const valueOf = field => typed.value[field].trim();
 		const saved = props.event
-			? await write(eventsTopic, 'edit-event', { event: props.event, ...Object.fromEntries(changes().map(field => [field, valueOf(field) || null])) })
-			: await write(eventsTopic, 'add-event', Object.fromEntries(FIELDS.filter(valueOf).map(field => [field, valueOf(field)])));
+			? await write('edit-event', { event: props.event, ...Object.fromEntries(changes().map(field => [field, valueOf(field) || null])) })
+			: await write('add-event', Object.fromEntries(FIELDS.filter(valueOf).map(field => [field, valueOf(field)])));
 		saving.value = false;
 		if (saved) leave();
 	};
@@ -343,7 +325,7 @@ async function EventPopup(props, context) {
 }
 
 // Before what the other tools have on each day, for the app asks one thing at a time.
-const broughtIn = bringIn(eventsTopic);
+const broughtIn = bringInFromTheOriginal();
 
 const app = startApp({
 	routes: [

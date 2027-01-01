@@ -279,6 +279,8 @@ function hashOf(base64) {
 	return hash;
 }
 
+const eventsOfAnother = ({ from, to }) => ({ events: [{ title: 'Canelons', day: new Date().toLocaleDateString('sv'), start: '14:00' }].filter(({ day }) => day >= from && day <= to) });
+
 /** What runs of a query or a mutation need, and what it did. */
 function contextOf(code, run) {
 	const fail = (method, ...args) => {
@@ -315,7 +317,8 @@ function contextOf(code, run) {
 			queryTool: (name, input, options) => askOther('queryTool', name, input, options),
 			queryTools: (name, input) => {
 				if (readOnly) return [];
-				return [{ tool: { id: 'other', name: 'Una altra eina' }, output: askOther('queryTools', name, input) }];
+				const output = askOther('queryTools', name, input);
+				return [{ tool: { id: 'other', name: name === 'events' ? 'Menú setmanal' : 'Una altra eina' }, output: name === 'events' && !top.answers?.events ? eventsOfAnother(input) : output }];
 			},
 		};
 		const writing = {
