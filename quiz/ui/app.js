@@ -1,8 +1,8 @@
-import { manifest, me, offerApp, readOnly } from './__api.js';
-import { bringIn } from './bring-in.js';
+import { manifest, offerApp, readOnly } from './__api.js';
 import { Game } from './game.js';
-import { followGames, gamesOfOthersNow, startHosting } from './live.js';
-import { avatarOf, introduceMyself, nameOf, profilesOf, refreshMyProfile } from './lib/profiles.js';
+import { bringInFromTheOriginal } from './lib/from-the-original.js';
+import { avatarOf, introduceMyself, myId, nameOf, refreshMyProfile } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import {
 	confirmDestructive,
 	detailNavbarClass,
@@ -13,13 +13,12 @@ import {
 	startApp,
 	write,
 } from './lib/screens.js';
+import { followGames, gamesOfOthersNow, startHosting } from './live.js';
 import { QuizForm } from './quiz-form.js';
-import { nameOnItsOwn, pointsText, quizzesOf, quizzesTopic, rankingOf } from './quizzes.js';
+import { nameOnItsOwn, pointsText, rankingOf } from './quizzes.js';
 
 const { name } = await manifest();
 document.title = name;
-
-const myId = await me();
 
 const countText = (count, one, many) => (count === 1 ? `1 ${one}` : `${count} ${many}`);
 const questionsText = count => countText(count, 'pregunta', 'preguntes');
@@ -32,7 +31,7 @@ const isInAGameOrAForm = () =>
 const invitedTo = new Set();
 let invitation = null;
 
-function inviteToGames(profiles) {
+function inviteToGames(people) {
 	const games = gamesOfOthersNow();
 	if (invitation && !games.some(({ id }) => id === invitation.game)) {
 		invitation.dialog.close();
@@ -47,7 +46,7 @@ function inviteToGames(profiles) {
 	};
 	const dialog = app.dialog.create({
 		title: 'Vols jugar?',
-		text: `«${escaped(game.title)}», amb ${escaped(nameOf(profiles, game.host))}`,
+		text: `«${escaped(game.title)}», amb ${escaped(nameOf(people, game.host))}`,
 		buttons: [
 			{ text: 'Ara no', onClick: () => answer(false) },
 			{ text: 'Juga', strong: true, onClick: () => answer(true) },
@@ -61,14 +60,14 @@ function inviteToGames(profiles) {
 
 async function QuizList(props, context) {
 	const { $h, $theme, $update, $onMounted, $onBeforeUnmount } = context;
-	const { quizzes } = await quizzesOf(context);
-	const { profiles } = await profilesOf(context);
+	const quizzes = await follow(context, 'all-quizzes');
+	const people = await follow(context, 'people');
 
 	let stopFollowing = () => {};
 	let gamesShown = '';
 	$onMounted(() => {
 		stopFollowing = followGames(() => {
-			inviteToGames(profiles.value);
+			inviteToGames(people.value);
 			const gamesNow = JSON.stringify(gamesOfOthersNow().map(({ id, players }) => [id, players.size]));
 			if (gamesNow !== gamesShown) $update();
 			gamesShown = gamesNow;
@@ -95,13 +94,13 @@ async function QuizList(props, context) {
 			key: id,
 			address: `/game/${id}/`,
 			title,
-			details: `Amb ${nameOf(profiles.value, host)} · ${countText(players.size, 'jugador', 'jugadors')}`,
+			details: `Amb ${nameOf(people.value, host)} · ${countText(players.size, 'jugador', 'jugadors')}`,
 		}));
 		const written = quizzes.value.map(({ hash, title, author, questions }) => ({
 			key: hash,
 			address: `/quiz/${hash}/`,
 			title,
-			details: `${questionsText(questions.length)} · Fet per ${nameOf(profiles.value, author)}`,
+			details: `${questionsText(questions.length)} · Fet per ${nameOf(people.value, author)}`,
 		}));
 		return $h`
 		<div class="page" data-name="quizzes">
@@ -135,8 +134,8 @@ const listed = new Intl.ListFormat('ca');
 
 async function Quiz(props, context) {
 	const { $h, $f7router, $theme } = context;
-	const { quizzes } = await quizzesOf(context);
-	const { profiles } = await profilesOf(context);
+	const quizzes = await follow(context, 'all-quizzes');
+	const people = await follow(context, 'people');
 
 	let isStarting = false;
 	const start = async quiz => {
@@ -153,7 +152,7 @@ async function Quiz(props, context) {
 			text: `«${escaped(quiz.title)}» i els seus resultats desapareixeran per a tothom.`,
 			action: 'Esborra',
 			onConfirm: async () => {
-				if (await write(quizzesTopic, 'remove-quiz', { quiz: quiz.hash })) leaveIfStillHere(context);
+				if (await write('remove-quiz', { quiz: quiz.hash })) leaveIfStillHere(context);
 			},
 		});
 
@@ -169,13 +168,13 @@ async function Quiz(props, context) {
 		const ranking = rankingOf(scores);
 		const winners = ranking.filter(({ place }) => place === 1);
 		const others = ranking.filter(({ place }) => place > 1);
-		const nameAndPoints = ({ player, points }) => `${nameOf(profiles.value, player)} (${points.toLocaleString('ca')})`;
+		const nameAndPoints = ({ player, points }) => `${nameOf(people.value, player)} (${points.toLocaleString('ca')})`;
 		return $h`
 			<li key=${hash}>
 				<div class="item-content">
-					<div class="item-media">${avatarOf($h, profiles.value, winners[0].player)}</div>
+					<div class="item-media">${avatarOf($h, people.value, winners[0].player)}</div>
 					<div class="item-inner"><div class="item-title">
-						${listed.format(winners.map(({ player }, index) => (index === 0 ? nameOnItsOwn : nameOf)(profiles.value, player)))}, ${pointsText(winners[0].points)}
+						${listed.format(winners.map(({ player }, index) => (index === 0 ? nameOnItsOwn : nameOf)(people.value, player)))}, ${pointsText(winners[0].points)}
 						${others.length > 0 && $h`<div class="item-footer">${others.map(nameAndPoints).join(', ')}</div>`}
 					</div></div>
 				</div>
@@ -211,7 +210,7 @@ async function Quiz(props, context) {
 				${quiz
 					? $h`<div key="quiz">
 						<div class="block-title block-title-large detail-title" id="quiz-name">${quiz.title}</div>
-						<div class="block" id="about">${questionsText(quiz.questions.length)}. Fet per ${nameOf(profiles.value, quiz.author)}.</div>
+						<div class="block" id="about">${questionsText(quiz.questions.length)}. Fet per ${nameOf(people.value, quiz.author)}.</div>
 						<div class="block">
 							<a href="#" class="button button-fill button-round button-large" id="quiz-start" @click.prevent=${() => start(quiz)}>Comença el concurs</a>
 							<div class="block-footer">Tu fas les preguntes, i juguen els altres que tinguin l’eina oberta.</div>
@@ -242,5 +241,5 @@ const app = startApp({
 	],
 });
 
-bringIn();
+bringInFromTheOriginal();
 refreshMyProfile();

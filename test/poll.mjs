@@ -54,7 +54,7 @@ try {
 
 	// What the person has on those days, only when asked, and from which tool.
 	const called = name => run('marta', 'return (w.top.shared.called ?? []).filter(c => c.name === a[0])', name); assert.deepEqual(await called('events'), []);
-	await b.execute(() => (window.shared.called = [])); await sim('{ fails: m => m === "callAll" }'); await click('marta', '#look-at-my-days'); await until('marta', "$('.toast.modal-in')?.textContent.includes('ho ha pogut dir')"); await sim('{}');
+	await b.execute(() => (window.shared.called = [])); await sim('{ fails: m => m === "queryTools" }'); await click('marta', '#look-at-my-days'); await until('marta', "$('.toast.modal-in')?.textContent.includes('ho ha pogut dir')"); await sim('{}');
 	await b.execute(() => (window.answers = { events: () => { throw new Error('no') } })); await b.pause(2700); await click('marta', '#look-at-my-days'); await until('marta', "$('.toast.modal-in')?.textContent.includes('ho ha pogut dir')"); assert.ok(await run('marta', 'return !!$("#look-at-my-days")'), 'it can be asked again');
 	await b.execute(() => (window.shared.called = [])); await b.execute(day => (window.answers = { events: () => ({ events: [{ title: 'Teatre', day, start: '20:00', end: '22:00' }, { title: 'Aniversari de <b>l’avi</b>', day }] }) }), days[0]);
 	await click('marta', '#look-at-my-days'); await until('marta', "$('#options li').textContent.includes('Teatre, 20:00 – 22:00 (Menú setmanal)') && all('#options li')[1].textContent.includes('No hi tens res')"); assert.deepEqual((await called('events')).map(c => c.input), [{ from: days[0], to: days[2] }]);
@@ -62,7 +62,7 @@ try {
 
 	// Closed, the day goes to their calendar once.
 	await click('marta', '#poll-close'); await button('marta', 'Tanca'); await until('marta', `$('#add-${days[1]}')`); await b.pause(300); await t.shot('days-closed');
-	await sim('{ fails: m => m === "callOne" }'); await click('marta', `#add-${days[1]}`); await until('marta', "$('.toast.modal-in')?.textContent.includes('apuntar')"); assert.deepEqual(await called('add-event'), []); await sim('{ delay: 100 }');
+	await sim('{ fails: m => m === "mutateTool" }'); await click('marta', `#add-${days[1]}`); await until('marta', "$('.toast.modal-in')?.textContent.includes('apuntar')"); assert.deepEqual(await called('add-event'), []); await sim('{ delay: 100 }');
 	await run('marta', 'const e = $(a[0]); e.click(); e.click()', `#add-${days[1]}`); await until('marta', `$('#add-${days[1]}').textContent.includes('Ja és')`); await sim('{}'); assert.deepEqual((await called('add-event')).map(c => c.input), [{ title: 'Quin dia fem el sopar?', day: days[1] }]);
 	for (const who of ['marta', 'joan']) await back(who);
 

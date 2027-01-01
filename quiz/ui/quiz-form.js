@@ -1,9 +1,6 @@
-import { me } from './__api.js';
-import { offerToIntroduceMyself } from './lib/profiles.js';
+import { myId, offerToIntroduceMyself } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import { confirmDestructive, confirmDiscard, emptyScreen, navbarClass, saveClass, toast, write } from './lib/screens.js';
-import { quizzesOf, quizzesTopic } from './quizzes.js';
-
-const myId = await me();
 
 // As many as the rules take.
 const MOST_QUESTIONS = 50;
@@ -43,7 +40,7 @@ function whatIsMissingIn(question) {
 /** Writing a quiz and changing one: one popup, with its own address. */
 export async function QuizForm(props, context) {
 	const { $h, $el, $f7, $f7router, $on, $ref, $theme, $tick, $onBeforeUnmount } = context;
-	const { quizzes } = await quizzesOf(context);
+	const quizzes = await follow(context, 'all-quizzes');
 	const edited = () => quizzes.value.find(({ hash, author }) => hash === props.quiz && author === myId);
 	const cannotEdit = props.quiz && !edited();
 
@@ -81,11 +78,11 @@ export async function QuizForm(props, context) {
 		if (props.quiz && Object.keys(changes()).length === 0) return leave();
 		isSaving.value = true;
 		let saved;
-		if (props.quiz) saved = await write(quizzesTopic, 'edit-quiz', { quiz: props.quiz, ...changes() });
+		if (props.quiz) saved = await write('edit-quiz', { quiz: props.quiz, ...changes() });
 		else {
 			const quiz = entered();
 			await offerToIntroduceMyself();
-			saved = await write(quizzesTopic, 'add-quiz', quiz);
+			saved = await write('add-quiz', quiz);
 		}
 		isSaving.value = false;
 		if (saved) leave();

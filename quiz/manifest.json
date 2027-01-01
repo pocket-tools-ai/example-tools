@@ -1,1 +1,11 @@
-{"name": "Concurs", "icon": "icon.svg"}
+{
+	"name": "Concurs",
+	"icon": "icon.svg",
+	"exportedQueries": [
+		"export-quizzes",
+		"quizzes"
+	],
+	"exportedMutations": [
+		"add-quiz"
+	]
+}

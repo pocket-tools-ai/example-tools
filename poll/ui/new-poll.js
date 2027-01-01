@@ -1,7 +1,6 @@
 import { capitalized, dayOf, dayWithWeekday, monthTitle, today } from './days.js';
 import { offerToIntroduceMyself } from './lib/profiles.js';
 import { confirmDiscard, navbarClass, saveClass, write } from './lib/screens.js';
-import { pollsTopic } from './polls.js';
 
 // As many as the rule takes.
 const MOST_OPTIONS = 20;
@@ -44,10 +43,10 @@ export async function NewPoll(props, context) {
 			question: inOneLine(question.value),
 			kind: kind.value,
 			options: options(),
-			allowsSeveral: allowsSeveral.value,
+			allows_several: allowsSeveral.value,
 		};
 		await offerToIntroduceMyself();
-		const saved = await write(pollsTopic, 'add-poll', poll);
+		const saved = await write('add-poll', poll);
 		saving.value = false;
 		if (saved) leave();
 	};
