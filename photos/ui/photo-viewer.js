@@ -1,11 +1,9 @@
 /* global Framework7 */
-import { blobUrl, me } from './__api.js';
+import { blobUrl } from './__api.js';
 import { shownMoment } from './days.js';
-import { nameOf } from './lib/profiles.js';
+import { myId, nameOf } from './lib/profiles.js';
 import { confirmDestructive, theme, write } from './lib/screens.js';
 import { loadAgainInAMoment } from './pictures.js';
-
-const myId = await me();
 
 const icon = (ios, md) => (theme === 'ios' ? `<i class="icon f7-icons">${ios}</i>` : `<i class="icon material-icons">${md}</i>`);
 
@@ -22,7 +20,7 @@ const navbar = () => `
 let isOpen = false;
 
 /** Framework7's photo browser on the photos of an album, over whatever page is open. */
-export function openPhoto(topicId, photos, position, profiles) {
+export function openPhoto(topicId, photos, position, people) {
 	// Tapped twice, it is one.
 	if (isOpen) return;
 	isOpen = true;
@@ -37,7 +35,7 @@ export function openPhoto(topicId, photos, position, profiles) {
 	function sayWhose() {
 		const { author, taken } = shown();
 		const part = name => viewer.el.querySelector(name);
-		part('#photo-author').textContent = author === myId ? 'Tu' : nameOf(profiles, author);
+		part('#photo-author').textContent = author === myId ? 'Tu' : nameOf(people, author);
 		part('#photo-moment').textContent = shownMoment(taken);
 		// It keeps its place, or an iPhone's title would not be in the middle.
 		part('.right').style.visibility = author === myId ? '' : 'hidden';
@@ -59,7 +57,7 @@ export function openPhoto(topicId, photos, position, profiles) {
 			text: 'Ningú de l’àlbum la podrà tornar a veure.',
 			action: 'Esborra',
 			onConfirm: async () => {
-				if (await write(topicId, 'remove-photo', { photo: hash })) viewer.close();
+				if (await write('remove-photo', { album: topicId, photo: hash })) viewer.close();
 			},
 		});
 	}

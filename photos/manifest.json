@@ -1,1 +1,8 @@
-{"name": "Fotos", "icon": "icon.svg"}
+{
+	"name": "Fotos",
+	"icon": "icon.svg",
+	"exportedQueries": [
+		"albums",
+		"photos"
+	]
+}

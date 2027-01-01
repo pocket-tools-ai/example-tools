@@ -1,14 +1,12 @@
-import { me } from './__api.js';
 import { albumOf, redrawWithAlbums } from './albums.js';
 import { dayOf, shownDay, shownMoment } from './days.js';
 import { editableName } from './editable-name.js';
-import { nameOf, profilesOf } from './lib/profiles.js';
+import { myId, nameOf } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import { detailNavbarClass, emptyScreen, write } from './lib/screens.js';
 import { openPhoto } from './photo-viewer.js';
 import { thumbnailOf } from './pictures.js';
 import { addPhotos, uploadTo } from './uploads.js';
-
-const myId = await me();
 
 /** The photos of each day, the newest first, as they come. */
 function byDay(photos) {
@@ -19,14 +17,13 @@ function byDay(photos) {
 export async function AlbumPage(props, context) {
 	const { $h, $el, $theme } = context;
 	const topicId = decodeURIComponent(props.topicId);
-	const { profiles } = await profilesOf(context);
+	const people = await follow(context, 'people');
 	redrawWithAlbums(context);
 
 	const { rememberTyped, saveTyped, saveOnEnter } = editableName(context, {
 		field: '#album-name',
 		nameNow: () => albumOf(topicId)?.name,
-		// Naming the one it follows keeps it after that, whatever the clocks say.
-		saveName: name => write(topicId, 'name-album', { name, after: albumOf(topicId).lastNaming }),
+		saveName: name => write('rename-album', { album: topicId, name }),
 	});
 
 	const choosePhotos = () => $el.value[0].querySelector('#photos-input').click();
@@ -38,10 +35,10 @@ export async function AlbumPage(props, context) {
 		addPhotos(topicId, files);
 	};
 
-	const whoseAndWhen = ({ author, taken }) => `${author === myId ? 'Tu' : nameOf(profiles.value, author)}, ${shownMoment(taken)}`;
+	const whoseAndWhen = ({ author, taken }) => `${author === myId ? 'Tu' : nameOf(people.value, author)}, ${shownMoment(taken)}`;
 
 	const photoTile = (photo, photos) => $h`
-		<a href="#" class="photo" key=${photo.hash} aria-label=${whoseAndWhen(photo)} @click.prevent=${() => openPhoto(topicId, photos, photos.indexOf(photo), profiles.value)}>
+		<a href="#" class="photo" key=${photo.hash} aria-label=${whoseAndWhen(photo)} @click.prevent=${() => openPhoto(topicId, photos, photos.indexOf(photo), people.value)}>
 			${thumbnailOf($h, photo.thumbnail)}
 		</a>`;
 

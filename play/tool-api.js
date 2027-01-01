@@ -312,7 +312,10 @@ function contextOf(code, run) {
 			allLogsForTopic: topicId => (run.reads.add(topicId), Object.entries(Object.groupBy(readable(topicId), ({ logId }) => logId)).map(([logId, log]) => ({ logId, author: logId, length: log.length }))),
 			getLog: (topicId, logId, start, end) => (run.reads.add(topicId), copy(readable(topicId).filter(op => op.logId === logId).slice(start, end))),
 			getMembers: topicId => (run.reads.add(topicId), reads(topicId) ? copy(shared.members.get(topicId) ?? []) : []),
-			readBlob: hash => shared.bytes?.get(hash),
+			readBlob: hash => {
+				if (!shared.bytes?.has(hash)) throw new Error('that blob is not here yet');
+				return shared.bytes.get(hash);
+			},
 			query: (name, input = {}) => {
 				if (!code.queries[name]) throw new Error(`this tool has no queries/${name}/`);
 				return copy(code.queries[name](copy(input), ctx(`queries/${name}`).reading) ?? null);
@@ -343,8 +346,8 @@ function contextOf(code, run) {
 				run.grown.push({ topicId, logId: who, author: who, length: position + 1 });
 				return copy(op);
 			},
-			storeBlob: (file, { mime } = {}) => {
-				fail('storeBlob');
+			storeBlob: (file, { mime, topic } = {}) => {
+				fail('storeBlob', mime, topic);
 				const { base64, type } = typeof file === 'string' ? { base64: file, type: mime } : run.files[file.$file];
 				const hash = hashOf(base64);
 				(shared.bytes ??= new Map()).set(hash, base64);
