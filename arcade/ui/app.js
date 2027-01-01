@@ -1,18 +1,17 @@
-import { manifest, me, readOnly } from './__api.js';
-import { avatarOf, nameOf, profilesOf, refreshMyProfile } from './lib/profiles.js';
+import { manifest, readOnly } from './__api.js';
+import { avatarOf, myId, nameOf, refreshMyProfile } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import { emptyScreen, firstNavbarClass, startApp } from './lib/screens.js';
 import { Play } from './play.js';
 import { paintCover } from './scene.js';
-import { bestPointsOf, ofThisWeek, rankingOf, scoresOf } from './scores.js';
+import { bestPointsOf, ofThisWeek, rankingOf } from './scores.js';
 
 const { name } = await manifest();
 document.title = name;
 
-const myId = await me();
-
-const nameInRanking = (profiles, player) => {
-	const shown = nameOf(profiles, player);
-	return profiles.get(player)?.name && player !== myId ? shown : shown[0].toUpperCase() + shown.slice(1);
+const nameInRanking = (people, player) => {
+	const shown = nameOf(people, player);
+	return people.profiles[player]?.name && player !== myId ? shown : shown[0].toUpperCase() + shown.slice(1);
 };
 
 // A week can end with the tool open.
@@ -24,8 +23,8 @@ function redrawEveryMinute({ $update, $onMounted, $onBeforeUnmount }) {
 
 async function Home(props, context) {
 	const { $h, $el, $ref, $theme, $onMounted, $onBeforeUnmount } = context;
-	const { scores } = await scoresOf(context);
-	const { profiles } = await profilesOf(context);
+	const scores = await follow(context, 'all-scores');
+	const people = await follow(context, 'people');
 	const isOnlyThisWeek = $ref(false);
 	redrawEveryMinute(context);
 
@@ -43,10 +42,10 @@ async function Home(props, context) {
 			<div class="item-content">
 				<div class="item-media">
 					<span class="place text-align-center">${index + 1}</span>
-					${avatarOf($h, profiles.value, player)}
+					${avatarOf($h, people.value, player)}
 				</div>
 				<div class="item-inner">
-					<div class="item-title">${player === myId ? $h`<b>${nameInRanking(profiles.value, player)}</b>` : nameInRanking(profiles.value, player)}</div>
+					<div class="item-title">${player === myId ? $h`<b>${nameInRanking(people.value, player)}</b>` : nameInRanking(people.value, player)}</div>
 					<div class="item-after">${points}</div>
 				</div>
 			</div>

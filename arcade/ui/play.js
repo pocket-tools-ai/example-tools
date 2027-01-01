@@ -1,10 +1,10 @@
-import { me, readOnly } from './__api.js';
+import { readOnly } from './__api.js';
 import { jump, newGame, step, STEP_SECONDS } from './flock.js';
+import { myId } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import { animate, celebrate, newScene, paint } from './scene.js';
-import { bestPointsOf, ofThisWeek, publishScore, scoresOf } from './scores.js';
+import { bestPointsOf, ofThisWeek, publishScore } from './scores.js';
 import { allowSound, bleatSound, isSoundOn, jumpSound, landingSound, missSound, stopSound, turnSound } from './sound.js';
-
-const myId = await me();
 
 // Long enough to see how it ended, and not to tap by accident what comes then.
 const END_SHOWN_AFTER_MS = 900;
@@ -13,7 +13,7 @@ const LONGEST_FRAME_SECONDS = 0.1;
 
 export async function Play(props, context) {
 	const { $h, $el, $ref, $theme, $onMounted, $onBeforeUnmount } = context;
-	const { scores } = await scoresOf(context);
+	const scores = await follow(context, 'all-scores');
 
 	const myRecord = () => bestPointsOf(scores.value, myId);
 	const myBestThisWeek = () => bestPointsOf(ofThisWeek(scores.value), myId);

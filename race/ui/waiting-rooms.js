@@ -1,17 +1,16 @@
 // Who has the tool open, and who of them waits to race with others. Each says
 // it of themselves, whole, every little while, so nothing is kept, a lost
 // message is made up for by the next, and who leaves is soon missed.
-import { me, onEphemeral, readOnly, sendEphemeral } from './__api.js';
+import { onEphemeral, readOnly, sendEphemeral } from './__api.js';
 import { circuitWithId } from './circuits.js';
-import { lapsTopic } from './laps.js';
+import { myId } from './lib/profiles.js';
+import { topicOfRaces } from './topic-of-races.js';
 
 export const MOST_RACERS = 6;
 const SAY_EVERY_MS = 1000;
 const SAY_WHEN_NOT_WAITING_EVERY_MS = 4000;
 const GONE_AFTER_MS = 10_000;
 const STOPPED_WAITING_AFTER_MS = 3500;
-
-const myId = await me();
 
 const heardFrom = new Map();
 const listeners = new Set();
@@ -22,7 +21,7 @@ let saidAt = -Infinity;
 
 function sayIAmHere() {
 	saidAt = performance.now();
-	sendEphemeral(lapsTopic, 'here', myRoom ? { room: myRoom } : {}).catch(console.warn);
+	sendEphemeral(topicOfRaces, 'here', myRoom ? { room: myRoom } : {}).catch(console.warn);
 }
 
 export function enterRoom(host, circuit) {
@@ -67,7 +66,7 @@ export const followRooms = listener => listeners.add(listener);
 
 /** Calls `onStart` with the race of the host this person waits for, once it starts with them in it. */
 export function followStart(onStart) {
-	return onEphemeral(lapsTopic, ({ author, type, payload }) => {
+	return onEphemeral(topicOfRaces, ({ author, type, payload }) => {
 		if (type !== 'start' || author !== myRoom?.host || author !== payload.racers[0]) return;
 		const circuit = circuitWithId(payload.circuit);
 		if (circuit && payload.racers.includes(myId)) onStart({ ...payload, id: payload.race, circuit });
@@ -75,7 +74,7 @@ export function followStart(onStart) {
 }
 
 if (!readOnly) {
-	onEphemeral(lapsTopic, ({ author, type, payload }) => {
+	onEphemeral(topicOfRaces, ({ author, type, payload }) => {
 		if (type !== 'here') return;
 		heardFrom.set(author, { at: performance.now(), room: payload.room ?? null });
 		tellListeners();

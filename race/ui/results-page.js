@@ -1,17 +1,16 @@
-import { me } from './__api.js';
-import { bestLapsOf, keepLapIfBest, myBestLap, unsavedLapOn } from './laps.js';
-import { avatarOf, nameOf, profilesOf } from './lib/profiles.js';
+import { keepLapIfBest, myBestLap, unsavedLapOn } from './laps.js';
+import { avatarOf, myId, nameOf } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import { emptyScreen, navbarClass } from './lib/screens.js';
 import { beginRace, endRace, raceNow, standingsOf } from './race.js';
 import { placeText, timeText } from './times.js';
 
-const myId = await me();
 const LOOK_AGAIN_EVERY_MS = 500;
 
 export async function Results(props, context) {
 	const { $h, $f7router, $ref, $update, $onMounted, $onBeforeUnmount } = context;
-	const { bestLaps } = await bestLapsOf(context);
-	const { profiles } = await profilesOf(context);
+	const bestLaps = await follow(context, 'best-laps');
+	const people = await follow(context, 'people');
 	const race = raceNow();
 	const isSaving = $ref(false);
 
@@ -44,9 +43,9 @@ export async function Results(props, context) {
 	const racer = (standing, index) => $h`
 		<li key=${standing.person}>
 			<div class="item-content">
-				<div class="item-media"><span class="rank">${index + 1}</span>${avatarOf($h, profiles.value, standing.person)}</div>
+				<div class="item-media"><span class="rank">${index + 1}</span>${avatarOf($h, people.value, standing.person)}</div>
 				<div class="item-inner">
-					<div class="item-title">${standing.person === myId ? $h`<b>Tu</b>` : nameOf(profiles.value, standing.person)}</div>
+					<div class="item-title">${standing.person === myId ? $h`<b>Tu</b>` : nameOf(people.value, standing.person)}</div>
 					<div class="item-after">${howItEnded(standing)}</div>
 				</div>
 			</div>

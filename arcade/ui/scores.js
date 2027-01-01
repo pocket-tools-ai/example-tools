@@ -1,13 +1,7 @@
-import { topic } from './__api.js';
-import { topicStores } from './lib/logs.js';
 import { offerToIntroduceMyself } from './lib/profiles.js';
 import { write } from './lib/screens.js';
 
-const scoresTopic = await topic('scores');
-
-export const scoresOf = topicStores('scores', {
-	scores: ops => ops.map(({ author, payload, timestamp }) => ({ player: author, points: payload.points, writtenAt: timestamp / 1000 })),
-});
+// `scores` is what `queries/all-scores/` gives.
 
 /** The best score of each player, the highest first. Of two alike, whoever had it first. */
 export function rankingOf(scores) {
@@ -36,5 +30,5 @@ export function ofThisWeek(scores) {
 /** Resolves with whether it was written. */
 export async function publishScore(points) {
 	await offerToIntroduceMyself();
-	return write(scoresTopic, 'add-score', { points });
+	return write('add-score', { points });
 }

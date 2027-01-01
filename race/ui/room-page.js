@@ -1,12 +1,11 @@
 // Waiting for company: whoever asked, and who has joined, until the first starts it.
-import { me } from './__api.js';
 import { circuitWithId } from './circuits.js';
-import { avatarOf, introduceMyself, nameOf, profilesOf } from './lib/profiles.js';
+import { avatarOf, introduceMyself, myId, nameOf } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import { emptyScreen, navbarClass } from './lib/screens.js';
 import { beginRace } from './race.js';
 import { MOST_RACERS, enterRoom, followStart, leaveRoom, redrawWithRooms, roomHostedBy } from './waiting-rooms.js';
 
-const myId = await me();
 // Whoever opens a room that was left hears it is there within this time.
 const LOOKS_FOR_HOST_MS = 5000;
 
@@ -15,7 +14,7 @@ export async function Room(props, context) {
 	const { host } = props;
 	const circuit = circuitWithId(props.circuit);
 	const isMine = host === myId;
-	const { profiles } = await profilesOf(context);
+	const people = await follow(context, 'people');
 	const isLookingForHost = $ref(true);
 	redrawWithRooms(context);
 
@@ -49,13 +48,13 @@ export async function Room(props, context) {
 	const racer = person => $h`
 		<li key=${person}>
 			<div class="item-content">
-				<div class="item-media">${avatarOf($h, profiles.value, person)}</div>
-				<div class="item-inner"><div class="item-title">${person === myId ? 'Tu' : nameOf(profiles.value, person)}</div></div>
+				<div class="item-media">${avatarOf($h, people.value, person)}</div>
+				<div class="item-inner"><div class="item-title">${person === myId ? 'Tu' : nameOf(people.value, person)}</div></div>
 			</div>
 		</li>`;
 
 	const statusOf = racers => {
-		if (!isMine) return `Esperant que ${nameOf(profiles.value, host)} doni la sortida…`;
+		if (!isMine) return `Esperant que ${nameOf(people.value, host)} doni la sortida…`;
 		if (racers.length === 1) return 'Ho preguntem a qui té l’eina oberta. Quan s’hi apunti algú, podreu començar.';
 		return racers.length === MOST_RACERS ? 'Ja hi sou tots.' : 'Comença quan vulguis, o espera que s’hi apunti algú més.';
 	};

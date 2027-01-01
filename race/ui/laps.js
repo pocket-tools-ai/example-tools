@@ -1,7 +1,7 @@
 // The laps that are kept: of each person, those that were their best on a
 // circuit when they did them, with the way they went, which is their ghost.
-import { me, readOnly, topic } from './__api.js';
-import { topicStores } from './lib/logs.js';
+import { readOnly } from './__api.js';
+import { myId } from './lib/profiles.js';
 import { write } from './lib/screens.js';
 
 // What the rule of `add-lap` counts with too.
@@ -9,24 +9,9 @@ const MS_BETWEEN_POINTS = 250;
 // The most that the schema of `add-lap` takes: slower is someone who left the phone.
 const SLOWEST_LAP_KEPT_MS = 300_000;
 
-const myId = await me();
-export const lapsTopic = await topic('laps');
+// `bestLaps` is what `queries/best-laps/` gives.
 
-/** `Map` from the id of each circuit to the best lap of each person there, the fastest first. */
-function bestLapsFrom(ops) {
-	const byCircuit = new Map();
-	for (const { author, type, payload } of ops) {
-		if (type !== 'add-lap') continue;
-		const { circuit, ...lap } = payload;
-		const bestOfEach = byCircuit.get(circuit) ?? byCircuit.set(circuit, new Map()).get(circuit);
-		if (lap.time < (bestOfEach.get(author)?.time ?? Infinity)) bestOfEach.set(author, { ...lap, person: author });
-	}
-	return new Map([...byCircuit].map(([circuit, bestOfEach]) => [circuit, [...bestOfEach.values()].sort((one, other) => one.time - other.time)]));
-}
-
-export const bestLapsOf = topicStores('laps', { bestLaps: bestLapsFrom });
-
-export const leaderboardOf = (bestLaps, circuit) => bestLaps.get(circuit.id) ?? [];
+export const leaderboardOf = (bestLaps, circuit) => bestLaps[circuit.id] ?? [];
 export const myBestLap = (bestLaps, circuit) => leaderboardOf(bestLaps, circuit).find(({ person }) => person === myId);
 
 // ---- Keeping one ----
@@ -41,7 +26,7 @@ export async function keepLapIfBest(bestLaps, circuit, lap) {
 	const best = unsaved?.time < lap.time ? unsaved : lap;
 	if (readOnly || best.time > SLOWEST_LAP_KEPT_MS || best.time >= (myBestLap(bestLaps, circuit)?.time ?? Infinity)) return;
 	unsavedLaps.delete(circuit.id);
-	if (await write(lapsTopic, 'add-lap', { circuit: circuit.id, time: best.time, path: best.path })) return;
+	if (await write('add-lap', { circuit: circuit.id, time: best.time, path: best.path })) return;
 	if (!(unsavedLapOn(circuit)?.time < best.time)) unsavedLaps.set(circuit.id, best);
 }
 

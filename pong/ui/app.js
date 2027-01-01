@@ -1,62 +1,31 @@
-import { manifest, me, offerApp, onEphemeral, readOnly, sendEphemeral, topic } from './__api.js';
+import { get, manifest, offerApp, onEphemeral, query, readOnly, sendEphemeral } from './__api.js';
 import { PADDLE, paint, serve, step } from './court.js';
-import { topicStores } from './lib/logs.js';
-import { avatarOf, introduceMyself, nameOf, offerToIntroduceMyself, profilesOf, refreshMyProfile } from './lib/profiles.js';
+import { avatarOf, introduceMyself, myId, nameOf, offerToIntroduceMyself, refreshMyProfile } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import { emptyScreen, escaped, firstNavbarClass, navbarClass, startApp, write } from './lib/screens.js';
-import { keyOfPair, matchesOfPair } from './matches.js';
 import { answerRequest, askToPlay, followRequests } from './requests.js';
 
 const { name } = await manifest();
 document.title = name;
 
-const myId = await me();
-const profilesTopic = await topic('profiles');
+const topicOfPresence = await get(query('topic-of-presence'));
 
-// ---- What two people have played, from the operations of their topic ----
-
-const pairOf = topicStores('pair', { ops: ops => ops });
-
-const GOAL = 5;
-
-function pointsAfter(steps) {
-	const points = { host: 0, guest: 0 };
-	for (const { payload } of steps) points[payload.to]++;
-	return points;
-}
-
-const isOver = steps => Math.max(...Object.values(pointsAfter(steps))) >= GOAL;
-
-function standingOf({ starter: host, opponent: guest, start, steps }) {
-	const points = pointsAfter(steps);
-	const over = isOver(steps);
-	return { host, guest, points, last: steps.at(-1) ?? start, over, winner: over ? (points.host > points.guest ? host : guest) : null };
-}
+// ---- What two people have played ----
 
 // Followed by the first page, which stays under every other.
-const opsWith = new Map();
+const matchesWith = new Map();
 
 /** What this person and another have played: `now` is the last match, going on or over. */
-function historyWith(other) {
-	const ops = opsWith.get(other)?.value ?? [];
-	const matches = matchesOfPair(ops, [myId, other], 'point', isOver).map(standingOf);
+function historyIn({ matches }, other) {
 	const wonBy = person => matches.filter(({ winner }) => winner === person).length;
 	return { matches, now: matches.at(-1) ?? null, mine: wonBy(myId), theirs: wonBy(other) };
 }
 
+const historyWith = other => historyIn(matchesWith.get(other)?.value ?? { matches: [] }, other);
+
 // Whoever looks sees their own points first.
 const pointsText = ({ guest, points }) => (guest === myId ? `${points.guest} – ${points.host}` : `${points.host} – ${points.guest}`);
 
-
-/** How it stands between this person and another: a line under their name. */
-// ---- Writing ----
-
-// What was just written comes back through the log a moment later.
-async function onceHere(find) {
-	for (let tries = 0; tries < 100 && !find(); tries++) await new Promise(resolve => setTimeout(resolve, 50));
-	return find();
-}
-
-const startAfter = (topicId, previous) => write(topicId, 'start', previous ? { after: previous.last.hash } : {});
 
 // ---- Who has it open now ----
 
@@ -69,26 +38,26 @@ const isHere = person => performance.now() - (lastHeard.get(person) ?? -Infinity
 
 if (!readOnly) {
 	const tellListeners = () => presenceListeners.forEach(listener => listener());
-	onEphemeral(profilesTopic, ({ author }) => {
+	onEphemeral(topicOfPresence, ({ author }) => {
 		lastHeard.set(author, performance.now());
 		tellListeners();
 	});
 	setInterval(() => {
-		if (!document.hidden) sendEphemeral(profilesTopic, 'here', {}).catch(console.warn);
+		if (!document.hidden) sendEphemeral(topicOfPresence, 'here', {}).catch(console.warn);
 		// Whoever went says nothing: it is time that tells.
 		tellListeners();
 	}, SAY_EVERY_MS);
-	sendEphemeral(profilesTopic, 'here', {}).catch(console.warn);
+	sendEphemeral(topicOfPresence, 'here', {}).catch(console.warn);
 }
 
 // ---- The players, those who are here first ----
 
 const lastPlayed = ({ now }) => now?.last.timestamp ?? 0;
-const othersIn = profiles => [...profiles.keys()].filter(person => person !== myId);
+const othersIn = ({ profiles }) => Object.keys(profiles).filter(person => person !== myId);
 
 async function Players(props, context) {
 	const { $h, $ref, $theme, $onMounted, $onBeforeUnmount, $onUpdated, $update } = context;
-	const { profiles } = await profilesOf(context);
+	const people = await follow(context, 'people');
 	const followed = new Set();
 	const presenceSeen = $ref(0);
 	const presenceChanged = () => presenceSeen.value++;
@@ -97,14 +66,15 @@ async function Players(props, context) {
 
 	// Whoever only looks plays with nobody.
 	const followNewPeople = async () => {
-		const newPeople = readOnly ? [] : othersIn(profiles.value).filter(person => !followed.has(person));
+		const newPeople = readOnly ? [] : othersIn(people.value).filter(person => !followed.has(person));
 		newPeople.forEach(person => followed.add(person));
 		await Promise.all(
 			newPeople.map(async person => {
-				const { ops, topicId } = await pairOf(context, keyOfPair(myId, person));
-				opsWith.set(person, ops);
+				const played = await follow(context, 'matches-with', { other: person });
+				matchesWith.set(person, played);
+				const topicId = played.value.topic;
 				followRequests(topicId, person, {
-					onAsked: () => showRequest(person, topicId, profiles.value),
+					onAsked: () => showRequest(person, topicId, people.value),
 					onGone: () => hideRequest(person),
 				});
 			}),
@@ -118,10 +88,10 @@ async function Players(props, context) {
 
 	const row = ({ person, history }) => {
 		const inside = $h`
-			<div class="item-media">${avatarOf($h, profiles.value, person)}</div>
+			<div class="item-media">${avatarOf($h, people.value, person)}</div>
 			<div class="item-inner">
 				<div class="item-title">
-					${nameOf(profiles.value, person)}
+					${nameOf(people.value, person)}
 					${history.now && !history.now.over && $h`<div class="item-footer">Partida a mitges, ${pointsText(history.now)}</div>`}
 				</div>
 				${history.now && $h`<div class="item-after">${history.mine} – ${history.theirs}</div>`}
@@ -140,7 +110,7 @@ async function Players(props, context) {
 		</div>`;
 
 	return () => {
-		const players = othersIn(profiles.value)
+		const players = othersIn(people.value)
 			.map(person => ({ person, history: historyWith(person) }))
 			.sort((one, other) => lastPlayed(other.history) - lastPlayed(one.history));
 		return $h`
@@ -176,7 +146,7 @@ function goPlayWith(person) {
 	router.navigate(`/with/${person}/`, { reloadCurrent: router.currentRoute.path !== '/' });
 }
 
-function showRequest(person, topicId, profiles) {
+function showRequest(person, topicId, people) {
 	if (liveOpponent) return answerRequest(topicId, person, liveOpponent === person);
 	// They ask again in a second, so another one waits for this one's answer.
 	if (shownRequest) return;
@@ -186,7 +156,7 @@ function showRequest(person, topicId, profiles) {
 		if (accepts) goPlayWith(person);
 	};
 	const dialog = app.dialog.create({
-		title: `${escaped(nameOf(profiles, person))} vol jugar`,
+		title: `${escaped(nameOf(people, person))} vol jugar`,
 		buttons: [
 			{ text: 'Ara no', onClick: () => answer(false) },
 			{ text: 'Juga', strong: true, onClick: () => answer(true) },
@@ -205,8 +175,8 @@ function hideRequest(person) {
 async function Ask(props, context) {
 	const { $h, $f7router, $on, $ref, $theme, $onMounted, $onBeforeUnmount } = context;
 	const other = props.player;
-	const { profiles } = await profilesOf(context);
-	const { topicId } = await pairOf(context, keyOfPair(myId, other));
+	const people = await follow(context, 'people');
+	const { topic: topicId } = await get(query('matches-with', { other }));
 	const isDeclined = $ref(false);
 	const presenceSeen = $ref(0);
 	const presenceChanged = () => presenceSeen.value++;
@@ -216,7 +186,7 @@ async function Ask(props, context) {
 	const play = async () => {
 		const { now } = historyWith(other);
 		if (now && !now.over) return goPlayWith(other);
-		if (await startAfter(topicId, now)) goPlayWith(other);
+		if (await write('start', { other })) goPlayWith(other);
 		else $f7router.back();
 	};
 
@@ -228,7 +198,7 @@ async function Ask(props, context) {
 		if (hasLeft) return;
 		stopAsking = askToPlay(topicId, other, accepts => (accepts ? play() : (isDeclined.value = true)));
 		// What notifies whoever does not have it open.
-		await write(topicId, 'ask', {});
+		await write('ask', { other });
 	});
 	$onBeforeUnmount(() => {
 		hasLeft = true;
@@ -237,7 +207,7 @@ async function Ask(props, context) {
 	});
 
 	return () => {
-		const theirName = nameOf(profiles.value, other);
+		const theirName = nameOf(people.value, other);
 		return $h`
 		<div class="page" data-name="ask">
 			<div class=${navbarClass}>
@@ -248,7 +218,7 @@ async function Ask(props, context) {
 			</div>
 			<div class="page-content">
 				<div class="asking display-flex flex-direction-column align-items-center justify-content-center text-align-center">
-					${avatarOf($h, profiles.value, other)}
+					${avatarOf($h, people.value, other)}
 					${!isDeclined.value && $h`<div class="preloader" key="waiting"></div>`}
 					<div class="status text-align-center" id="status">${isDeclined.value ? `${theirName} ara no pot jugar` : `Esperant ${theirName}…`}</div>
 					${!isDeclined.value && !isHere(other) && $h`<div class="block-footer no-margin" id="not-here">No té el joc obert. L’avisem perquè l’obri.</div>`}
@@ -261,8 +231,8 @@ async function Ask(props, context) {
 
 // ---- Playing with one of them ----
 
-function statusOf(state, waiting, other, profiles) {
-	const theirName = nameOf(profiles, other);
+function statusOf(state, waiting, other, people) {
+	const theirName = nameOf(people, other);
 	if (state.over) return `${state.winner === myId ? 'Has guanyat!' : `Ha guanyat ${theirName}`} ${pointsText(state)}`;
 	return `${pointsText(state)}${waiting ? ` · Esperant ${theirName}` : ''}`;
 }
@@ -270,9 +240,10 @@ function statusOf(state, waiting, other, profiles) {
 async function Match(props, context) {
 	const { $h, $el, $ref, $theme, $onMounted, $onUpdated, $onBeforeUnmount } = context;
 	const other = props.player;
-	const { profiles } = await profilesOf(context);
-	const { topicId } = await pairOf(context, keyOfPair(myId, other));
-	const stateNow = () => historyWith(other).now;
+	const people = await follow(context, 'people');
+	const played = await follow(context, 'matches-with', { other });
+	const topicId = played.value.topic;
+	const stateNow = () => historyIn(played.value, other).now;
 	// Until who asked has started it.
 	const isStarting = $ref(!stateNow() || stateNow().over);
 
@@ -321,12 +292,12 @@ async function Match(props, context) {
 
 	const player = (person, won) => $h`
 		<div class="player display-flex align-items-center" key=${person}>
-			${avatarOf($h, profiles.value, person)}
+			${avatarOf($h, people.value, person)}
 			<div class="player-won">${won}</div>
 		</div>`;
 
 	return () => {
-		const history = historyWith(other);
+		const history = historyIn(played.value, other);
 		const state = history.now;
 		return $h`
 		<div class="page" data-name="match">
@@ -334,7 +305,7 @@ async function Match(props, context) {
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
 					<div class="left"><a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a></div>
-					<div class="title" id="match-title">${nameOf(profiles.value, other)}</div>
+					<div class="title" id="match-title">${nameOf(people.value, other)}</div>
 				</div>
 			</div>
 			<div class="page-content">
@@ -343,7 +314,7 @@ async function Match(props, context) {
 						${player(myId, history.mine)}
 						${player(other, history.theirs)}
 					</div>
-					<div class="status text-align-center" id="status">${isStarting.value ? 'Començant…' : statusOf(state, waiting.value, other, profiles.value)}</div>
+					<div class="status text-align-center" id="status">${isStarting.value ? 'Començant…' : statusOf(state, waiting.value, other, people.value)}</div>
 					<div class="board display-flex justify-content-center align-items-flex-start align-self-stretch no-swipeback"><canvas id="board" @pointerdown=${moved} @pointermove=${moved}></canvas>${countdown.value > 0 && state && !state.over && $h`<div class="countdown display-flex align-items-center justify-content-center" id="countdown">${countdown.value}</div>`}</div>
 					${state?.over && !isStarting.value && $h`<a href=${`/ask/${other}/`} data-reload-current="true" class="button button-fill button-round button-large" id="again">Torna-hi</a>`}
 				</div>
@@ -405,7 +376,7 @@ function advance(live, state, role, topicId, now) {
 		const { ball, scored } = step(live.ball, live.paddles.host, live.paddles.guest, seconds);
 		if (role === 'host') {
 			live.ball = ball;
-			if (scored) score(live, state, scored, topicId);
+			if (scored) score(live, state, scored);
 		} else if (!scored) live.ball = ball;
 	}
 
@@ -418,9 +389,9 @@ function advance(live, state, role, topicId, now) {
 }
 
 // The ball waits until the point is kept.
-async function score(live, state, to, topicId) {
+async function score(live, state, to) {
 	live.scoring = true;
-	while (!(await write(topicId, 'point', { after: state.last.hash, to }))) {
+	while (!(await write('add-point', { other: state.guest, after: state.last.hash, to }))) {
 		await new Promise(resolve => setTimeout(resolve, RETRY_AFTER_MS));
 	}
 	live.scoring = false;
