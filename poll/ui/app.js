@@ -1,6 +1,7 @@
-import { callAll, callOne, manifest, me, readOnly } from './__api.js';
+import { get, manifest, mutate, query, readOnly } from './__api.js';
 import { dayWithArticle } from './days.js';
-import { avatarOf, nameOf, offerToIntroduceMyself, profilesOf, refreshMyProfile } from './lib/profiles.js';
+import { avatarOf, myId, nameOf, offerToIntroduceMyself, refreshMyProfile } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import {
 	confirmDestructive,
 	detailNavbarClass,
@@ -13,12 +14,10 @@ import {
 	write,
 } from './lib/screens.js';
 import { NewPoll } from './new-poll.js';
-import { leadersOf, optionText, optionTitle, optionsVotedBy, peopleWhoVoted, pollsOf, pollsTopic, resultsOf, votesText } from './polls.js';
+import { leadersOf, optionText, optionTitle, optionsVotedBy, peopleWhoVoted, resultsOf, votesText } from './polls.js';
 
 const { name } = await manifest();
 document.title = name;
-
-const myId = await me();
 
 // ---- The polls ----
 
@@ -33,7 +32,7 @@ function howItGoes(poll) {
 
 async function PollList(props, context) {
 	const { $h, $theme } = context;
-	const { polls } = await pollsOf(context);
+	const polls = await follow(context, 'all-polls');
 
 	const myPart = poll =>
 		optionsVotedBy(poll, myId).length > 0 ? 'Has votat' : $h`<span class="text-color-primary">Per votar</span>`;
@@ -89,8 +88,8 @@ const listed = new Intl.ListFormat('ca');
 
 async function Poll(props, context) {
 	const { $h, $el, $ref, $theme } = context;
-	const { polls } = await pollsOf(context);
-	const { profiles } = await profilesOf(context);
+	const polls = await follow(context, 'all-polls');
+	const people = await follow(context, 'people');
 	const current = () => polls.value.find(({ hash }) => hash === props.poll);
 
 	// ---- Voting ----
@@ -103,7 +102,7 @@ async function Poll(props, context) {
 		const options = boxes().filter(box => box.checked).map(box => Number(box.value));
 		const thisVote = ++votesWritten;
 		await offerToIntroduceMyself();
-		if (await write(pollsTopic, 'vote', { poll: props.poll, options })) return;
+		if (await write('vote', { poll: props.poll, options })) return;
 		// Refused, the redraw sees no change and leaves the boxes. A later vote
 		// has them all, and answers for them.
 		if (thisVote !== votesWritten || !current()) return;
@@ -126,8 +125,7 @@ async function Poll(props, context) {
 			text: 'El resultat quedarà com és ara, i ningú més no hi podrà votar.',
 			action: 'Tanca',
 			onConfirm: async () => {
-				const poll = current();
-				if (poll) await write(pollsTopic, 'close-poll', { poll: poll.hash, votes: poll.votes.map(({ hash }) => hash) });
+				if (current()) await write('close-poll', { poll: props.poll });
 			},
 		});
 	};
@@ -138,7 +136,7 @@ async function Poll(props, context) {
 			text: `«${escaped(poll.question)}» i els vots que té desapareixeran per a tothom.`,
 			action: 'Esborra',
 			onConfirm: async () => {
-				if (await write(pollsTopic, 'remove-poll', { poll: poll.hash })) leaveIfStillHere(context);
+				if (await write('remove-poll', { poll: poll.hash })) leaveIfStillHere(context);
 			},
 		});
 
@@ -150,16 +148,13 @@ async function Poll(props, context) {
 		if (isAskingForEvents.value) return;
 		isAskingForEvents.value = true;
 		const days = [...poll.options].sort();
-		let results = [];
-		try {
-			results = await callAll('events', { from: days[0], to: days.at(-1) });
-		} catch (error) {
+		const events = await get(query('my-events', { from: days[0], to: days.at(-1) })).catch(error => {
 			console.warn(error);
-		}
+			return null;
+		});
 		isAskingForEvents.value = false;
-		const answers = results.filter(({ output }) => output);
-		if (answers.length === 0) return toast('Cap de les teves eines ho ha pogut dir');
-		myEvents.value = answers.flatMap(({ tool, output }) => output.events.map(event => ({ ...event, from: tool.name })));
+		if (!events) return toast('Cap de les teves eines ho ha pogut dir');
+		myEvents.value = events;
 	};
 
 	const daysInMyCalendar = $ref([]);
@@ -168,7 +163,7 @@ async function Poll(props, context) {
 		if (isAddingToCalendar.value) return;
 		isAddingToCalendar.value = true;
 		try {
-			await callOne('add-event', { title: poll.question.trim(), day });
+			await mutate('add-to-my-calendar', { title: poll.question.trim(), day });
 			daysInMyCalendar.value = [...daysInMyCalendar.value, day];
 		} catch (error) {
 			console.warn(error);
@@ -189,8 +184,8 @@ async function Poll(props, context) {
 
 	const votersOf = voters => $h`
 		<div class="voters display-flex align-items-center">
-			${voters.slice(0, 5).map(person => avatarOf($h, profiles.value, person))}
-			<span class="item-footer">${listed.format(voters.map(person => nameOf(profiles.value, person)))}</span>
+			${voters.slice(0, 5).map(person => avatarOf($h, people.value, person))}
+			<span class="item-footer">${listed.format(voters.map(person => nameOf(people.value, person)))}</span>
 		</div>`;
 
 	const result = (poll, { option, voters }) => $h`
@@ -265,8 +260,8 @@ async function Poll(props, context) {
 
 	const about = poll => {
 		const count = peopleWhoVoted(poll).length;
-		const people = count === 0 ? 'No ha votat ningú' : count === 1 ? 'Ha votat 1 persona' : `Han votat ${count} persones`;
-		return `Preguntat per ${nameOf(profiles.value, poll.author)}. ${people}.`;
+		const howMany = count === 0 ? 'No ha votat ningú' : count === 1 ? 'Ha votat 1 persona' : `Han votat ${count} persones`;
+		return `Preguntat per ${nameOf(people.value, poll.author)}. ${howMany}.`;
 	};
 
 	return () => {

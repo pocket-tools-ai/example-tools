@@ -1,8 +1,8 @@
 // A clone has what its original exports, and exports the same: `node test/bringing-in.mjs recipes`.
-import assert from 'node:assert/strict'; import { existsSync, globSync, readFileSync } from 'node:fs'; import path from 'node:path';
+import assert from 'node:assert/strict'; import { globSync, readFileSync } from 'node:fs'; import path from 'node:path';
 import { open } from './drive.mjs';
 const chosen = process.argv.slice(2);
-const exporting = globSync('*/ui/bring-in.js').map(file => path.dirname(path.dirname(file))).filter(tool => chosen.length === 0 || chosen.includes(tool)).sort();
+const exporting = globSync('*/mutations/bring-in').map(file => path.dirname(path.dirname(file))).filter(tool => chosen.length === 0 || chosen.includes(tool)).sort();
 
 // What its scenarios write, as Marta and Joan, with a photo wherever one may go.
 const fillFromScenarios = async ({ run }, tool) => {
@@ -23,15 +23,10 @@ const fillFromScenarios = async ({ run }, tool) => {
 	}
 };
 
-// Runs the function as the app would, on what there is, until there is no `next`.
+// What it exports, asked for until there is no `next`.
 const exported = ({ run }, name) =>
-	run('marta', `return w.eval("import('./functions/" + a[0] + "/index.js')").then(async ({ call }) => {
-		const { ops, members, blobs } = w.top.shared, bytes = new Map();
-		for (const [hash, url] of blobs) { const all = new Uint8Array(await (await w.fetch(url)).arrayBuffer()); bytes.set(hash, w.btoa(String.fromCharCode(...all))); }
-		const of = topicId => ops.get(topicId) ?? [], log = (topicId, logId) => of(topicId).filter(o => o.logId === logId);
-		const ctx = { me: () => 'marta', topic: (type, key = '') => type + '/' + key, readBlob: hash => bytes.get(hash), getLog: (topicId, logId, start, end) => log(topicId, logId).slice(start, end),
-			listTopics: () => [...members.keys()].map(id => ({ kind: 'space', id, topicType: id.split('/')[0] })), allLogsForTopic: topicId => [...new Set(of(topicId).map(o => o.logId))].map(logId => ({ logId, author: logId, length: log(topicId, logId).length })) };
-		const parts = []; for (let from = 0; from !== undefined; from = parts.at(-1).next) parts.push(JSON.parse(JSON.stringify(call(from ? { from } : {}, ctx))));
+	run('marta', `return w.eval("import('./__api.js')").then(async api => {
+		const parts = []; for (let from = 0; from !== undefined; from = parts.at(-1).next) parts.push(await api.get(api.query(a[0], from ? { from } : {})));
 		return parts; })`, name);
 const together = parts => parts.flatMap(({ next, ...part }) => Object.values(part)[0]);
 // The same text can be made of other updates.
@@ -48,9 +43,10 @@ for (const tool of exporting) {
 	const t = await open(tool, 'ios');
 	const { b, run, until, sim } = t;
 	try {
-		const name = path.basename(globSync(`${tool}/functions/export-*`)[0]);
-		assert.ok(existsSync(`${tool}/external-functions/${name}.json`), 'it calls what it exports');
-		assert.equal(readFileSync(`${tool}/functions/${name}/definition.json`, 'utf8'), readFileSync(`${tool}/external-functions/${name}.json`, 'utf8'));
+		const name = path.basename(globSync(`${tool}/queries/export-*`)[0]);
+		const asks = globSync(`${tool}/{queries,mutations}/*/external-queries/${name}.json`)[0], has = `${tool}/queries/${name}/definition.json`;
+		assert.ok(asks, 'it calls what it exports');
+		assert.equal(readFileSync(has, 'utf8'), readFileSync(asks, 'utf8'));
 		await b.pause(800); await fillFromScenarios(t, tool);
 		const parts = await exported(t, name), original = await comparable(t, tool, together(parts)); assert.ok(original.length > 0, 'there is something to export');
 
@@ -64,7 +60,7 @@ for (const tool of exporting) {
 		await b.execute(name => { window.kept = window.answers; window.answers = { [name]: () => { throw new Error('no other tool answers this'); } }; }, name);
 		await reload(t, 'marta'); assert.equal(await operationCount(t), 0, 'the person said no'); assert.ok(!(await run('marta', 'return !!$(".dialog.modal-in, .toast.modal-in")')), 'and nothing is said');
 		await b.execute(() => { window.answers = window.kept; window.shared.called = []; });
-		await sim('{ fails: (m, name) => m === "callOne" && name.startsWith("export-") }'); await reload(t, 'marta'); assert.equal(await operationCount(t), 0, 'the original could not answer'); assert.match(await run('marta', 'return $(".toast.modal-in")?.textContent ?? ""'), /No s’han pogut portar/); await sim('{}');
+		await sim('{ fails: (m, name) => m === "queryTool" && name.startsWith("export-") }'); await reload(t, 'marta'); assert.equal(await operationCount(t), 0, 'the original could not answer'); assert.match(await run('marta', 'return $(".toast.modal-in")?.textContent ?? ""'), /No s’han pogut portar/); await sim('{}');
 
 		await reload(t, 'marta'); await b.waitUntil(async () => (await operationCount(t)) > 0, { timeout: 8000, timeoutMsg: 'it is brought in' }); await until('marta', "!$('.dialog.modal-in')"); await b.pause(300);
 		assert.deepEqual(await comparable(t, tool, together(await exported(t, name))), original); await t.shot('brought-in');

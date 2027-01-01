@@ -1,10 +1,11 @@
-import { manifest, me, offerApp, readOnly } from './__api.js';
+import { get, manifest, offerApp, query, readOnly } from './__api.js';
 import { LAPS, circuitWithId, circuits, mapOf } from './circuits.js';
-import { bestLapsOf, leaderboardOf, myBestLap } from './laps.js';
-import { avatarOf, nameOf, offerToIntroduceMyself, profilesOf, refreshMyProfile } from './lib/profiles.js';
+import { leaderboardOf, myBestLap } from './laps.js';
+import { avatarOf, myId, nameOf, offerToIntroduceMyself, refreshMyProfile } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import { detailNavbarClass, emptyScreen, escaped, firstNavbarClass, startApp } from './lib/screens.js';
-import { beginRace } from './race.js';
 import { Race } from './race-page.js';
+import { beginRace } from './race.js';
 import { Results } from './results-page.js';
 import { Room } from './room-page.js';
 import { timeText } from './times.js';
@@ -12,8 +13,6 @@ import { followRooms, peopleHere, redrawWithRooms, roomHostedBy, roomsOfOthers }
 
 const { name } = await manifest();
 document.title = name;
-
-const myId = await me();
 
 function mapPicture($h, circuit) {
 	const { viewBox, path } = mapOf(circuit);
@@ -32,8 +31,8 @@ function mapPicture($h, circuit) {
 
 async function Home(props, context) {
 	const { $h, $theme } = context;
-	const { bestLaps } = await bestLapsOf(context);
-	const { profiles } = await profilesOf(context);
+	const bestLaps = await follow(context, 'best-laps');
+	const people = await follow(context, 'people');
 	redrawWithRooms(context);
 
 	const card = circuit => {
@@ -51,9 +50,9 @@ async function Home(props, context) {
 	const waiting = ({ host, circuit, racers }) => $h`
 		<li key=${host}>
 			<a href=${`/room/${host}/${circuit.id}/`} class="item-link item-content">
-				<div class="item-media">${avatarOf($h, profiles.value, host)}</div>
+				<div class="item-media">${avatarOf($h, people.value, host)}</div>
 				<div class="item-inner">
-					<div class="item-title">${nameOf(profiles.value, host)}<div class="item-footer">${circuit.name} · ${racers.length === 1 ? 'espera algú' : `ja són ${racers.length}`}</div></div>
+					<div class="item-title">${nameOf(people.value, host)}<div class="item-footer">${circuit.name} · ${racers.length === 1 ? 'espera algú' : `ja són ${racers.length}`}</div></div>
 					<div class="item-after">Hi vaig</div>
 				</div>
 			</a>
@@ -62,8 +61,8 @@ async function Home(props, context) {
 	const person = id => $h`
 		<li key=${id}>
 			<div class="item-content">
-				<div class="item-media">${avatarOf($h, profiles.value, id)}</div>
-				<div class="item-inner"><div class="item-title">${nameOf(profiles.value, id)}</div></div>
+				<div class="item-media">${avatarOf($h, people.value, id)}</div>
+				<div class="item-inner"><div class="item-title">${nameOf(people.value, id)}</div></div>
 			</div>
 		</li>`;
 
@@ -86,7 +85,7 @@ async function Home(props, context) {
 			<div class="page-content">
 				${group('waiting', 'Busquen companyia per córrer', roomsOfOthers().map(waiting))}
 				<div id="circuits" key="circuits">${circuits.map(card)}</div>
-				${group('here', 'Ara hi són', peopleHere().filter(id => profiles.value.has(id)).map(person))}
+				${group('here', 'Ara hi són', peopleHere().filter(id => id in people.value.profiles).map(person))}
 			</div>
 		</div>`;
 }
@@ -95,8 +94,8 @@ async function Home(props, context) {
 
 async function Circuit(props, context) {
 	const { $h, $f7router } = context;
-	const { bestLaps } = await bestLapsOf(context);
-	const { profiles } = await profilesOf(context);
+	const bestLaps = await follow(context, 'best-laps');
+	const people = await follow(context, 'people');
 	const circuit = circuitWithId(props.circuit);
 
 	const raceAlone = () => {
@@ -111,9 +110,9 @@ async function Circuit(props, context) {
 	const row = ({ person, time }, index) => $h`
 		<li key=${person}>
 			<div class="item-content">
-				<div class="item-media"><span class="rank">${index + 1}</span>${avatarOf($h, profiles.value, person)}</div>
+				<div class="item-media"><span class="rank">${index + 1}</span>${avatarOf($h, people.value, person)}</div>
 				<div class="item-inner">
-					<div class="item-title">${person === myId ? $h`<b>Tu</b>` : nameOf(profiles.value, person)}</div>
+					<div class="item-title">${person === myId ? $h`<b>Tu</b>` : nameOf(people.value, person)}</div>
 					<div class="item-after">${timeText(time)}</div>
 				</div>
 			</div>
@@ -169,7 +168,8 @@ const app = startApp({
 // ---- Being asked to race ----
 
 // Followed for as long as the tool is open, on whichever page.
-const { profiles: profilesNow } = await profilesOf({ $el: { value: true }, $ref: value => ({ value }), $onBeforeUnmount: () => {} });
+let peopleNow = await get(query('people'));
+query('people').subscribe(people => (peopleNow = people));
 
 const alreadyAsked = new Set();
 let question = null;
@@ -180,7 +180,7 @@ const isBusy = () => !isWaitingAlone() && ['/room/', '/race/'].some(start => app
 function askToJoin({ host, circuit }) {
 	alreadyAsked.add(host);
 	const dialog = app.dialog.create({
-		title: `${escaped(nameOf(profilesNow.value, host))} vol córrer`,
+		title: `${escaped(nameOf(peopleNow, host))} vol córrer`,
 		text: `Al circuit «${circuit.name}». T’hi apuntes?`,
 		buttons: [{ text: 'Ara no' }, { text: 'Hi vaig', strong: true, onClick: () => app.views.main.router.navigate(`/room/${host}/${circuit.id}/`, { reloadCurrent: isWaitingAlone() }) }],
 	});

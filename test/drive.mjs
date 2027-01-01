@@ -15,6 +15,9 @@ export async function open(tool, theme, { dark = false } = {}) {
 	const writeName = async (who, name) => { await click(who, '#permission #deny'); await until(who, "$('.dialog input')"); await b.pause(400); await type(who, '.dialog input', name); await button(who, 'Desa'); };
 	const sim = body => b.execute(new Function(`window.sim = ${body}`));
 	const op = (who, topic, type, payload) => run(who, 'return w.eval("import(\'./__api.js\')").then(api => api.createOperation(a[0], a[1], a[2])).then(() => w.top.shared.ops.get(a[0]).at(-1).hash)', topic, type, payload);
+	/** What a query gives, and what a mutation does, as the page of `who`. */
+	const ask = (who, name, input = {}) => run(who, 'return w.eval("import(\'./__api.js\')").then(api => api.get(api.query(a[0], a[1])))', name, input);
+	const tell = (who, name, input = {}) => run(who, 'return w.eval("import(\'./__api.js\')").then(api => api.mutate(a[0], a[1]))', name, input);
 	/** On the web, without the app: the button that adds is there, and offers it. */
 	const addingOffersTheApp = async (who, button = '#add-button') => {
 		const offers = () => b.execute(() => window.shared.offers);
@@ -23,5 +26,5 @@ export async function open(tool, theme, { dark = false } = {}) {
 		assert.equal(await offers(), before + 1, 'adding offers the app');
 		assert.equal(await run(who, 'return w.shownRoute'), address, 'and opens nothing');
 	};
-	return { b, addingOffersTheApp, allow, writeName, run, until, click, type, button, sim, op, shot: n => b.saveScreenshot(`${process.env.SHOTS ?? '/tmp'}/${tool}-${theme}${dark ? '-dark' : ''}-${n}.png`), errors: async () => (await b.getLogs('browser')).filter(l => l.level === 'SEVERE' && !l.message.includes('favicon')).map(l => l.message), close: () => b.deleteSession() };
+	return { b, ask, tell, addingOffersTheApp, allow, writeName, run, until, click, type, button, sim, op, shot: n => b.saveScreenshot(`${process.env.SHOTS ?? '/tmp'}/${tool}-${theme}${dark ? '-dark' : ''}-${n}.png`), errors: async () => (await b.getLogs('browser')).filter(l => l.level === 'SEVERE' && !l.message.includes('favicon')).map(l => l.message), close: () => b.deleteSession() };
 }

@@ -31,14 +31,14 @@ Polls that everyone who has it votes in. Two public topic types:
   someone is in the app, or a name they wrote. The latest one counts.
 
 `notifications/polls/add-poll.js` tells the others that there is a new poll.
-`external-functions/events.json` asks the person's other tools what they have on the days of
-a poll, and `external-functions/add-event.json` puts the day that won in one.
+`queries/my-events` asks the person's other tools what they have on the days of
+a poll, and `mutations/add-to-my-calendar` puts the day that won in one.
 
-Other tools have the polls: `functions/polls` lists them, open or closed, with how many
-voted each option and what the person chose, `poll` gives one, `add-poll` asks, `change-poll`
-votes for the person or closes the poll as the page does, naming the votes that count, and
-`remove-poll` removes it. A function cannot import: each `functions/*/index.js` has its own
-copy of `inOrder` and of `pollsFrom` in `polls.js`. Change them together.
+`queries/all-polls` works out the polls with the votes that count. Each thing a person does is a
+mutation: `add-poll`, `vote`, `close-poll`, which names the votes that count, and `remove-poll`.
+
+`manifest.json` exports `queries/polls`, open or closed, with how many voted each option and
+what the person chose, and `mutations/add-poll`.
 
 `polls.js` works the polls and their results out from the operations, `new-poll.js`
 is the form, `days.js` writes days, and `app.js` has the list and the page of a poll.
@@ -51,30 +51,28 @@ Framework7's core, with nothing on top, loaded as the global `Framework7` from
 - **A component for each screen**: a function given `props` and a context, that
   returns the function that draws it with `$h`. What is in `${…}` is always text,
   never markup. Docs: https://framework7.io/docs/router-component
-- **`topicStores` for the data** (`lib/logs.js`). Say once what a type of topic
-  works out from its operations: `const pollsOf = topicStores('polls', { polls: pollsFrom })`.
-  A component opens it, `const { polls } = await pollsOf(context)`, which waits for
-  what the device has, then reads `polls.value` as it draws and redraws whenever it
-  changes. It closes by itself.
+- **`follow` for the data** (`lib/queries.js`). A component asks for what a query gives,
+  `const polls = await follow(context, 'all-polls')`, which waits for what the device has, then
+  reads `polls.value` as it draws and redraws whenever it changes. It stops by itself.
+  What is worked out from the operations is always in a query, never in the page.
 - **Routes to move between screens**. Opening something is a link,
   `<a href=${`/poll/${poll.hash}/`}>`, and what is after `:` in the route's path reaches the
   component as a prop (`props.poll`). A popup is a route too.
-- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` for
-  an operation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
+- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` to
+  run a mutation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
   `emptyScreen`, and the classes of the bars. `lib/look.css` is what every tool's look has in common.
 
 What to keep to:
 
-- **The order is `inOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
-  and its owner can set it. `topicStores` gives operations after those before
-  them in their author's log and after those their payload names by hash. So
-  one pass is enough to work things out, and an operation that must come after
-  another names it.
-- **Open topics at the top of a component, never inside the function it
+- **The order is `operationsInOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
+  and its owner can set it. It gives operations after those before them in their
+  author's log and after those their payload names by hash. So one pass is enough
+  to work things out, and an operation that must come after another names it.
+- **Follow queries at the top of a component, never inside the function it
   returns**, which runs on every redraw. Draw only from `.value`s and props; what
   is only of the screen is a `$ref`.
-- **Handlers only write.** The screen changes when the operation comes back
-  through the topic, never by hand.
+- **Handlers only run mutations**, one for each thing the person does. The screen changes
+  when a query gives something else, never by hand.
 - **Writing takes time and can fail.** A second tap meanwhile does nothing, what
   was typed stays if it fails, and the person may have gone elsewhere by the
   time it ends (`leaveIfStillHere`).
@@ -104,7 +102,7 @@ What to keep to:
 
 Patterns this one shows, to reuse:
 
-- **One vote per person** (`pollsFrom`): the latest `vote` of each author, which has
+- **One vote per person** (`queries/all-polls`): the latest `vote` of each author, which has
   all they chose. An author's own operations are always in the order they wrote them,
   so no clock can bring an earlier one back.
 - **An end that nothing changes later**: `close-poll` names the votes it counts. A
@@ -122,11 +120,11 @@ Patterns this one shows, to reuse:
 - **Asking the person's other tools from a tap** (`lookAtMyDays`): only then does the app
   ask which may answer. Each thing says which tool it comes from, and no answer at
   all is said, never shown as a free day.
-- **Writing in another tool** (`addToMyCalendar`): `callOne`, from a tap. Nothing here
+- **Writing in another tool** (`mutations/add-to-my-calendar`): from a tap. Nothing here
   remembers that it was done once the page closes.
 - **People** (`lib/profiles.js`): the names and pictures of whoever has said who
   they are. The app knows both, and gives them if the person lets it
-  (`external-functions/identity.json`, whose words never change); nobody else can
+  (`mutations/introduce-me/external-queries/identity.json`, whose words never change); nobody else can
   ask theirs, so each publishes a copy in `topic('profiles')`. `offerToIntroduceMyself`
   asks before the first thing others see, never only to look, and goes on without.
   `refreshMyProfile` copies again each time the tool opens. Show people with

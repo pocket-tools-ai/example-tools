@@ -1,4 +1,7 @@
-import { me, readOnly } from './__api.js';
+import { readOnly } from './__api.js';
+import { avatarOf, introduceMyself, myId, nameOf } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
+import { confirmDestructive, emptyScreen, navbarClass, write } from './lib/screens.js';
 import {
 	askNextQuestion,
 	followGames,
@@ -11,11 +14,7 @@ import {
 	quizHostedIn,
 	stopHosting,
 } from './live.js';
-import { avatarOf, introduceMyself, nameOf, profilesOf } from './lib/profiles.js';
-import { confirmDestructive, emptyScreen, navbarClass, write } from './lib/screens.js';
-import { nameOnItsOwn, pointsText, quizzesTopic, rankingOf } from './quizzes.js';
-
-const myId = await me();
+import { nameOnItsOwn, pointsText, rankingOf } from './quizzes.js';
 
 // A link can be opened before its host is heard.
 const LOOK_FOR_MS = 4000;
@@ -31,12 +30,12 @@ const placeText = place => PLACES[place - 1] ?? `${place}è`;
 /** A game while it is played, for its host and for who plays: the same address. */
 export async function Game(props, context) {
 	const { $h, $f7router, $on, $ref, $theme, $update, $onMounted, $onBeforeUnmount } = context;
-	const { profiles } = await profilesOf(context);
+	const people = await follow(context, 'people');
 	const openedAt = performance.now();
 	const quizHosted = quizHostedIn(props.game);
 	const isHost = quizHosted !== null;
 	const game = () => gameWithId(props.game);
-	const nameOfHost = () => nameOf(profiles.value, game().host);
+	const nameOfHost = () => nameOf(people.value, game().host);
 
 	const secondsLeft = () => Math.max(0, Math.ceil(game().question.seconds - msSinceAsked(game()) / 1000));
 
@@ -79,7 +78,7 @@ export async function Game(props, context) {
 		if (isSavingResult) return;
 		isSavingResult = true;
 		const scores = [...game().players].map(([player, { points }]) => ({ player, points }));
-		const saved = await write(quizzesTopic, 'add-result', { quiz: quizHosted, scores });
+		const saved = await write('add-result', { quiz: quizHosted, scores });
 		isSavingResult = false;
 		if (!hasLeft) isResultUnsaved.value = !saved;
 	};
@@ -134,11 +133,11 @@ export async function Game(props, context) {
 			<div class="item-content">
 				<div class="item-media align-items-center">
 					${place && $h`<span class="place">${place}</span>`}
-					${avatarOf($h, profiles.value, player)}
+					${avatarOf($h, people.value, player)}
 				</div>
 				<div class="item-inner">
 					<div class="item-title">
-						${nameOnItsOwn(profiles.value, player)}
+						${nameOnItsOwn(people.value, player)}
 						${gained > 0 && $h`<div class="item-footer">+${pointsText(gained)}</div>`}
 					</div>
 					${place && $h`<div class="item-after">${pointsText(points)}</div>`}
@@ -225,8 +224,8 @@ export async function Game(props, context) {
 		const mine = ranked.find(({ player }) => player === myId);
 		const step = ({ player, place, points }) => $h`
 			<div class="podium-step display-flex flex-direction-column align-items-center text-align-center" key=${player}>
-				${avatarOf($h, profiles.value, player)}
-				<div class="podium-name">${nameOnItsOwn(profiles.value, player)}</div>
+				${avatarOf($h, people.value, player)}
+				<div class="podium-name">${nameOnItsOwn(people.value, player)}</div>
 				<div class=${`podium-block podium-block-${place} width-100`}>
 					<strong class="podium-place">${place}</strong>
 					<div>${points.toLocaleString('ca')}</div>

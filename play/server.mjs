@@ -29,7 +29,13 @@ http
 		if (pathname === '/') return response.writeHead(200, { 'content-type': 'text/html' }).end(page());
 		const [, tool, ...rest] = pathname.split('/');
 		const file = rest.join('/') || 'index.html';
-		const from = { '__api.js': path.join(root, 'play/tool-api.js'), 'manifest.json': path.join(root, tool, 'manifest.json') }[file] ?? path.join(root, tool, /^(rules|functions|external-functions)\//.test(file) ? '' : 'ui', file);
+		// What the stand-in has to load before it can run any of it.
+		if (file === '__code.json') {
+			const inTool = folder => (existsSync(path.join(root, tool, folder)) ? readdirSync(path.join(root, tool, folder), { recursive: true }).map(file => `${folder}/${file}`) : []);
+			const code = ['queries', 'mutations', 'rules'].flatMap(inTool).filter(file => /\.(js|json)$/.test(file));
+			return response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(code));
+		}
+		const from = { '__api.js': path.join(root, 'play/tool-api.js'), 'manifest.json': path.join(root, tool, 'manifest.json') }[file] ?? path.join(root, tool, /^(rules|queries|mutations)\//.test(file) ? '' : 'ui', file);
 		if (!from.startsWith(root + path.sep) || !existsSync(from) || !statSync(from).isFile()) return response.writeHead(404).end();
 		response.writeHead(200, { 'content-type': types[path.extname(from)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
 		createReadStream(from).pipe(response);

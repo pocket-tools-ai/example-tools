@@ -2,7 +2,14 @@
 import assert from 'node:assert/strict';
 import { existsSync, globSync, readFileSync } from 'node:fs';
 const known = new Map();
-for (const file of globSync('*/{functions/*/definition.json,external-functions/*.json}')) {
+// The rest are only for their own tool, and may have any name.
+const exported = () =>
+	globSync('*/manifest.json').flatMap(manifest => {
+		const { exportedQueries = [], exportedMutations = [] } = JSON.parse(readFileSync(manifest, 'utf8'));
+		const tool = manifest.split('/')[0];
+		return [...exportedQueries.map(name => `${tool}/queries/${name}`), ...exportedMutations.map(name => `${tool}/mutations/${name}`)].map(folder => `${folder}/definition.json`);
+	});
+for (const file of [...exported(), ...globSync('*/{queries,mutations}/*/external-{queries,mutations}/*.json')]) {
 	const definition = JSON.stringify(JSON.parse(readFileSync(file, 'utf8')));
 	const { name } = JSON.parse(definition);
 	assert.equal(definition, known.get(name) ?? definition, `${file} is not as the others have ${name}`);

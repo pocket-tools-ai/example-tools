@@ -1,7 +1,8 @@
 import { readOnly } from './__api.js';
-import { addStroke, askForName, askToRemove, boardOpsOf, boardsFrom, eraseStrokes, titleOf, undoLast, withNotBackYet } from './boards.js';
+import { addStroke, askForName, askToRemove, eraseStrokes, titleOf, undoLast, withNotBackYet } from './boards.js';
 import { followFingers } from './fingers.js';
-import { avatarOf, nameOf, offerToIntroduceMyself, profilesOf } from './lib/profiles.js';
+import { avatarOf, nameOf, offerToIntroduceMyself } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import { confirmDestructive, emptyScreen, escaped, leaveIfStillHere } from './lib/screens.js';
 import { followOthersDrawing, tellAsItIsDrawn } from './live.js';
 import { openMenu } from './menu.js';
@@ -21,11 +22,11 @@ let pen = { color: 'ink', width: 70 };
 
 export async function BoardPage(props, context) {
 	const { $h, $f7, $el, $ref, $theme, $onMounted, $onUpdated, $onBeforeUnmount } = context;
-	const { ops } = await boardOpsOf(context);
-	const { profiles } = await profilesOf(context);
+	const followed = await follow(context, 'board', { board: props.board });
+	const people = await follow(context, 'people');
 	// Worked out once for each change, and not for each frame.
 	let board;
-	const boardNow = () => (board ??= boardsFrom(withNotBackYet(ops.value)).find(({ hash }) => hash === props.board));
+	const boardNow = () => (board ??= withNotBackYet(followed.value));
 	const strokesNow = () => boardNow()?.strokes ?? [];
 
 	const isErasing = $ref(false);
@@ -76,7 +77,7 @@ export async function BoardPage(props, context) {
 
 	const others = followOthersDrawing(props.board, () => {
 		// The last message of a stroke may come after its operation.
-		others.forgetLifted(ops.value);
+		others.forgetLifted(followed.value.board?.strokes ?? []);
 		const people = others.people();
 		if (`${people}` !== `${peopleDrawing.value}`) peopleDrawing.value = people;
 		paintSoon('being-drawn');
@@ -175,12 +176,12 @@ export async function BoardPage(props, context) {
 
 	const dark = matchMedia('(prefers-color-scheme: dark)');
 	const resized = new ResizeObserver(paintAll);
-	const followed = new WeakSet();
+	const withFingers = new WeakSet();
 	// The canvases go if the board is removed.
 	const followCanvas = () => {
 		const canvas = find('#being-drawn');
-		if (!canvas || followed.has(canvas)) return;
-		followed.add(canvas);
+		if (!canvas || withFingers.has(canvas)) return;
+		withFingers.add(canvas);
 		followFingers(canvas, { canDraw: !readOnly, ...fingersDo });
 		resized.observe(canvas);
 	};
@@ -189,7 +190,7 @@ export async function BoardPage(props, context) {
 		dark.addEventListener('change', paintAll);
 	});
 	$onUpdated(() => {
-		others.forgetLifted(ops.value);
+		others.forgetLifted(followed.value.board?.strokes ?? []);
 		followCanvas();
 		paintAll();
 	});
@@ -244,7 +245,7 @@ export async function BoardPage(props, context) {
 					<a href="#" class="link icon-only" id="use-pen" aria-label="Llapis" aria-pressed=${`${!isErasing.value}`} @click.prevent=${() => (isErasing.value = false)}>${icon('pencil', 'edit')}</a>
 					<a href="#" class="link icon-only" id="use-eraser" aria-label="Goma" aria-pressed=${`${isErasing.value}`} @click.prevent=${() => (isErasing.value = true)}>${eraserIcon()}</a>
 					<a href="#" class="link icon-only" id="choose-pen" aria-label="Color i gruix" @click.prevent=${showPenOptions}>${dot(penShown.value)}</a>
-					<a href="#" class=${`link icon-only ${board.myActions.length > 0 ? '' : 'disabled'}`} id="undo" aria-label="Desfés" @click.prevent=${() => undoLast(boardNow, redraw)}>${icon('arrow_uturn_left', 'undo')}</a>
+					<a href="#" class=${`link icon-only ${board.myActions.length > 0 ? '' : 'disabled'}`} id="undo" aria-label="Desfés" @click.prevent=${() => undoLast(props.board)}>${icon('arrow_uturn_left', 'undo')}</a>
 					<a href="#" class="link icon-only" id="show-all" aria-label="Mostra-ho tot" @click.prevent=${showAll}>${icon('viewfinder', 'fit_screen')}</a>
 				</div>
 			</div>
@@ -271,8 +272,8 @@ export async function BoardPage(props, context) {
 
 	const personDrawing = person => $h`
 		<div class="chip" key=${person}>
-			<div class="chip-media">${avatarOf($h, profiles.value, person)}</div>
-			<div class="chip-label">${nameOf(profiles.value, person)}</div>
+			<div class="chip-media">${avatarOf($h, people.value, person)}</div>
+			<div class="chip-label">${nameOf(people.value, person)}</div>
 		</div>`;
 
 	return () => {

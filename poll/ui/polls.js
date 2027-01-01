@@ -1,37 +1,6 @@
-import { topic } from './__api.js';
 import { capitalized, dayWithWeekday } from './days.js';
-import { topicStores } from './lib/logs.js';
 
-export const pollsTopic = await topic('polls');
-
-// The latest vote of each person counts, until the poll is closed: then, those
-// that closing it named. No clock could say which came before, and so nobody's
-// changes a result that all have seen.
-function pollsFrom(ops) {
-	const byHash = new Map();
-	const everyVote = new Map();
-	for (const { hash, author, type, payload } of ops) {
-		if (type === 'add-poll') byHash.set(hash, { ...payload, hash, author, latestVotes: new Map(), closedWith: null });
-		if (type === 'remove-poll') byHash.delete(payload.poll);
-		const poll = byHash.get(payload.poll);
-		if (type === 'vote') {
-			const vote = { hash, author, options: payload.options };
-			everyVote.set(hash, vote);
-			poll?.latestVotes.set(author, vote);
-		}
-		if (type === 'close-poll' && poll) poll.closedWith ??= payload.votes;
-	}
-	return [...byHash.values()].reverse().map(({ latestVotes, closedWith, ...poll }) => ({
-		...poll,
-		isClosed: closedWith !== null,
-		// Each person's operations arrive on their own, so one of the votes named
-		// may still be on its way.
-		votes: closedWith ? closedWith.flatMap(hash => everyVote.get(hash) ?? []) : [...latestVotes.values()],
-	}));
-}
-
-/** `const { polls } = await pollsOf(context)`: the newest first. */
-export const pollsOf = topicStores('polls', { polls: pollsFrom });
+// A `poll` is as `queries/all-polls/` gives it.
 
 export const optionText = (poll, option) => (poll.kind === 'days' ? dayWithWeekday(option) : option.trim());
 

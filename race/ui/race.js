@@ -1,10 +1,12 @@
 // A race going on: the clock, this person's car and laps, and the others' cars
 // as their phones tell. There is no referee: each one's phone says where they
 // are and when they finished. What is drawn is in `scene.js`.
-import { me, onEphemeral, sendEphemeral } from './__api.js';
+import { onEphemeral, sendEphemeral } from './__api.js';
 import { LAPS } from './circuits.js';
 import { drive, newCar, rollOut } from './driving.js';
-import { followPath, lapsTopic } from './laps.js';
+import { followPath } from './laps.js';
+import { myId } from './lib/profiles.js';
+import { topicOfRaces } from './topic-of-races.js';
 
 export const COUNTDOWN_MS = 4000;
 const SAY_EVERY_MS = 100;
@@ -18,8 +20,6 @@ const CATCHES_UP_PER_SECOND = 8;
 // After a pause, such as the phone locked, the car goes on from where it was.
 const LONGEST_DRIVE_SECONDS = 0.25;
 const STEP_SECONDS = 1 / 60;
-
-const myId = await me();
 
 const placeOnGrid = slot => ({ distance: -8 - 6 * slot, offset: slot % 2 === 0 ? -2.8 : 2.8 });
 
@@ -59,7 +59,7 @@ export function endRace(race) {
 
 // ---- What the phones tell each other ----
 
-const send = (type, payload) => sendEphemeral(lapsTopic, type, payload).catch(console.warn);
+const send = (type, payload) => sendEphemeral(topicOfRaces, type, payload).catch(console.warn);
 const rounded = (value, decimals) => Number(value.toFixed(decimals));
 
 function talkWithOthers(race) {
@@ -99,7 +99,7 @@ function talkWithOthers(race) {
 		other.heard = { ...payload, at: performance.now() };
 	};
 
-	const stopHearing = onEphemeral(lapsTopic, hear);
+	const stopHearing = onEphemeral(topicOfRaces, hear);
 	const saying = setInterval(say, SAY_EVERY_MS);
 	return () => {
 		stopHearing();

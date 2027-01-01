@@ -63,7 +63,7 @@ try {
 
 	// Playing again: whoever had not seen the end is told it. Both at once is one match, with the ships each placed.
 	await click('joan', '.page-current #again'); await click('marta', '.page-current #again'); await statusIs('marta', 'Posa els teus vaixells'); await b.pause(300);
-	await sim('{ delay: 200 }'); await Promise.all(['joan', 'marta'].map(who => run(who, '$(".page-current #ready").click()'))); await b.pause(2500); await sim('{}'); assert.equal((await opsOf('start')).filter(o => o.author !== 'pau').length, 3); assert.equal((await opsOf('join')).length, 2, 'joined by itself');
+	await sim('{ apart: window.shared.count }'); await Promise.all(['joan', 'marta'].map(who => run(who, '$(".page-current #ready").click()'))); await b.pause(600); await sim('{}'); await b.execute(P => window.shared.newOps.forEach(hear => hear({ topicId: P, logId: 'marta', author: 'marta', length: 0 })), P); await b.pause(2500); assert.equal((await opsOf('start')).filter(o => o.author !== 'pau').length, 3); assert.equal((await opsOf('join')).length, 2, 'joined by itself');
 	const secondStarts = (await opsOf('start')).slice(-2); const join = (await opsOf('join')).at(-1); const [shooter, liar] = [join.author, otherOf(join.author)]; await statusIs(shooter, 'Et toca: tria on dispares'); assert.ok(secondStarts.some(o => o.payload.fleet === join.payload.fleet));
 
 	// A cheat: whoever is shot at says "water" to a hit, once, before their device answers. Everyone sees it at the end.

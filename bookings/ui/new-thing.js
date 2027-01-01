@@ -1,5 +1,4 @@
-import { createOperation } from './__api.js';
-import { bookingsTopic } from './bookings.js';
+import { mutate } from './__api.js';
 import { confirmDiscard, navbarClass, saveClass, sayItWasNotSaved } from './lib/screens.js';
 import { closingMinutes, minutesOf, slotsOf } from './slots.js';
 
@@ -35,7 +34,7 @@ export async function NewThing(props, context) {
 		if (!canSave()) return;
 		saving.value = true;
 		try {
-			$f7.emit('thingAdded', await createOperation(bookingsTopic, 'add-thing', thing()));
+			$f7.emit('thingAdded', await mutate('add-thing', thing()));
 			leave();
 		} catch (error) {
 			sayItWasNotSaved(error);

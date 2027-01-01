@@ -37,11 +37,14 @@ whoever takes part without it:
 Anyone may change or remove anything, as on a sheet of paper on the fridge. To let
 only its author, compare `ctx.get(expense).author` with `op.author` in the rules.
 
-Other tools have the expenses: `functions/expenses` lists those between two days, `expense`
-gives one, and `add-expense`, `change-expense` and `remove-expense` write the same operations
-as the page. They say people by their names: a name of someone here is that person, and any
-other is `name:…`. `functions/balances` gives what the person and the others owe each other.
-Payments are not offered: settling up is what the tool shows, and others read it in `balances`.
+`queries/ledger` works out what was spent and paid back, `debts` who owes whom from it, and
+`everyone` who takes part. Each thing a person does is a mutation, such as `add-payment`.
+
+`manifest.json` exports `queries/expenses`, those between two days, `queries/balances`, what the
+person and the others owe each other, and `mutations/add-expense`. They say people by their
+names: a name of someone here is that person, and any other is `name:…`, while the page's
+`mutations/write-expense` has their ids. Payments are not exported: settling up is what the tool
+shows, and others read it in `balances`.
 
 In `ui/`, `ledger.js` works everything out from the operations and knows nothing of the
 screen, `people.js` says who is who and who paid whom, `money.js` and `days.js` read and
@@ -55,30 +58,28 @@ Framework7's core, with nothing on top, loaded as the global `Framework7` from
 - **A component for each screen**: a function given `props` and a context, that
   returns the function that draws it with `$h`. What is in `${…}` is always text,
   never markup. Docs: https://framework7.io/docs/router-component
-- **`topicStores` for the data** (`lib/logs.js`). Say once what a type of topic
-  works out from its operations: `const ledgerOf = topicStores('expenses', { ledger: ledgerFrom })`.
-  A component opens it, `const { ledger } = await ledgerOf(context)`, which waits for
-  what the device has, then reads `ledger.value` as it draws and redraws whenever it
-  changes. It closes by itself.
+- **`follow` for the data** (`lib/queries.js`). A component asks for what a query gives,
+  `const ledger = await follow(context, 'ledger')`, which waits for what the device has, then
+  reads `ledger.value` as it draws and redraws whenever it changes. It stops by itself.
+  What is worked out from the operations is always in a query, never in the page.
 - **Routes to move between screens**. Opening something is a link,
   `<a href=${`/entry/${entry.hash}/`}>`, and what is after `:` in the route's path reaches the
   component as a prop (`props.entry`). A popup is a route too.
-- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` for
-  an operation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
+- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` to
+  run a mutation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
   `emptyScreen`, and the classes of the bars. `lib/look.css` is what every tool's look has in common.
 
 What to keep to:
 
-- **The order is `inOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
-  and its owner can set it. `topicStores` gives operations after those before
-  them in their author's log and after those their payload names by hash. So
-  one pass is enough to work things out, and an operation that must come after
-  another names it.
-- **Open topics at the top of a component, never inside the function it
+- **The order is `operationsInOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
+  and its owner can set it. It gives operations after those before them in their
+  author's log and after those their payload names by hash. So one pass is enough
+  to work things out, and an operation that must come after another names it.
+- **Follow queries at the top of a component, never inside the function it
   returns**, which runs on every redraw. Draw only from `.value`s and props; what
   is only of the screen is a `$ref`.
-- **Handlers only write.** The screen changes when the operation comes back
-  through the topic, never by hand.
+- **Handlers only run mutations**, one for each thing the person does. The screen changes
+  when a query gives something else, never by hand.
 - **Writing takes time and can fail.** A second tap meanwhile does nothing, what
   was typed stays if it fails, and the person may have gone elsewhere by the
   time it ends (`leaveIfStillHere`).
@@ -113,14 +114,14 @@ Patterns this one shows, to reuse:
   every device. Totals, shares and debts are never stored.
 - **The same thing written down twice**: when two people say at once that a debt is
   paid, both payments name the same one before them in `after`. Alike and after the same
-  one, `ledgerFrom` counts one. A later payment of the same amount names the first.
+  one, `queries/ledger` counts one. A later payment of the same amount names the first.
 - **An edit says only what it changes**, and names the one it follows: two people
   changing different things both keep what they did, and the last to change
   the same thing wins even if the other's clock is ahead.
 - **People who do not have the tool** are the name they are written by. Nobody is
   stored apart: they are whoever the expenses name, so a name that was a mistake
   goes when its expense is corrected. Whoever has not
-  said that they are one of those is asked (`namesToClaim`), first of all while they take part in nothing, and `ledgerFrom` reads that name as
+  said that they are one of those is asked (`namesToClaim`), first of all while they take part in nothing, and `queries/ledger` reads that name as
   theirs from then on, in what was written before too.
 - **The fewest payments** (`fewestPayments`): people split in as many groups that are
   even among themselves as there can be, each settled from the largest debts down.
@@ -128,13 +129,13 @@ Patterns this one shows, to reuse:
   what is wrong said under the field.
 - **People** (`lib/profiles.js`): the names and pictures of whoever has said who
   they are. The app knows both, and gives them if the person lets it
-  (`external-functions/identity.json`, whose words never change); nobody else can
+  (`mutations/introduce-me/external-queries/identity.json`, whose words never change); nobody else can
   ask theirs, so each publishes a copy in `topic('profiles')`. `introduceMyself` asks
   before someone's first expense, which is not written without a name.
   `refreshMyProfile` copies again each time the tool opens. Show people with
   `avatarOf` and the sentences of `people.js`, which say "tu" for this person.
-- **A function cannot import**: each `functions/*/index.js` has its own copy of `inOrder`
-  and of what it needs of `ui/ledger.js` and `ui/people.js`. Change them together.
+- **What two need is a query**: there is no `import` in `queries/` and `mutations/`, so what
+  several start from is a query of its own, which they call with `ctx.query(…)`.
 
 ## The look: each platform's own
 

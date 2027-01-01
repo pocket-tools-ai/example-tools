@@ -1,24 +1,17 @@
-import { me } from './__api.js';
-import { nameWithoutTool } from './ledger.js';
-import { nameOf } from './lib/profiles.js';
+import { myId, nameOf } from './lib/profiles.js';
 import { shownMoney } from './money.js';
 
-const myId = await me();
+// `people` is what `queries/everyone/` gives. A person is an id, or `name:Pere`
+// for whoever takes part without the tool.
 
-/**
- * Everyone who can share an expense, `{ name, avatar }` by person, this one
- * first: who has a profile, and who is in the ledger without one.
- */
-export function peopleFrom(profiles, { entries, ownerOfName }) {
-	const known = new Map();
-	for (const entry of entries)
-		for (const person of entry.isExpense ? [entry.payer, ...entry.shares.keys()] : [entry.from, entry.to])
-			known.set(person, { name: nameWithoutTool(person) ?? '' });
-	for (const [person, owner] of ownerOfName) if (known.has(owner)) known.set(owner, { name: nameWithoutTool(person) });
-	for (const [person, profile] of profiles) known.set(person, profile);
-	if (myId) known.set(myId, known.get(myId) ?? { name: '' });
+export const personByName = name => `name:${name}`;
+export const nameWithoutTool = person => (person.startsWith('name:') ? person.slice(5) : null);
+
+/** Their ids, this person's first. */
+export function inOrder({ profiles }) {
 	const isMe = person => person === myId;
-	return new Map([...known].sort(([a, { name: nameA }], [b, { name: nameB }]) => isMe(b) - isMe(a) || nameA.localeCompare(nameB) || (a < b ? -1 : 1)));
+	const byName = (a, b) => profiles[a].name.localeCompare(profiles[b].name) || (a < b ? -1 : 1);
+	return Object.keys(profiles).sort((a, b) => isMe(b) - isMe(a) || byName(a, b));
 }
 
 const shownName = (people, person) => nameWithoutTool(person) ?? nameOf(people, person);

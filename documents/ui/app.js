@@ -1,44 +1,25 @@
-import { createOperation, manifest, me, readOnly, topic } from './__api.js';
-import { bringIn } from './bring-in.js';
+import { manifest, mutate, readOnly } from './__api.js';
+import { bringInFromTheOriginal } from './bring-in.js';
 import { DocumentPage } from './document-page.js';
-import { afterLatest, askToRemoveDocument, documentsOf, documentsTopic, titleOf } from './documents.js';
-import { offerToIntroduceMyself, refreshMyProfile } from './lib/profiles.js';
+import { askToRemoveDocument, titleOf } from './documents.js';
+import { myId, offerToIntroduceMyself, refreshMyProfile } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import { emptyScreen, firstNavbarClass, sayItWasNotSaved, startApp } from './lib/screens.js';
 
 const { name } = await manifest();
 document.title = name;
 
-const myId = await me();
-
-// A device only keeps up with the topics it has opened: so each document can be
-// read without a connection, and by other tools, though it was never opened here.
-const keptUpToDate = new Set();
-function keepUpToDate(documents) {
-	for (const { hash } of documents) {
-		if (keptUpToDate.has(hash)) continue;
-		keptUpToDate.add(hash);
-		topic('document', hash).catch(error => {
-			console.warn(error);
-			keptUpToDate.delete(hash);
-		});
-	}
-}
-
 async function List(props, context) {
-	const { $h, $f7router, $ref, $theme, $onMounted, $onUpdated } = context;
-	const { documents } = await documentsOf(context);
+	const { $h, $f7router, $ref, $theme } = context;
+	const documents = await follow(context, 'all-documents');
 	const adding = $ref(false);
-
-	const keepAllUpToDate = () => keepUpToDate(documents.value);
-	$onMounted(keepAllUpToDate);
-	$onUpdated(keepAllUpToDate);
 
 	const add = async () => {
 		if (adding.value) return;
 		adding.value = true;
 		await offerToIntroduceMyself();
 		try {
-			const added = await createOperation(documentsTopic, 'add-document', afterLatest());
+			const added = await mutate('add-document');
 			$f7router.navigate(`/document/${added}/`);
 		} catch (error) {
 			sayItWasNotSaved(error);
@@ -97,5 +78,5 @@ startApp({
 	],
 });
 
-bringIn();
+bringInFromTheOriginal();
 refreshMyProfile();

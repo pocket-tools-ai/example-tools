@@ -20,7 +20,7 @@ shot each. Three topic types:
 - `topic('pair', keyOfPair(one, other))`, public, one for every two people, with all they
   have played with each other. Cells are 0–63, left to right and top to bottom.
   - `start` `{ fleet, after? }`: proposes a match. `fleet` is the promise of where its
-    author's ships are: the SHA-256 of them and a random salt (`promiseOf`). `after`
+    author's ships are: the SHA-256 of them and a random salt (`queries/promise-of`). `after`
     is the last answer of the match before; the first match has none.
   - `join` `{ after, fleet }`: the other's promise, `after` the `start`. Whoever joins shoots first.
   - `shoot` `{ after, cell }`: `after` is the `join`, or the answer its author has just given.
@@ -29,7 +29,7 @@ shot each. Three topic types:
     `after` the last answer. `ships` are four `{ cell, vertical }`, in the order of `SHIP_LENGTHS`.
 - `fleets`, private, a topic of the person's own (`createSpace`) that nobody is added to:
   - `keep-fleet` `{ fleet, ships, salt }`: what they promised and what it stands for,
-    written before the `start` or the `join` that promises it.
+    written at once with the `start` or the `join` that promises it.
 
 Who won, the score and who cheated are worked out, never written. A cheater loses.
 
@@ -42,11 +42,12 @@ their matches. `app.js` has the list and choosing someone, `match-page.js` a mat
 The first screen is the matches: first those someone has started and this person
 has not joined, then those waiting for them; + chooses someone for another. Two people have one match at a time.
 
-`functions/games` gives other tools the matches of the person with each of the others,
-as the first page finds them, by the profiles: whether each is over and who won once it
-is checked, or whose turn it is. Matches are only made by playing, so no function adds
-or changes one. It has its own copy of `inOrder`, `matches.js`, what it needs of
-`fleet.js` and `sha256.js`, for a function cannot import: change them together.
+`queries/matches-with` works out the matches with another person, `my-fleets` where this
+person's ships are, and `owed-to` what this device has to write by itself for a match to go on.
+`promise-of` is the hash of a fleet, which the others call. The mutations are what a person
+does, `play-with` and `shoot`, and `write-what-is-owed`. `manifest.json` exports
+`queries/games`: with each of the others, whether each match is over and who won once it is
+checked, or whose turn it is. Matches are only made by playing, so nothing that adds one is exported.
 
 ## How it is built
 
@@ -56,30 +57,28 @@ Framework7's core, with nothing on top, loaded as the global `Framework7` from
 - **A component for each screen**: a function given `props` and a context, that
   returns the function that draws it with `$h`. What is in `${…}` is always text,
   never markup. Docs: https://framework7.io/docs/router-component
-- **`topicStores` for the data** (`lib/logs.js`). Say once what a type of topic
-  works out from its operations: `const profilesOf = topicStores('profiles', { profiles: latestProfiles })`.
-  A component opens it, `const { profiles } = await profilesOf(context)`, which waits for
-  what the device has, then reads `profiles.value` as it draws and redraws whenever it
-  changes. It closes by itself.
+- **`follow` for the data** (`lib/queries.js`). A component asks for what a query gives,
+  `const people = await follow(context, 'people')`, which waits for what the device has, then
+  reads `people.value` as it draws and redraws whenever it changes. It stops by itself.
+  What is worked out from the operations is always in a query, never in the page.
 - **Routes to move between screens**. Opening something is a link,
   `<a href=${`/with/${person}/`}>`, and what is after `:` in the route's path reaches the
   component as a prop (`props.player`). A popup is a route too.
-- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` for
-  an operation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
+- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` to
+  run a mutation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
   `emptyScreen`, and the classes of the bars. `lib/look.css` is what every tool's look has in common.
 
 What to keep to:
 
-- **The order is `inOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
-  and its owner can set it. `topicStores` gives operations after those before
-  them in their author's log and after those their payload names by hash. So
-  one pass is enough to work things out, and an operation that must come after
-  another names it.
-- **Open topics at the top of a component, never inside the function it
+- **The order is `operationsInOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
+  and its owner can set it. It gives operations after those before them in their
+  author's log and after those their payload names by hash. So one pass is enough
+  to work things out, and an operation that must come after another names it.
+- **Follow queries at the top of a component, never inside the function it
   returns**, which runs on every redraw. Draw only from `.value`s and props; what
   is only of the screen is a `$ref`.
-- **Handlers only write.** The screen changes when the operation comes back
-  through the topic, never by hand.
+- **Handlers only run mutations**, one for each thing the person does. The screen changes
+  when a query gives something else, never by hand.
 - **Writing takes time and can fail.** A second tap meanwhile does nothing, what
   was typed stays if it fails, and the person may have gone elsewhere by the
   time it ends (`leaveIfStillHere`).
@@ -109,7 +108,7 @@ Patterns this one shows, to reuse:
 
 - **People** (`lib/profiles.js`): the names and pictures of whoever has said who
   they are. The app knows both, and gives them if the person lets it
-  (`external-functions/identity.json`, whose words never change); nobody else can
+  (`mutations/introduce-me/external-queries/identity.json`, whose words never change); nobody else can
   ask theirs, so each publishes a copy in `topic('profiles')`. `offerToIntroduceMyself`
   asks on opening, since nobody can play with who is not in the list, and
   `introduceMyself` again before playing, for who said no.
@@ -119,8 +118,8 @@ Patterns this one shows, to reuse:
 - **A topic for every two people**, whose key both work out alone, so there is
   nothing to announce or join. Anyone can write in it: the page leaves out what is
   not from either.
-- **Something hidden with no server** (`promiseOf`): whoever hides it publishes its hash
-  (`sha256.js`) first and the thing itself at the end, and every device checks that they match and
+- **Something hidden with no server** (`queries/promise-of`): whoever hides it publishes its hash
+  first and the thing itself at the end, and every device checks that they match and
   that what was said meanwhile was true (`cheatersIn`). The salt keeps anyone from
   trying all the fleets there can be. A rule cannot work out the hash: a false
   `reveal` is accepted, for all to see who cheated.
@@ -137,7 +136,7 @@ Patterns this one shows, to reuse:
   (`lostStart`), and their device joins with them.
 - **The rules bound what they cannot check**: who shoots, who answers, a cell once, and how many
   times one can say `water`, for a match to end even with a liar.
-- **Followed whatever the screen** (`my-matches.js`): the topics are not a component's but the
+- **Followed whatever the screen** (`my-matches.js`): what is followed is not a component's but the
   tool's, for as long as it is open. A component calls `redrawWithMatches(context)` at its top and reads
   `historyWith(person)` as it draws. That is for a group who know each other, not for hundreds.
 - **No route is told to the app** (`showingRoute`): a link to one's match with

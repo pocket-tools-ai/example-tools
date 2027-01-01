@@ -1,6 +1,6 @@
 /* global Framework7 */
 // Photos on their way to an album, one at a time, whatever page is open.
-import { createOperation, storeBlob } from './__api.js';
+import { mutate } from './__api.js';
 import { redrawAlbums } from './albums.js';
 import { takenAt } from './days.js';
 import { toast } from './lib/screens.js';
@@ -20,10 +20,9 @@ async function addPhoto(topicId, file) {
 		return 'unreadable';
 	}
 	try {
-		const inAlbum = { topic: topicId };
-		const photo = await storeBlob(await smallerJpegOf(picture), 'image/jpeg', inAlbum);
-		const thumbnail = await storeBlob(await thumbnailJpegOf(picture), 'image/jpeg', inAlbum);
-		await createOperation(topicId, 'add-photo', { taken: await takenAt(file) }, { blobs: [photo, thumbnail] });
+		const photo = await smallerJpegOf(picture);
+		const thumbnail = await thumbnailJpegOf(picture);
+		await mutate('add-photo', { album: topicId, taken: await takenAt(file), photo, thumbnail });
 		return 'added';
 	} catch (error) {
 		console.warn(error);

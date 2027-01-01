@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'; import { open } from './drive.mjs';
 import { quantityFrom } from '../recipes/ui/amounts.js';
 const [tool, theme = 'ios'] = process.argv.slice(2);
 // Only what is written: what is opened meanwhile has to be read.
-const SLOW_TO_WRITE = '{ get delay() { return new Error().stack.includes("createOperation") ? 1800 : 0; } }';
+const SLOW_TO_WRITE = '{ get delay() { return /createOperation|mutate/.test(new Error().stack) ? 1800 : 0; } }';
 
 // Removes one while it is slow to write, and opens something else meanwhile.
 const removeSlowlyAndGoElsewhere = async ({ run, click, button, sim, b }, { open, remove, confirm = 'Esborra', elsewhere, isThere }) => {
@@ -107,7 +107,7 @@ const cases = {
 			await click('marta', '.page-current .back'); await b.pause(500); await openWithPlus(); const [mine, theirs] = [await fleetOf('marta'), await fleetOf('joan')]; const water = [...Array(64).keys()].filter(cell => !mine.includes(cell));
 			const shoot = async (who, cell) => { await statusIs(who, 'Et toca: tria on dispares'); await run(who, '$(`.page-current #their-sea [data-cell="${a[0]}"]`).click()', cell); await b.pause(120); await run(who, '$(".page-current #shoot").click()'); await b.pause(120); };
 			for (const [i, cell] of theirs.entries()) { await shoot('joan', water[i]); await shoot('marta', cell); } await statusIs('marta', 'Has guanyat'); await statusIs('joan', 'Ha guanyat Marta Puig');
-			const { matchesOfPair } = await import('../battleship/ui/matches.js'); const ops = await b.execute(() => [...window.shared.ops].find(([id]) => id.startsWith('pair/'))[1]); const winner = said => matchesOfPair(said, ['joan', 'marta']).at(-1).winner; assert.equal(winner(ops), 'marta'); assert.equal(winner(ops.filter(({ type, author }) => type !== 'reveal' || author !== 'marta')), null, 'who never shows their ships does not win'); },
+			const { query: matchesWith } = await import('../battleship/queries/matches-with/index.js'); const { query: promiseOf } = await import('../battleship/queries/promise-of/index.js'); const ops = await b.execute(() => [...window.shared.ops].find(([id]) => id.startsWith('pair/'))[1]); const winner = said => matchesWith({ other: 'joan' }, { me: () => 'marta', topic: () => '', operationsInOrder: () => said, query: (_name, fleet) => promiseOf(fleet) }).matches.at(-1).winner; assert.equal(winner(ops), 'marta'); assert.equal(winner(ops.filter(({ type, author }) => type !== 'reveal' || author !== 'marta')), null, 'who never shows their ships does not win'); },
 	},
 	race: { async 'two who look for company at once'(t) {
 		const { allow, click, until, run, b, button } = t; for (const who of ['marta', 'joan']) { await allow(who); await click(who, '.circuit-card'); await until(who, "$('.page-current #race-with-others')"); } await b.pause(400); for (const who of ['marta', 'joan']) await run(who, '$(".page-current #race-with-others").click()');

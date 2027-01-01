@@ -1,9 +1,8 @@
 // The text of a document, that several people write at once. Loro merges what
 // each one does; here it is saved and sent. Nothing here knows of the page.
-import { createOperation, onEphemeral, readOnly, sendEphemeral, storeBlob, topic } from './__api.js';
+import { get, mutate, onEphemeral, query, readOnly, sendEphemeral } from './__api.js';
 import { fromBase64, isBase64, toBase64 } from './base64.js';
 import { makeTextBe } from './differences.js';
-import { afterLatest, documentsTopic } from './documents.js';
 import { sayItWasNotSaved } from './lib/screens.js';
 import { followSavedChanges } from './saved-changes.js';
 import loadLoro, { Cursor, LoroDoc, UndoManager } from './lib/loro/index.js';
@@ -38,9 +37,27 @@ export async function textFromUpdates(updates) {
 	return doc.getText('body').toDelta();
 }
 
+// Only one person's: everybody else's is in their logs already.
+const editsOf = (doc, peer, from, to) => toBase64(doc.export({ mode: 'updates-in-range', spans: [{ id: { peer, counter: from }, len: to - from }] }));
+
+const summedUp = (doc, text) => ({ text: startOf(text, LONGEST_SUM_UP), edits: doc.opCount(), beginning: startOf(text.trim(), LONGEST_BEGINNING) });
+
+/** What those updates add up to, as if one person had just written it: as `mutations/bring-in/` takes it. */
+export async function textWrittenAgain(updates) {
+	const written = await textFromUpdates(updates);
+	const doc = await newDoc();
+	const text = doc.getText('body');
+	if (written.length > 0) makeTextBe(text, written, 0);
+	doc.commit();
+	const all = doc.version().get(doc.peerIdStr) ?? 0;
+	const parts = [];
+	for (let from = 0; from < all; from += MOST_EDITS_IN_A_CHANGE) parts.push(editsOf(doc, doc.peerIdStr, from, Math.min(all, from + MOST_EDITS_IN_A_CHANGE)));
+	return { updates: parts, ...summedUp(doc, text.toString()) };
+}
+
 export async function openSharedText(documentHash) {
 	const doc = await newDoc();
-	const topicId = await topic('document', documentHash);
+	const topicId = await get(query('topic-of', { document: documentHash }));
 	const text = doc.getText('body');
 
 	// ---- Reading ----
@@ -61,7 +78,7 @@ export async function openSharedText(documentHash) {
 		tellItArrived();
 	}
 
-	const stopReading = await followSavedChanges(topicId, doc, ({ updates, hasSnapshot }) => {
+	const stopReading = await followSavedChanges(documentHash, doc, ({ updates, hasSnapshot }) => {
 		changesSinceSnapshot = hasSnapshot ? 0 : changesSinceSnapshot + updates.length;
 		arrive(updates);
 	});
@@ -72,9 +89,7 @@ export async function openSharedText(documentHash) {
 
 	const me = doc.peerIdStr;
 	const myEdits = () => doc.version().get(me) ?? 0;
-	// Only one's own: everybody else's is in their logs already.
-	const myEditsBetween = (from, to) =>
-		toBase64(doc.export({ mode: 'updates-in-range', spans: [{ id: { peer: me, counter: from }, len: to - from }] }));
+	const myEditsBetween = (from, to) => editsOf(doc, me, from, to);
 
 	let savedEdits = 0;
 	let saving = null;
@@ -85,7 +100,7 @@ export async function openSharedText(documentHash) {
 		while (savedEdits < myEdits()) {
 			const upTo = Math.min(myEdits(), savedEdits + MOST_EDITS_IN_A_CHANGE);
 			try {
-				await createOperation(topicId, 'change', { update: myEditsBetween(savedEdits, upTo) });
+				await mutate('save-change', { document: documentHash, update: myEditsBetween(savedEdits, upTo) });
 			} catch (error) {
 				// Once: it is tried again until it is saved, even with the document closed.
 				if (!itWasSaid) sayItWasNotSaved(error);
@@ -114,20 +129,14 @@ export async function openSharedText(documentHash) {
 	let isSummedUp = true;
 	let sumUpTimer;
 
-	const storeSnapshot = () =>
-		storeBlob(doc.export({ mode: 'snapshot' }), 'application/octet-stream', { topic: topicId });
-
 	async function sumUp() {
 		clearTimeout(sumUpTimer);
 		if (isSummedUp) return;
 		isSummedUp = true;
 		try {
 			if (!(await save())) throw new Error('what was written is not saved yet');
-			const written = text.toString();
-			const blobs = changesSinceSnapshot >= CHANGES_BETWEEN_SNAPSHOTS ? [await storeSnapshot()] : [];
-			await createOperation(topicId, 'sum-up', { text: startOf(written, LONGEST_SUM_UP), edits: doc.opCount() }, { blobs });
-			const beginning = startOf(written.trim(), LONGEST_BEGINNING);
-			await createOperation(documentsTopic, 'describe-document', { document: documentHash, beginning, ...afterLatest() });
+			const needsSnapshot = changesSinceSnapshot >= CHANGES_BETWEEN_SNAPSHOTS;
+			await mutate('sum-up', { document: documentHash, ...summedUp(doc, text.toString()), ...(needsSnapshot && { snapshot: doc.export({ mode: 'snapshot' }) }) });
 		} catch (error) {
 			// What the person wrote is saved, or it was said that it is not.
 			console.warn(error);

@@ -1,5 +1,6 @@
-import { manifest, me, readOnly } from './__api.js';
-import { avatarOf, nameOf, offerToIntroduceMyself, profilesOf, refreshMyProfile } from './lib/profiles.js';
+import { manifest, readOnly } from './__api.js';
+import { avatarOf, myId, nameOf, offerToIntroduceMyself, refreshMyProfile } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import { emptyScreen, firstNavbarClass, navbarClass, startApp } from './lib/screens.js';
 import { Match, resultText } from './match-page.js';
 import { followMyFleets } from './my-fleets.js';
@@ -8,31 +9,29 @@ import { followMatchesWith, historyWith, isGoingOn, isMyTurn, isRequest, redrawW
 const { name } = await manifest();
 document.title = name;
 
-const myId = await me();
-
 // ---- The matches, those waiting for this person first ----
 
 const lastPlayed = ({ now }) => now?.last.timestamp ?? 0;
-const othersIn = profiles => [...profiles.keys()].filter(person => person !== myId);
+const othersIn = ({ profiles }) => Object.keys(profiles).filter(person => person !== myId);
 
 async function Matches(props, context) {
 	const { $h, $theme, $onUpdated } = context;
-	const { profiles } = await profilesOf(context);
+	const people = await follow(context, 'people');
 	redrawWithMatches(context);
 
 	// Whoever only looks plays with nobody.
-	const followEveryone = () => readOnly || Promise.all(othersIn(profiles.value).map(followMatchesWith));
+	const followEveryone = () => readOnly || Promise.all(othersIn(people.value).map(followMatchesWith));
 	await followEveryone();
 	$onUpdated(followEveryone);
 
 	const row = ({ person, history }) => $h`
 		<li key=${person}>
 			<a href=${`/with/${person}/`} class="item-link item-content match">
-				<div class="item-media">${avatarOf($h, profiles.value, person)}</div>
+				<div class="item-media">${avatarOf($h, people.value, person)}</div>
 				<div class="item-inner">
 					<div class="item-title">
-						${nameOf(profiles.value, person)}
-						${history.now.isOver && $h`<div class="item-footer">${resultText(history.now, nameOf(profiles.value, person))}</div>`}
+						${nameOf(people.value, person)}
+						${history.now.isOver && $h`<div class="item-footer">${resultText(history.now, nameOf(people.value, person))}</div>`}
 					</div>
 					<div class="item-after">${history.mine} – ${history.theirs}</div>
 				</div>
@@ -47,7 +46,7 @@ async function Matches(props, context) {
 		</div>`;
 
 	return () => {
-		const matches = othersIn(profiles.value)
+		const matches = othersIn(people.value)
 			.map(person => ({ person, history: historyWith(person) }))
 			.filter(({ history }) => history.now)
 			.sort((one, other) => lastPlayed(other.history) - lastPlayed(one.history));
@@ -81,7 +80,7 @@ async function Matches(props, context) {
 
 async function ChoosePlayer(props, context) {
 	const { $h, $f7router, $theme } = context;
-	const { profiles } = await profilesOf(context);
+	const people = await follow(context, 'people');
 
 	const choose = person => {
 		$f7router.back();
@@ -92,16 +91,16 @@ async function ChoosePlayer(props, context) {
 	const row = person => $h`
 		<li key=${person}>
 			<a href="#" class="item-link item-content person" @click.prevent=${() => choose(person)}>
-				<div class="item-media">${avatarOf($h, profiles.value, person)}</div>
+				<div class="item-media">${avatarOf($h, people.value, person)}</div>
 				<div class="item-inner">
-					<div class="item-title">${nameOf(profiles.value, person)}
+					<div class="item-title">${nameOf(people.value, person)}
 						${isGoingOn(historyWith(person).now) && $h`<div class="item-footer">Ja teniu una partida</div>`}</div>
 				</div>
 			</a>
 		</li>`;
 
 	return () => {
-		const people = othersIn(profiles.value);
+		const others = othersIn(people.value);
 		return $h`
 		<div class="popup" id="choose-player">
 			<div class="view"><div class="page">
@@ -118,8 +117,8 @@ async function ChoosePlayer(props, context) {
 					</div>
 				</div>
 				<div class="page-content">
-					${people.length > 0
-						? $h`<div class=${`list list-strong-ios inset-ios list-dividers-ios ${$theme.md ? 'no-chevron' : ''}`}><ul id="people">${people.map(row)}</ul></div>`
+					${others.length > 0
+						? $h`<div class=${`list list-strong-ios inset-ios list-dividers-ios ${$theme.md ? 'no-chevron' : ''}`}><ul id="people">${others.map(row)}</ul></div>`
 						: emptyScreen($h, { id: 'nobody', iosIcon: 'person_2', mdIcon: 'group', text: 'Encara no hi ha ningú més. Comparteix l’eina amb qui vulguis jugar, i sortirà aquí quan l’obri.' })}
 				</div>
 			</div></div>

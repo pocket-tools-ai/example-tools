@@ -44,12 +44,13 @@ In Loro, a document is one text, `body`, with the marks `bold` and `italic` on l
 `line` (`heading`, `bullet`, `todo`, `done`) on the line break that ends a line. The last line has
 no break and so is always plain: making a list of it adds one after.
 
-`functions/documents` gives other tools the documents, and `functions/document` one, with the text
-of the `sum-up` that has the most edits: what was written in the last seconds, or by two people
-without a connection, is there once someone writes in that document again.
-`functions/change-document` renames one and `functions/remove-document` removes one. None adds
-one: it would have no title, which needs the hash of its `add-document`, and no text, which
-needs Loro.
+`queries/all-documents` gives the titles and how each begins. The text is merged in the page,
+where Loro is: `logs-of` says how much is saved, `saved-in` gives part of it, and the mutations
+`save-change` and `sum-up` write it.
+
+`manifest.json` exports `queries/documents`, with the text of the `sum-up` that has the most
+edits: what was written in the last seconds, or by two people without a connection, is there
+once someone writes in that document again. Nothing that adds one is exported: its text needs Loro.
 
 In `ui/`: `app.js` has the list; `document-page.js`, a document, its title and the
 bar of formats; `text-editor.js`, writing in the page; `lines.js`, the text as elements and back;
@@ -57,10 +58,10 @@ bar of formats; `text-editor.js`, writing in the page; `lines.js`, the text as e
 and `differences.js`, what changed of it; `others-carets.js`, where the others
 write; `documents.js`, what the operations of the first topic add up to.
 
-**In a clone.** A clone starts empty. When whoever cloned it opens it, `ui/bring-in.js` asks the tool
-it was cloned from for the documents, with their text and formats, with
-`functions/export-documents`, whose definition is also in `external-functions/`, for the clone to call it on the
-original. The app asks the person first. What was deleted and who wrote each thing stay.
+**In a clone.** A clone starts empty. When whoever cloned it opens it, `ui/bring-in.js` asks the
+tool it was cloned from for the documents, with their text and formats, with
+`queries/export-documents`, whose definition is also in the `external-queries/` of `queries/in-the-original`. The app asks the
+person first. What was deleted and who wrote each thing stay.
 In a tool of your own, give it a name and a description of its own, the same in both places: with
 these, it would ask every other tool that started from this example. Once people have it, never change
 them, or the clones there are no longer find it. When there is something new to keep, export it
@@ -74,31 +75,28 @@ Framework7's core, with nothing on top, loaded as the global `Framework7` from
 - **A component for each screen**: a function given `props` and a context, that
   returns the function that draws it with `$h`. What is in `${…}` is always text,
   never markup. Docs: https://framework7.io/docs/router-component
-- **`topicStores` for the data** (`lib/logs.js`). Say once what a type of topic
-  works out from its operations: `const documentsOf = topicStores('documents', { documents: documentsFrom })`.
-  A component opens it, `const { documents, topicId } = await documentsOf(context)`, which waits for
-  what the device has, then reads `documents.value` as it draws and redraws whenever it
-  changes. It closes by itself.
+- **`follow` for the data** (`lib/queries.js`). A component asks for what a query gives,
+  `const documents = await follow(context, 'all-documents')`, which waits for what the device has, then
+  reads `documents.value` as it draws and redraws whenever it changes. It stops by itself.
+  What is worked out from the operations is always in a query, never in the page.
 - **Routes to move between screens**. Opening something is a link,
   `<a href=${`/document/${document.hash}/`}>`, and what is after `:` in the route's path reaches the
   component as a prop (`props.document`). A popup is a route too.
-- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` for
-  an operation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
+- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` to
+  run a mutation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
   `emptyScreen`, and the classes of the bars. `lib/look.css` is what every tool's look has in common.
 
 What to keep to:
 
-- **The order is `inOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
-  and its owner can set it. `topicStores` gives operations after those before
-  them in their author's log and after those their payload names by hash. So
-  one pass is enough to work things out, and an operation that must come after
-  another names it.
-- **Open topics at the top of a component, never inside the function it
+- **The order is `operationsInOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
+  and its owner can set it. It gives operations after those before them in their
+  author's log and after those their payload names by hash. So one pass is enough
+  to work things out, and an operation that must come after another names it.
+- **Follow queries at the top of a component, never inside the function it
   returns**, which runs on every redraw. Draw only from `.value`s and props; what
   is only of the screen is a `$ref`.
-- **Handlers only write.** The screen changes when the operation comes back
-  through the topic, never by hand. Only the text of a document does not wait: it
-  is in Loro at once, and saved after.
+- **Handlers only run mutations**, one for each thing the person does. The screen changes
+  when a query gives something else, never by hand.
 - **Writing takes time and can fail.** A second tap meanwhile does nothing, what
   was typed stays if it fails, and the person may have gone elsewhere by the
   time it ends (`leaveIfStillHere`).
@@ -132,7 +130,7 @@ Patterns this one shows, to reuse:
   `loro-crdt`. Its default export loads the `.wasm` beside it, once, when the first
   document opens. Docs: https://loro.dev/docs
 - **Data that merges by itself** (`shared-text.js`): operations carry a CRDT's updates, and any order
-  of them gives the same text, so here `inOrder` is not needed. Each update
+  of them gives the same text, so here `operationsInOrder` is not needed. Each update
   has only one's own edits (`updates-in-range`), for everybody else's are in their logs. Rules cannot
   look inside: what is no update of Loro's is left out by `importBatchDetailed`, and `lines.js`
   draws only the marks it knows, with `createTextNode`.
@@ -154,11 +152,11 @@ Patterns this one shows, to reuse:
 - **Carets that stay in their place**: `cursorAt` gives which letter one goes after, and
   `positionOf` where that is once others have written.
 - **Undoing only one's own**: Loro's `UndoManager`, instead of the browser's.
-- **Topics this device keeps up with** (`keepUpToDate`): only those it has opened. The list opens every
+- **Topics this device keeps up with** (`queries/all-documents`): only those it has opened. It opens every
   document's, so that they can be read without a connection and by other tools.
 - **People** (`lib/profiles.js`): the names and pictures of whoever has said who
   they are. The app knows both, and gives them if the person lets it
-  (`external-functions/identity.json`, whose words never change); nobody else can
+  (`mutations/introduce-me/external-queries/identity.json`, whose words never change); nobody else can
   ask theirs, so each publishes a copy in `topic('profiles')`. `offerToIntroduceMyself`
   asks before the first thing others see, starting a document or touching
   one to write, never only to look, and goes on without.
@@ -167,9 +165,8 @@ Patterns this one shows, to reuse:
 - **A title is changed where it is read** (`#title`): touching it is enough, and
   Enter or leaving it saves it. What is being typed is never written over, and
   stays if it could not be saved.
-- **A function cannot import** nor load WebAssembly: each `functions/*/index.js` has its own copy of
-  `inOrder` and of what `documentsFrom` does with titles, to be changed together, and
-  reads the text from `sum-up`.
+- **What two need is a query**: there is no `import` in `queries/` and `mutations/`, so what
+  several start from is a query of its own, which they call with `ctx.query(…)`.
 
 ## The look: each platform's own
 

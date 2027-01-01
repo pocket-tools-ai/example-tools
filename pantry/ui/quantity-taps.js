@@ -1,7 +1,7 @@
 // Several taps in a row on a stepper are shown at once, and written as one
 // change when they stop.
 import { offerApp, readOnly } from './__api.js';
-import { changeOf, itemsTopic, latestItem } from './items.js';
+import { latestItem } from './items.js';
 import { write } from './lib/screens.js';
 import { quantityAfter, rounded } from './quantities.js';
 
@@ -11,7 +11,7 @@ const tapsByItem = new Map();
 const redraws = new Set();
 const redrawAll = () => redraws.forEach(redraw => redraw());
 
-// What was written counts here until it comes back through the topic, and
+// What was written counts here until it comes back through the query, and
 // from then on in the item: never in neither, nor in both.
 const isOnItsWay = (taps, item) => taps.written !== 0 && taps.timesChangedBefore === item.timesIChangedQuantity;
 
@@ -44,7 +44,7 @@ async function writeTaps(hash) {
 	if (taps.unwritten === 0) return;
 	if (isOnItsWay(taps, item)) return writeAfterPause(hash);
 	Object.assign(taps, { written: taps.unwritten, unwritten: 0, timesChangedBefore: item.timesIChangedQuantity });
-	if (await write(itemsTopic, 'change-quantity', { ...changeOf(item), by: taps.written })) return;
+	if (await write('change-quantity', { item: hash, by: taps.written })) return;
 	taps.written = 0;
 	redrawAll();
 }

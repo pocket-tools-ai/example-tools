@@ -1,17 +1,16 @@
-import { manifest, me, offerApp, readOnly } from './__api.js';
-import { bookingsOf, bookingsTopic, slotKey } from './bookings.js';
-import { bringIn } from './bring-in.js';
+import { manifest, mutate, offerApp, readOnly } from './__api.js';
+import { slotKey, withSlots } from './bookings.js';
 import { capitalized, daysAfter, longDay, monthTitle, nearDay, numberOf, shortWeekday, today, weekWith } from './days.js';
-import { avatarOf, nameOf, offerToIntroduceMyself, profilesOf, refreshMyProfile } from './lib/profiles.js';
-import { confirmDestructive, emptyScreen, escaped, firstNavbarClass, navbarClass, startApp, toast, write } from './lib/screens.js';
+import { bringInFromTheOriginal } from './lib/from-the-original.js';
+import { avatarOf, myId, nameOf, offerToIntroduceMyself, refreshMyProfile } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
+import { confirmDestructive, emptyScreen, escaped, firstNavbarClass, navbarClass, sayItWasNotSaved, startApp, toast, write } from './lib/screens.js';
 import { NewThing } from './new-thing.js';
 import { myEventsDuring } from './other-tools.js';
 import { isOver, slotsOf, timesText } from './slots.js';
 
 const { name } = await manifest();
 document.title = name;
-
-const myId = await me();
 
 // ---- What the person has booked ----
 
@@ -27,7 +26,7 @@ const askToCancel = booking =>
 		title: 'Alliberar el torn?',
 		text: `${escaped(booking.thing.name)}, ${whenIs(booking)}. El podrà reservar algú altre.`,
 		action: 'Allibera',
-		onConfirm: () => write(bookingsTopic, 'cancel-booking', { booking: booking.hash }),
+		onConfirm: () => write('cancel-booking', { booking: booking.hash }),
 	});
 
 // What is over goes away by itself, and at midnight the days move.
@@ -56,8 +55,8 @@ const askToBookAnyway = ($f7, events) =>
 
 async function Slots(props, context) {
 	const { $h, $el, $f7, $ref, $theme, $onBeforeUnmount, $onUpdated } = context;
-	const { things, bookings } = await bookingsOf(context);
-	const { profiles } = await profilesOf(context);
+	const booked = await follow(context, 'slots-booked');
+	const people = await follow(context, 'people');
 	redrawEveryMinute(context);
 
 	const pickedThing = $ref(null);
@@ -65,8 +64,8 @@ async function Slots(props, context) {
 	// The first one, until one is picked. One that comes later may go before it: it must not take its place under the finger.
 	let firstShown;
 	const thingShown = () => {
-		const thingWith = wanted => things.value.find(({ hash }) => hash === wanted);
-		const shown = thingWith(pickedThing.value) ?? thingWith(firstShown) ?? things.value[0];
+		const thingWith = wanted => booked.value.things.find(({ hash }) => hash === wanted);
+		const shown = thingWith(pickedThing.value) ?? thingWith(firstShown) ?? booked.value.things[0];
 		firstShown = shown?.hash;
 		return shown;
 	};
@@ -88,7 +87,7 @@ async function Slots(props, context) {
 	// ---- What is tapped ----
 
 	const holderOf = (thing, day, slot) =>
-		bookings.value.find(booking => booking.author === booking.holder && slotKey(booking.thing.hash, booking.day, booking.slot.start) === slotKey(thing.hash, day, slot.start));
+		booked.value.bookings.find(booking => booking.author === booking.holder && slotKey(booking.thing.hash, booking.day, booking.start) === slotKey(thing.hash, day, slot.start));
 
 	const slotBeingBooked = $ref(null);
 	const book = async (thing, day, slot) => {
@@ -98,10 +97,14 @@ async function Slots(props, context) {
 		const events = await myEventsDuring(day, slot);
 		if (events.length === 0 || (await askToBookAnyway($f7, events))) {
 			await offerToIntroduceMyself();
-			// Each question may have been open for a while.
-			if (!things.value.some(({ hash }) => hash === thing.hash)) toast('Algú ho ha esborrat mentrestant');
-			else if (holderOf(thing, day, slot)) toast('Algú l’ha reservat mentrestant');
-			else await write(bookingsTopic, 'book-slot', { thing: thing.hash, day, start: slot.start });
+			try {
+				// Each question may have been open for a while.
+				const outcome = await mutate('book-slot', { thing: thing.hash, day, start: slot.start });
+				if (outcome === 'gone') toast('Algú ho ha esborrat mentrestant');
+				if (outcome === 'taken') toast('Algú l’ha reservat mentrestant');
+			} catch (error) {
+				sayItWasNotSaved(error);
+			}
 		}
 		slotBeingBooked.value = null;
 	};
@@ -111,7 +114,7 @@ async function Slots(props, context) {
 			title: 'Esborrar-ho?',
 			text: `«${escaped(thing.name)}» i totes les reserves que té desapareixeran per a tothom.`,
 			action: 'Esborra',
-			onConfirm: () => write(bookingsTopic, 'remove-thing', { thing: thing.hash }),
+			onConfirm: () => write('remove-thing', { thing: thing.hash }),
 		});
 
 	// ---- Drawing ----
@@ -125,10 +128,10 @@ async function Slots(props, context) {
 		<div class="card lost" key=${booking.hash}>
 			<div class="card-content card-content-padding">
 				<div class="margin-bottom-half"><b>Aquest torn no és teu</b></div>
-				${booking.thing.name}, ${whenIs(booking)}: ${nameOf(profiles.value, booking.holder)} l’havia reservat abans. ${booking.isNext ? 'Si l’allibera, serà per a tu.' : 'I encara hi ha algú més abans que tu.'}
+				${booking.thing.name}, ${whenIs(booking)}: ${nameOf(people.value, booking.holder)} l’havia reservat abans. ${booking.isNext ? 'Si l’allibera, serà per a tu.' : 'I encara hi ha algú més abans que tu.'}
 			</div>
 			<div class="card-footer justify-content-flex-end">
-				<a href="#" class="link" @click.prevent=${() => write(bookingsTopic, 'cancel-booking', { booking: booking.hash })}>Ja no el vull</a>
+				<a href="#" class="link" @click.prevent=${() => write('cancel-booking', { booking: booking.hash })}>Ja no el vull</a>
 			</div>
 		</div>`;
 
@@ -191,11 +194,11 @@ async function Slots(props, context) {
 			</div>`;
 		if (booking && !isMine) {
 			return $h`<li key=${`${slot.start}-taken`}><div class="item-content">
-				${content(avatarOf($h, profiles.value, booking.author), nameOf(profiles.value, booking.author))}
+				${content(avatarOf($h, people.value, booking.author), nameOf(people.value, booking.author))}
 			</div></li>`;
 		}
 		return isMine
-			? $h`<li key=${`${slot.start}-mine`}><a href="#" class="item-link item-content" @click.prevent=${() => askToCancel(booking)}>
+			? $h`<li key=${`${slot.start}-mine`}><a href="#" class="item-link item-content" @click.prevent=${() => askToCancel({ ...booking, slot })}>
 				${content(icon('checkmark_circle_fill', 'check_circle'), $h`<b class="text-color-primary">Teu</b>`)}
 			</a></li>`
 			: $h`<li key=${`${slot.start}-free`}><a href="#" class="item-link item-content" @click.prevent=${() => book(thing, day, slot)}>
@@ -218,16 +221,16 @@ async function Slots(props, context) {
 	};
 
 	const whatThereIsToBook = () => {
-		const mine = myComingBookings(bookings.value);
+		const mine = myComingBookings(withSlots(booked.value.bookings));
 		return $h`<div key="things">
 			${thoseSomeoneHadFirst(mine).map(lostBooking)}
 			${!readOnly && myBookingsLink(thoseIHave(mine))}
-			${things.value.length > 1
+			${booked.value.things.length > 1
 				? $h`<div class="block" id="things" key="several"><div class=${`segmented segmented-round ${$theme.ios ? 'segmented-strong' : ''}`}>
-					${things.value.map(thingButton)}
+					${booked.value.things.map(thingButton)}
 					${$theme.ios && $h`<span class="segmented-highlight" key="highlight"></span>`}
 				</div></div>`
-				: $h`<div class="block-title block-title-medium" id="only-thing" key="one">${things.value[0].name}</div>`}
+				: $h`<div class="block-title block-title-medium" id="only-thing" key="one">${booked.value.things[0].name}</div>`}
 			${week(thoseIHave(mine))}
 			${daySlots(thingShown(), dayShown())}
 		</div>`;
@@ -248,7 +251,7 @@ async function Slots(props, context) {
 				<a href="/thing/new/" id="add-button" aria-label="Afegeix"><i class="icon material-icons">add</i></a>
 			</div>`}
 			<div class="page-content">
-				${things.value.length > 0
+				${booked.value.things.length > 0
 					? whatThereIsToBook()
 					: emptyScreen($h, { id: 'empty', iosIcon: 'calendar_badge_plus', mdIcon: 'event_available', text: readOnly ? 'No hi ha res per reservar.' : 'Encara no hi ha res per reservar. Toca + per afegir una bugaderia, un cotxe, una pista o el que compartiu.' })}
 			</div>
@@ -259,7 +262,7 @@ async function Slots(props, context) {
 
 async function MyBookings(props, context) {
 	const { $h } = context;
-	const { bookings } = await bookingsOf(context);
+	const booked = await follow(context, 'slots-booked');
 	redrawEveryMinute(context);
 
 	const row = booking => $h`
@@ -276,7 +279,7 @@ async function MyBookings(props, context) {
 		</li>`;
 
 	return () => {
-		const mine = thoseIHave(myComingBookings(bookings.value));
+		const mine = thoseIHave(myComingBookings(withSlots(booked.value.bookings)));
 		return $h`
 		<div class="page" data-name="mine">
 			<div class=${navbarClass}>
@@ -304,5 +307,5 @@ startApp({
 	],
 });
 
-bringIn();
+bringInFromTheOriginal();
 refreshMyProfile();

@@ -1,1 +1,12 @@
-{"name": "Rebost", "icon": "icon.svg"}
+{
+	"name": "Rebost",
+	"icon": "icon.svg",
+	"exportedQueries": [
+		"events",
+		"export-pantry",
+		"stock"
+	],
+	"exportedMutations": [
+		"add-stock-item"
+	]
+}

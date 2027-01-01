@@ -1,8 +1,9 @@
 // A stroke is seen by the others while it is drawn, in short-lived messages.
 // Once lifted it is an operation, which takes the place of the one that starts
 // at the same point.
-import { onEphemeral, sendEphemeral } from './__api.js';
-import { boardsTopic } from './boards.js';
+import { get, onEphemeral, query, sendEphemeral } from './__api.js';
+
+const topicOfDrawing = await get(query('topic-of-drawing'));
 
 const SEND_EVERY_MS = 80;
 // A second finger may still be coming, and then nothing was being drawn.
@@ -23,7 +24,7 @@ export function tellAsItIsDrawn(board, { color, width, points }) {
 		told += message.points.length;
 		toldAt = performance.now();
 		// One lost is a corner cut until the operation comes.
-		sendEphemeral(boardsTopic, 'drawing', message).catch(console.warn);
+		sendEphemeral(topicOfDrawing, 'drawing', message).catch(console.warn);
 	};
 	const timer = setInterval(() => {
 		const now = performance.now();
@@ -53,7 +54,7 @@ export function followOthersDrawing(board, onChange) {
 		if (countNow() < before) onChange();
 	};
 
-	const stopHearing = onEphemeral(boardsTopic, ({ author, payload: { start, from, points, ...stroke } }) => {
+	const stopHearing = onEphemeral(topicOfDrawing, ({ author, payload: { start, from, points, ...stroke } }) => {
 		if (stroke.board !== board) return;
 		const key = `${author} ${start}`;
 		const had = strokes.get(key)?.points ?? [];
@@ -71,9 +72,9 @@ export function followOthersDrawing(board, onChange) {
 		stop: stopHearing,
 		people: () => [...lastHeard.keys()],
 		strokes: () => [...strokes.values()].filter(({ points }) => points.length > 0),
-		forgetLifted(ops) {
+		forgetLifted(lifted) {
 			if (strokes.size === 0) return;
-			for (const { author, type, payload } of ops) if (type === 'add-stroke') strokes.delete(`${author} ${payload.points[0].slice(0, 2)}`);
+			for (const { author, points } of lifted) strokes.delete(`${author} ${points[0].slice(0, 2)}`);
 		},
 	};
 }

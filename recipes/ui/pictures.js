@@ -21,16 +21,24 @@ export async function smallerPicture(file) {
 	);
 }
 
-// A picture arrives after the operation that names it. Hidden meanwhile, or the
-// browser shows it as broken.
-function loadAgainInAMoment(image, hash) {
-	image.hidden = true;
-	setTimeout(() => image.isConnected && (image.src = blobUrl(hash)), 2000);
+// One just chosen has no hash until the recipe is saved.
+const addresses = new WeakMap();
+function addressOf(picture) {
+	if (typeof picture === 'string') return blobUrl(picture);
+	if (!addresses.has(picture)) addresses.set(picture, URL.createObjectURL(picture));
+	return addresses.get(picture);
 }
 
-/** A recipe's picture over an icon, which shows until there is one. */
-export const pictureOf = ($h, hash) => $h`
+// A picture arrives after the operation that names it. Hidden meanwhile, or the
+// browser shows it as broken.
+function loadAgainInAMoment(image, picture) {
+	image.hidden = true;
+	setTimeout(() => image.isConnected && (image.src = addressOf(picture)), 2000);
+}
+
+/** A recipe's picture, by its hash or the one just chosen, over an icon, which shows until there is one. */
+export const pictureOf = ($h, picture) => $h`
 	<div class="picture display-flex align-items-center justify-content-center">
 		${theme === 'ios' ? $h`<i class="icon f7-icons">photo</i>` : $h`<i class="icon material-icons">restaurant</i>`}
-		${hash && $h`<img key=${hash} src=${blobUrl(hash)} alt="" @load=${({ target }) => (target.hidden = false)} @error=${({ target }) => loadAgainInAMoment(target, hash)} />`}
+		${picture && $h`<img key=${addressOf(picture)} src=${addressOf(picture)} alt="" @load=${({ target }) => (target.hidden = false)} @error=${({ target }) => loadAgainInAMoment(target, picture)} />`}
 	</div>`;

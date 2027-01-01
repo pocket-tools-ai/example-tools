@@ -1,9 +1,8 @@
-import { storeBlob } from './__api.js';
 import { quantityFrom, quantityToType } from './amounts.js';
+import { follow } from './lib/queries.js';
 import { confirmDiscard, navbarClass, saveClass, toast, write } from './lib/screens.js';
 import { goneScreen } from './gone-screen.js';
 import { pictureOf, smallerPicture } from './pictures.js';
-import { recipesOf, recipesTopic } from './recipes.js';
 import { servingsRow } from './servings.js';
 
 const NEW_RECIPE = { title: '', servings: 4, ingredients: [], steps: [] };
@@ -28,7 +27,7 @@ function problemOf(ingredient) {
 	return !ingredient.name.trim() && !isEmptyRow(ingredient) ? 'Digues quin ingredient és' : null;
 }
 
-/** What was typed, as an operation says it. Rows left empty are none. */
+/** What was typed, as a mutation takes it. Rows left empty are none. */
 function enteredFrom({ title, servings, picture, ingredients, steps }) {
 	const ingredientFrom = ({ name, quantity, unit }) => ({
 		name: name.trim(),
@@ -47,7 +46,7 @@ function enteredFrom({ title, servings, picture, ingredients, steps }) {
 /** Adding a recipe and changing one: one popup, with its own address. */
 export async function RecipeForm(props, context) {
 	const { $h, $f7, $f7router, $el, $on, $ref, $theme, $tick, $onBeforeUnmount } = context;
-	const { recipes } = await recipesOf(context);
+	const recipes = await follow(context, 'all-recipes');
 	const current = () => recipes.value.find(({ hash }) => hash === props.recipe);
 	const removed = props.recipe && !current();
 	const typed = $ref(typedFrom(current() ?? NEW_RECIPE));
@@ -86,7 +85,7 @@ export async function RecipeForm(props, context) {
 		if (!file) return;
 		isReadingPicture.value = true;
 		try {
-			change('picture', await storeBlob(await smallerPicture(file), 'image/jpeg', { topic: recipesTopic }));
+			change('picture', await smallerPicture(file));
 		} catch (error) {
 			console.warn(error);
 			toast('No s’ha pogut obrir aquesta foto');
@@ -115,22 +114,13 @@ export async function RecipeForm(props, context) {
 	};
 	$onBeforeUnmount(() => (left = true));
 
-	const addRecipe = ({ picture, ...recipe }) => write(recipesTopic, 'add-recipe', recipe, { blobs: picture ? [picture] : [] });
-
 	const editRecipe = (entered, fields) => {
 		// The quantities are for so many people: one without the other would say something else.
 		const together = ['servings', 'ingredients'];
 		const written = together.some(field => fields.includes(field)) ? new Set([...fields, ...together]) : fields;
-		const { picture, ...changes } = Object.fromEntries([...written].map(field => [field, entered[field]]));
-		// Naming the one it follows keeps it after that, whatever the clocks say.
-		const { lastEdit } = current();
-		const payload = {
-			recipe: props.recipe,
-			...changes,
-			...(fields.includes('picture') && !picture && { withoutPicture: true }),
-			...(lastEdit && { after: lastEdit }),
-		};
-		return write(recipesTopic, 'edit-recipe', payload, { blobs: picture ? [picture] : [] });
+		const changes = Object.fromEntries([...written].map(field => [field, entered[field]]));
+		const withoutPicture = fields.includes('picture') && !entered.picture;
+		return write('edit-recipe', { recipe: props.recipe, ...changes, ...(withoutPicture && { withoutPicture }) });
 	};
 
 	const save = async () => {
@@ -140,7 +130,7 @@ export async function RecipeForm(props, context) {
 		if (props.recipe && fields.length === 0) return leave();
 		isSaving.value = true;
 		const entered = enteredFrom(typed.value);
-		const saved = await (props.recipe ? editRecipe(entered, fields) : addRecipe(entered));
+		const saved = await (props.recipe ? editRecipe(entered, fields) : write('write-recipe', entered));
 		isSaving.value = false;
 		if (saved) leave();
 	};

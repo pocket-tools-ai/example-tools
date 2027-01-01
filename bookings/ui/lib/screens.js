@@ -1,5 +1,5 @@
 /* global Framework7 */
-import { createOperation, offerApp, readOnly, showingRoute } from '../__api.js';
+import { mutate, offerApp, readOnly, showingRoute } from '../__api.js';
 
 /** The look chosen in the app, which it puts in the tool's address: `ios` or `md`, Android's. */
 export const theme = new URLSearchParams(location.search).get('theme') ?? (Framework7.device.ios ? 'ios' : 'md');
@@ -15,13 +15,12 @@ export function sayItWasNotSaved(error) {
 }
 
 /**
- * `createOperation` that says it when it fails. Resolves with whether it was
- * written. The screen changes when the operation comes back through the topic,
- * not here.
+ * Runs a mutation of the tool, and says it when it fails. Resolves with
+ * whether it was written. The screen changes when its query does, not here.
  */
-export async function write(topicId, type, payload, options) {
+export async function write(mutation, input) {
 	try {
-		await createOperation(topicId, type, payload, options);
+		await mutate(mutation, input);
 		return true;
 	} catch (error) {
 		sayItWasNotSaved(error);

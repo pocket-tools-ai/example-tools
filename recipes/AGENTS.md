@@ -25,20 +25,23 @@ A recipe book everyone who has it shares. One public topic, `topic('recipes')`:
 Anyone may edit or remove any recipe, as in a notebook in the kitchen. To let
 only its author, compare `ctx.get(recipe).author` with `op.author` in both rules.
 
-`functions/recipes` gives other tools the recipes, `functions/recipe` one with its steps, and
-`add-recipe`, `change-recipe` and `remove-recipe` let them write one, without a picture: a function
-cannot store blobs. `change-recipe` writes `servings` and `ingredients` together, as the form does. From `external-functions/`, it asks
-them what there is at home (`stock`) and adds what is missing to a list (`add-tasks`).
+`queries/all-recipes` works out the recipes, and all the rest starts from it. Each thing a person
+does is a mutation: `write-recipe`, `edit-recipe`, `remove-recipe`. The page writes `servings`
+and `ingredients` together.
+
+`manifest.json` exports `queries/recipes` and `mutations/add-recipe`, without a picture.
+`queries/at-home` asks the person's other tools what there is at home (`stock`), and
+`mutations/add-to-shopping-list` adds what is missing to a list (`add-tasks`).
 
 In `ui/`: `app.js` has the list, a recipe and what to buy of it; `recipe-form.js`, adding
 and editing; `recipes.js`, what the operations add up to; `amounts.js`, quantities
 as typed, shown and scaled; `at-home.js`, what there is of each ingredient;
 `pictures.js`, the photos; `servings.js` and `gone-screen.js`, what several screens draw.
 
-**In a clone.** A clone starts empty. When whoever cloned it opens it, `ui/bring-in.js` asks the tool
-it was cloned from for the recipes, with their steps and photos, with
-`functions/export-recipe-book`, whose definition is also in `external-functions/`, for the clone to call it on the
-original. The app asks the person first.
+**In a clone.** A clone starts empty. When whoever cloned it opens it, `mutations/bring-in` asks the
+tool it was cloned from for the recipes, with their steps and photos, with
+`queries/export-recipe-book`, whose definition is also in its `external-queries/`. The app asks the
+person first.
 In a tool of your own, give it a name and a description of its own, the same in both places: with
 these, it would ask every other tool that started from this example. Once people have it, never change
 them, or the clones there are no longer find it. When there is something new to keep, export it
@@ -52,30 +55,28 @@ Framework7's core, with nothing on top, loaded as the global `Framework7` from
 - **A component for each screen**: a function given `props` and a context, that
   returns the function that draws it with `$h`. What is in `${…}` is always text,
   never markup. Docs: https://framework7.io/docs/router-component
-- **`topicStores` for the data** (`lib/logs.js`). Say once what a type of topic
-  works out from its operations: `const recipesOf = topicStores('recipes', { recipes: recipesFrom })`.
-  A component opens it, `const { recipes } = await recipesOf(context)`, which waits for
-  what the device has, then reads `recipes.value` as it draws and redraws whenever it
-  changes. It closes by itself.
+- **`follow` for the data** (`lib/queries.js`). A component asks for what a query gives,
+  `const recipes = await follow(context, 'all-recipes')`, which waits for what the device has, then
+  reads `recipes.value` as it draws and redraws whenever it changes. It stops by itself.
+  What is worked out from the operations is always in a query, never in the page.
 - **Routes to move between screens**. Opening something is a link,
   `<a href=${`/recipe/${recipe.hash}/`}>`, and what is after `:` in the route's path reaches the
   component as a prop (`props.recipe`). A popup is a route too.
-- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` for
-  an operation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
+- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` to
+  run a mutation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
   `emptyScreen`, and the classes of the bars. `lib/look.css` is what every tool's look has in common.
 
 What to keep to:
 
-- **The order is `inOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
-  and its owner can set it. `topicStores` gives operations after those before
-  them in their author's log and after those their payload names by hash. So
-  one pass is enough to work things out, and an operation that must come after
-  another names it.
-- **Open topics at the top of a component, never inside the function it
+- **The order is `operationsInOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
+  and its owner can set it. It gives operations after those before them in their
+  author's log and after those their payload names by hash. So one pass is enough
+  to work things out, and an operation that must come after another names it.
+- **Follow queries at the top of a component, never inside the function it
   returns**, which runs on every redraw. Draw only from `.value`s and props; what
   is only of the screen is a `$ref`.
-- **Handlers only write.** The screen changes when the operation comes back
-  through the topic, never by hand.
+- **Handlers only run mutations**, one for each thing the person does. The screen changes
+  when a query gives something else, never by hand.
 - **Writing takes time and can fail.** A second tap meanwhile does nothing, what
   was typed stays if it fails, and the person may have gone elsewhere by the
   time it ends (`leaveIfStillHere`).
@@ -108,8 +109,8 @@ Patterns this one shows, to reuse:
   `servings` and `ingredients` always go together. Two changing the same list do not: the
   last one to save it stays.
 - **A photo** (`pictures.js`): from a file input, which on a phone offers the camera
-  too, made smaller on a canvas, and stored as soon as it is chosen, so that the form
-  shows it from its blob. It travels after its operation: `pictureOf` shows an icon and
+  too, made smaller on a canvas. The form shows it from the file, and the
+  mutation that saves the recipe is given it and stores it. It travels after its operation: `pictureOf` shows an icon and
   tries again until it is there. Scenarios cannot have blobs: `check` shows none.
 - **A list in a form** (`sortableRows`): rows with a `key` of their own, added with
   Enter too, removed, and put in order with Framework7's sortable. It is told not to
@@ -123,8 +124,8 @@ Patterns this one shows, to reuse:
   one answered. `Shopping` adds to another tool's list, and stays open if it could not.
 - **Giving a popup more than its address says** (`routeProps`): its link also opens
   without that, so it has something to fall back on.
-- **A function cannot import**: `functions/recipes/index.js` has its own copy of
-  `inOrder` and of what `recipesFrom` does. Change them together.
+- **What two need is a query**: there is no `import` in `queries/` and `mutations/`, so what
+  several start from is a query of its own, which they call with `ctx.query(…)`.
 
 ## The look: each platform's own
 

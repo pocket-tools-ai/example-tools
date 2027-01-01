@@ -1,24 +1,23 @@
-import { me, offerApp, readOnly } from './__api.js';
-import { boardOf, boardTopic, cardsIn, findCard, moveCard, placeIn, removeColumn, withCardAt } from './board.js';
+import { offerApp, readOnly } from './__api.js';
+import { cardsIn, findCard, moveCard, placeIn, withCardAt } from './board.js';
 import { carryCards } from './carrying.js';
 import { isPast, shownDay } from './days.js';
 import { editInPlace } from './edited-in-place.js';
-import { avatarOf, nameOf, offerToIntroduceMyself, profilesOf } from './lib/profiles.js';
+import { avatarOf, myId, nameOf, offerToIntroduceMyself } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import { emptyScreen, escaped, firstNavbarClass, write } from './lib/screens.js';
 import { openMenu } from './menu.js';
 import { oneLineForm } from './one-line-form.js';
 
-const myId = await me();
-
 export async function Board({ name }, context) {
 	const { $h, $el, $f7, $f7router, $ref, $theme, $onMounted, $onUpdated, $onBeforeUnmount } = context;
-	const { columns } = await boardOf(context);
-	const { profiles } = await profilesOf(context);
+	const columns = await follow(context, 'columns');
+	const people = await follow(context, 'people');
 
 	// ---- Carrying a card ----
 
 	const carried = $ref(null); // { card, column, before }, where it would go if let go
-	const dropped = $ref(null); // { card, place }, until it comes back through the topic
+	const dropped = $ref(null); // { card, place }, until it comes back through the query
 
 	const shownColumns = () => {
 		if (!dropped.value) return columns.value;
@@ -66,10 +65,7 @@ export async function Board({ name }, context) {
 
 	const { rememberTyped, saveOnChange, leaveOnEnter } = editInPlace(context, {
 		savedText: id => columns.value.find(column => column.id === id)?.name,
-		save: (id, text) => {
-			const { lastEdit } = columns.value.find(column => column.id === id);
-			return write(boardTopic, 'edit-column', { column: id, name: text, ...(lastEdit && { after: lastEdit }) });
-		},
+		save: (id, text) => write('rename-column', { column: id, name: text }),
 	});
 
 	const askToRemove = column => {
@@ -89,7 +85,7 @@ export async function Board({ name }, context) {
 					onClick: () => {
 						const chosen = dialog.el.querySelector('select')?.value;
 						const other = columns.value.find(({ id }) => id === chosen) ?? columns.value.find(({ id }) => id !== column.id);
-						if (other) removeColumn(columns.value.find(({ id }) => id === column.id) ?? column, other);
+						if (other) write('remove-column', { column: column.id, cardsTo: other.id });
 					},
 				},
 			],
@@ -129,7 +125,7 @@ export async function Board({ name }, context) {
 					${card.done && $h`<span class="text-color-primary">${icon('checkmark_circle_fill', 'check_circle')}Feta</span>`}
 					${card.due && dueDay(card)}
 					${card.notes && $h`<span role="img" aria-label="Té notes">${icon('text_alignleft', 'notes')}</span>`}
-					${card.person && $h`<span class="card-person" role="img" aria-label=${card.person === myId ? 'Ho fas tu' : `Ho fa ${nameOf(profiles.value, card.person)}`}>${avatarOf($h, profiles.value, card.person)}</span>`}
+					${card.person && $h`<span class="card-person" role="img" aria-label=${card.person === myId ? 'Ho fas tu' : `Ho fa ${nameOf(people.value, card.person)}`}>${avatarOf($h, people.value, card.person)}</span>`}
 				</div>`}
 			</div>
 		</a>`;
@@ -190,7 +186,7 @@ export async function Board({ name }, context) {
 }
 
 export async function NewCard(props, context) {
-	const { columns } = await boardOf(context);
+	const columns = await follow(context, 'columns');
 	const column = () => columns.value.find(({ id }) => id === props.column) ?? columns.value[0];
 	return oneLineForm(context, {
 		id: 'new-card',
@@ -200,7 +196,7 @@ export async function NewCard(props, context) {
 		maxlength: 200,
 		save: async title => {
 			await offerToIntroduceMyself();
-			return write(boardTopic, 'add-card', { title, ...placeIn(columns.value, column().id) });
+			return write('add-card', { title, ...placeIn(columns.value, column().id) });
 		},
 	});
 }
@@ -212,5 +208,5 @@ export const NewColumn = (props, context) =>
 		label: () => 'Nom',
 		example: 'Per comprar',
 		maxlength: 40,
-		save: text => write(boardTopic, 'add-column', { name: text }),
+		save: text => write('add-column', { name: text }),
 	});

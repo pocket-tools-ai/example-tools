@@ -1,19 +1,16 @@
-import { me } from './__api.js';
 import { addPeople, albumOf, redrawWithAlbums, startAlbum } from './albums.js';
-import { avatarOf, nameOf, profilesOf } from './lib/profiles.js';
+import { avatarOf, myId, nameOf } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import { confirmDiscard, emptyScreen, escaped, navbarClass, saveClass, toast } from './lib/screens.js';
-import { bundlesOf } from './people.js';
 
-const myId = await me();
-
-const sayWhoWasLeft = (profiles, left) =>
-	left.length > 0 && toast(`No s’ha pogut afegir ${escaped(left.map(member => nameOf(profiles, member)).join(', '))}. ${left.length > 1 ? 'Demana’ls que obrin' : 'Demana-li que obri'} l’eina i torna-ho a provar.`);
+const sayWhoWasLeft = (people, left) =>
+	left.length > 0 && toast(`No s’ha pogut afegir ${escaped(left.map(member => nameOf(people, member)).join(', '))}. ${left.length > 1 ? 'Demana’ls que obrin' : 'Demana-li que obri'} l’eina i torna-ho a provar.`);
 
 /** What both forms share: the people to choose from, who is chosen, and leaving once. */
 async function choosingPeople(context) {
 	const { $h, $f7router, $ref, $onBeforeUnmount } = context;
-	const { bundles } = await bundlesOf(context);
-	const { profiles } = await profilesOf(context);
+	const bundles = await follow(context, 'bundles');
+	const people = await follow(context, 'people');
 	const chosen = $ref([]);
 	const saving = $ref(false);
 
@@ -33,20 +30,19 @@ async function choosingPeople(context) {
 			<label class="item-checkbox item-checkbox-icon-start item-content">
 				<input type="checkbox" checked=${chosen.value.includes(member)} @change=${() => toggle(member)} />
 				<i class="icon icon-checkbox"></i>
-				<div class="item-media">${avatarOf($h, profiles.value, member)}</div>
-				<div class="item-inner"><div class="item-title">${nameOf(profiles.value, member)}</div></div>
+				<div class="item-media">${avatarOf($h, people.value, member)}</div>
+				<div class="item-inner"><div class="item-title">${nameOf(people.value, member)}</div></div>
 			</label>
 		</li>`;
 
 	return {
-		bundles,
-		profiles,
+		people,
 		chosen,
 		saving,
 		leave,
 		isOpen: () => !isGone,
-		peopleBut: members => [...bundles.value.keys()].filter(member => member !== myId && !members.includes(member)),
-		peopleList: people => $h`<div class="list list-strong-ios inset-ios list-dividers-ios"><ul id="people">${people.map(row)}</ul></div>`,
+		peopleBut: members => Object.keys(bundles.value).filter(member => member !== myId && !members.includes(member)),
+		peopleList: members => $h`<div class="list list-strong-ios inset-ios list-dividers-ios"><ul id="people">${members.map(row)}</ul></div>`,
 	};
 }
 
@@ -72,17 +68,17 @@ const popup = ($h, { id, title, action, canSave, save, cancel, content }) => $h`
 
 export async function NewAlbum(props, context) {
 	const { $h, $f7, $on, $ref } = context;
-	const { bundles, profiles, chosen, saving, leave, isOpen, peopleBut, peopleList } = await choosingPeople(context);
+	const { people, chosen, saving, leave, isOpen, peopleBut, peopleList } = await choosingPeople(context);
 	const name = $ref('');
 	const canSave = () => name.value.trim().length > 0 && !saving.value;
 
 	const save = async () => {
 		if (!canSave()) return;
 		saving.value = true;
-		const started = await startAlbum(name.value.trim(), chosen.value, bundles.value);
+		const started = await startAlbum(name.value.trim(), chosen.value);
 		saving.value = false;
 		if (!started) return;
-		sayWhoWasLeft(profiles.value, started.left);
+		sayWhoWasLeft(people.value, started.left);
 		if (!isOpen()) return;
 		// In place of this form, so that going back is to the first page.
 		$f7.once('popupClosed', () => $f7.views.main.router.navigate(`/album/${encodeURIComponent(started.topicId)}/`));
@@ -94,7 +90,7 @@ export async function NewAlbum(props, context) {
 	$on('popupOpened', () => document.getElementById('new-album-name')?.focus());
 
 	const form = () => {
-		const people = peopleBut([]);
+		const others = peopleBut([]);
 		return $h`
 			<form class="list list-strong-ios inset-ios" @submit.prevent=${save}><ul>
 				<li class="item-content item-input"><div class="item-inner">
@@ -103,8 +99,8 @@ export async function NewAlbum(props, context) {
 				</div></li>
 			</ul></form>
 			<div class="block-title">Amb qui</div>
-			${people.length > 0
-				? peopleList(people)
+			${others.length > 0
+				? peopleList(others)
 				: $h`<div class="block" id="nobody">Encara no hi ha ningú més. Comparteix l’eina amb qui vulguis, i el podràs afegir a l’àlbum quan l’obri.</div>`}`;
 	};
 
@@ -114,22 +110,21 @@ export async function NewAlbum(props, context) {
 export async function AddPeople(props, context) {
 	const { $h } = context;
 	const topicId = decodeURIComponent(props.topicId);
-	const { bundles, profiles, chosen, saving, leave, peopleBut, peopleList } = await choosingPeople(context);
+	const { people, chosen, saving, leave, peopleBut, peopleList } = await choosingPeople(context);
 	redrawWithAlbums(context);
 	const canSave = () => chosen.value.length > 0 && !saving.value;
 
 	const save = async () => {
-		const album = albumOf(topicId);
-		if (!album || !canSave()) return;
+		if (!albumOf(topicId) || !canSave()) return;
 		saving.value = true;
-		sayWhoWasLeft(profiles.value, await addPeople(album, chosen.value, bundles.value));
+		sayWhoWasLeft(people.value, await addPeople(topicId, chosen.value));
 		leave();
 	};
 
 	const content = () => {
-		const people = peopleBut(albumOf(topicId)?.members ?? []);
-		return people.length > 0
-			? peopleList(people)
+		const others = peopleBut(albumOf(topicId)?.members ?? []);
+		return others.length > 0
+			? peopleList(others)
 			: emptyScreen($h, { id: 'nobody', iosIcon: 'person_2', mdIcon: 'group', text: 'No hi ha ningú més per afegir. Comparteix l’eina amb qui vulguis, i sortirà aquí quan l’obri.' });
 	};
 

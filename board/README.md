@@ -11,7 +11,6 @@ Columns with cards, that everyone who has it shares.
 With the person's other tools:
 
 - **Gives** what is on the board, all of it or only what is left to do (`tasks`), and the cards with a day (`events`)
-- **Gives** one card, with its notes (`task`)
-- **Lets** them add cards to the first column (`add-tasks`), change one (`change-task`) and remove it (`remove-task`)
+- **Lets** them add cards to the first column (`add-tasks`)
 - **Asks** who the person is (`identity`)
 - **Brings in**, when it is a clone just made, the columns and the cards, with their notes and days, from the tool it was cloned from (`export-board`)

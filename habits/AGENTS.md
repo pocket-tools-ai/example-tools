@@ -15,7 +15,7 @@ What one person wants to do often and the days they did it. Only for them, so it
 in a private topic of their own, of type `habits`, that nobody is added to. It is made with
 `createSpace` the first time they add a habit, and found with `listTopics`. Two devices that
 each started one make two: all are read, a habit is changed in the topic it is in
-(`habit.topicId`), and new ones go to the first by id.
+(`topic` in `queries/all-habits`), and new ones go to the first by id.
 
 - `add-habit` `{ name, weekdays }`: `weekdays` are from 1, Monday, to 7, Sunday.
 - `mark-day` `{ habit, day, done, after? }`: it was done on that day, `2026-03-14`, or it
@@ -34,20 +34,20 @@ Streaks and the days of each week are worked out, never written. A streak breaks
 it was planned for and not done, today not until it is over, and a day
 it was done without being planned counts too.
 
-`functions/habits` gives other tools the habits with the days they were done, and `functions/habit`
-one. `functions/add-habit`, `functions/change-habit` (its name, archiving it, and a day done or not)
-and `functions/remove-habit` let them change them. A function cannot `createSpace`, so
-`add-habit` adds nothing until the person has added a habit here.
+`queries/all-habits` works out the habits, and all the rest starts from it. Each thing a person
+does is a mutation. `add-habit` starts the topic the first time.
+
+`manifest.json` exports `queries/habits`, with the days each was done, and `mutations/add-habit`.
 
 In `ui/`, `habits.js` finds, reads and changes the habits, `progress.js` counts streaks and
 weeks, and `days.js` has the days. `habit-page.js` is a habit's page, with `habit-month.js` and
 `weeks-chart.js` in it, `new-habit.js` the form, and `day-buttons.js` the seven round
 buttons that the list, the page and the form share.
 
-**In a clone.** A clone starts empty. When whoever cloned it opens it, `ui/bring-in.js` asks the tool
-it was cloned from for the habits, with the days they were done, with
-`functions/export-habits`, whose definition is also in `external-functions/`, for the clone to call it on the
-original. The app asks the person first. They are in a private topic, but one with only this person in it, and go to another such one.
+**In a clone.** A clone starts empty. When whoever cloned it opens it, `mutations/bring-in` asks the
+tool it was cloned from for the habits, with the days they were done, with
+`queries/export-habits`, whose definition is also in its `external-queries/`. The app asks the
+person first. They are in a private topic, but one with only this person in it, and go to another such one.
 In a tool of your own, give it a name and a description of its own, the same in both places: with
 these, it would ask every other tool that started from this example. Once people have it, never change
 them, or the clones there are no longer find it. When there is something new to keep, export it
@@ -61,28 +61,26 @@ Framework7's core, with nothing on top, loaded as the global `Framework7` from
 - **A component for each screen**: a function given `props` and a context, that
   returns the function that draws it with `$h`. What is in `${…}` is always text,
   never markup. Docs: https://framework7.io/docs/router-component
-- **`habits.js` for the data**. The topic is private, so it is not one that a component
-  opens by its key: `habits.js` finds it and follows it for as long as the tool is open, and
-  `allHabits()` and `habitWith(hash)` are what its operations say. A component calls
+- **`habits.js` for the data**: it follows `queries/all-habits` for as long as the tool is open, and
+  `allHabits()` and `habitWith(hash)` are what it gives. A component calls
   `redrawWithHabits(context)` at its top, reads those as it draws, and redraws whenever they
   or the day change.
 - **Routes to move between screens**. Opening something is a link,
   `<a href=${`/habit/${habit.hash}/`}>`, and what is after `:` in the route's path reaches the
   component as a prop (`props.habit`). A popup is a route too.
-- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` for
-  an operation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
+- **`lib/screens.js` for what every screen needs**: `startApp` with the routes, `write` to
+  run a mutation, which says it when it fails, `toast`, `confirmDestructive`, `confirmDiscard`,
   `emptyScreen`, and the classes of the bars. `lib/look.css` is what every tool's look has in common.
 
 What to keep to:
 
-- **The order is `inOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
-  and its owner can set it. `inOrder` (`lib/logs.js`) gives operations after those before
-  them in their author's log and after those their payload names by hash. So
-  one pass is enough to work things out, and an operation that must come after
-  another names it.
+- **The order is `operationsInOrder`'s, never `timestamp`'s.** A phone's clock can be wrong,
+  and its owner can set it. It gives operations after those before them in their
+  author's log and after those their payload names by hash. So one pass is enough
+  to work things out, and an operation that must come after another names it.
 - **Draw only from `habits.js` and props**; what is only of the screen is a `$ref`.
-- **Handlers only write.** The screen changes when the operation comes back
-  through the topic, never by hand.
+- **Handlers only run mutations**, one for each thing the person does. The screen changes
+  when a query gives something else, never by hand.
 - **Writing takes time and can fail.** A second tap meanwhile does nothing, what
   was typed stays if it fails, and the person may have gone elsewhere by the
   time it ends (`leaveIfStillHere`).
@@ -112,10 +110,9 @@ What to keep to:
 
 Patterns this one shows, to reuse:
 
-- **Something only for the person** (`habits.js`): a private topic, made the first time there is
+- **Something only for the person** (`mutations/add-habit`): a private topic, made the first time there is
   something to write in it, never only to look. Hiding it on the screen would
   not be enough: everyone who has the tool gets what is in a public topic.
-  `listTopics()` says nothing when it changes, so whoever starts a topic follows it.
 - **What day it is changes with the tool open**: `redrawWithHabits` redraws after midnight too,
   and when the phone wakes up. A tap is for the day that was on the screen.
 - **A plan with the day it starts** (`isWeekdayPlanned`): changing it today does not
@@ -136,8 +133,8 @@ Patterns this one shows, to reuse:
   stays if it could not be saved.
 - **Days are text**, compared and sorted as they are. A `Date` is only for the
   screen and to count, inside `days.js`: never `toISOString()`, which can give the day before.
-- **A function cannot import**: each `functions/*/index.js` has its own copy of
-  `inOrder` and of what `habitsFrom` does. Change them together.
+- **What two need is a query**: there is no `import` in `queries/` and `mutations/`, so what
+  several start from is a query of its own, which they call with `ctx.query(…)`.
 
 ## The look: each platform's own
 

@@ -1,5 +1,5 @@
-import { me, onEphemeral, readOnly, sendEphemeral } from './__api.js';
-import { quizzesTopic } from './quizzes.js';
+import { get, onEphemeral, query, readOnly, sendEphemeral } from './__api.js';
+import { myId } from './lib/profiles.js';
 
 // Nothing here is kept: a game is what its host's device says about it, again
 // and again, so what gets lost on the way is made up for by the next message.
@@ -7,8 +7,8 @@ import { quizzesTopic } from './quizzes.js';
 const SAY_EVERY_MS = 1000;
 const GONE_AFTER_MS = 4000;
 
-const myId = await me();
-const send = (type, payload) => sendEphemeral(quizzesTopic, type, payload).catch(console.warn);
+const topicOfGames = await get(query('topic-of-games'));
+const send = (type, payload) => sendEphemeral(topicOfGames, type, payload).catch(console.warn);
 
 // ---- What is heard of every game ----
 
@@ -73,7 +73,7 @@ function hear({ author, type, payload }) {
 }
 
 if (!readOnly) {
-	onEphemeral(quizzesTopic, hear);
+	onEphemeral(topicOfGames, hear);
 	setInterval(tellListeners, SAY_EVERY_MS);
 }
 

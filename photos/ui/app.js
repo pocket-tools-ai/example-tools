@@ -1,24 +1,23 @@
 import { manifest, readOnly } from './__api.js';
 import { AlbumPage } from './album-page.js';
-import { findAlbums, joinAlbum, redrawWithAlbums, shownAlbums } from './albums.js';
+import { joinThoseInvitedTo, redrawWithAlbums, shownAlbums } from './albums.js';
 import { emptyScreen, firstNavbarClass, startApp } from './lib/screens.js';
 import { PeoplePage } from './people-page.js';
 import { AddPeople, NewAlbum } from './people-popup.js';
-import { followInvites, letOthersAddMe } from './people.js';
+import { letOthersAddMe } from './people.js';
 import { thumbnailOf } from './pictures.js';
 
 const { name } = await manifest();
 document.title = name;
 
-async function Albums(props, context) {
+function Albums(props, context) {
 	const { $h, $theme } = context;
-	await findAlbums();
 	redrawWithAlbums(context);
 
 	const howMany = ({ length }) => (length === 0 ? 'Cap foto' : length === 1 ? '1 foto' : `${length} fotos`);
 
-	const albumTile = ({ topicId, name: albumName, photos }) => $h`
-		<a href=${`/album/${encodeURIComponent(topicId)}/`} class="album" key=${topicId}>
+	const albumTile = ({ album, name: albumName, photos }) => $h`
+		<a href=${`/album/${encodeURIComponent(album)}/`} class="album" key=${album}>
 			${thumbnailOf($h, photos[0]?.thumbnail)}
 			<div class="album-name margin-top-half">${albumName}</div>
 			<div class="secondary-text">${howMany(photos)}</div>
@@ -62,8 +61,7 @@ startApp({
 });
 
 if (!readOnly) {
-	// Being invited is enough to be in: whoever wrote it adds this device.
-	followInvites(joinAlbum);
+	joinThoseInvitedTo();
 	// On opening, since only who has said who they are can be added.
 	letOthersAddMe();
 }

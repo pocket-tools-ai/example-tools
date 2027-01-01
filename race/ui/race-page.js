@@ -1,7 +1,8 @@
 // The race on screen: full, a world of its own, with a way out.
 import { LAPS } from './circuits.js';
-import { bestLapsOf, keepLapIfBest, myBestLap, placeOnPath } from './laps.js';
-import { nameOf, profilesOf } from './lib/profiles.js';
+import { keepLapIfBest, myBestLap, placeOnPath } from './laps.js';
+import { nameOf } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import { confirmDestructive, emptyScreen } from './lib/screens.js';
 import { advanceRace, endRace, hasGone, raceNow, standingsOf } from './race.js';
 import { openScene } from './scene.js';
@@ -14,8 +15,8 @@ const RESULTS_AFTER_MS = 2500;
 
 export async function Race(props, context) {
 	const { $h, $el, $f7router, $ref, $theme, $onMounted, $onBeforeUnmount } = context;
-	const { bestLaps } = await bestLapsOf(context);
-	const { profiles } = await profilesOf(context);
+	const bestLaps = await follow(context, 'best-laps');
+	const people = await follow(context, 'people');
 	const race = raceNow();
 	if (!race) {
 		return () => $h`<div class="page no-navbar"><div class="page-content">${emptyScreen($h, { id: 'no-race', iosIcon: 'flag', mdIcon: 'flag', text: 'Aquesta cursa ja s’ha acabat.' })}</div></div>`;
@@ -189,7 +190,7 @@ export async function Race(props, context) {
 		<div class="page no-navbar no-swipeback" data-name="race">
 			<div class="race" style=${{ backgroundColor: race.circuit.colors.skyLow }} @pointerdown=${touch} @pointerup=${lift} @pointercancel=${lift}>
 				<canvas id="scene" aria-label="La cursa: toca a l’esquerra o a la dreta per girar"></canvas>
-				${race.others.map(({ person }, index) => $h`<div class="race-name" id=${`name-${index}`} key=${person}>${nameOf(profiles.value, person)}</div>`)}
+				${race.others.map(({ person }, index) => $h`<div class="race-name" id=${`name-${index}`} key=${person}>${nameOf(people.value, person)}</div>`)}
 				<div class="race-panel race-top" style=${{ visibility: problem.value ? 'hidden' : 'visible' }}>
 					<div>Volta ${lapNumber.value}/${LAPS}</div>
 					<div class="race-large" id="clock"></div>
