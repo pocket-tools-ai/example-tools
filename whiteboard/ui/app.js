@@ -1,8 +1,9 @@
-import { createOperation, manifest, readOnly } from './__api.js';
+import { manifest, mutate, readOnly } from './__api.js';
 import { BoardPage } from './board-page.js';
-import { boardOpsOf, boardsFrom, boardsTopic, titleOf } from './boards.js';
-import { bringIn } from './bring-in.js';
+import { titleOf } from './boards.js';
+import { bringInFromTheOriginal } from './lib/from-the-original.js';
 import { refreshMyProfile } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import { emptyScreen, firstNavbarClass, sayItWasNotSaved, startApp } from './lib/screens.js';
 import { boundsOf, linesOf } from './strokes.js';
 
@@ -25,7 +26,7 @@ function preview($h, strokes) {
 
 async function Boards(props, context) {
 	const { $h, $f7router, $theme } = context;
-	const { ops } = await boardOpsOf(context);
+	const allBoards = await follow(context, 'all-boards');
 
 	// It opens at once: what people come for is to draw, and it can be named later.
 	let isAdding = false;
@@ -33,7 +34,7 @@ async function Boards(props, context) {
 		if (isAdding) return;
 		isAdding = true;
 		try {
-			$f7router.navigate(`/board/${await createOperation(boardsTopic, 'add-board', {})}/`);
+			$f7router.navigate(`/board/${await mutate('add-board')}/`);
 		} catch (error) {
 			sayItWasNotSaved(error);
 		}
@@ -49,7 +50,7 @@ async function Boards(props, context) {
 		</a>`;
 
 	return () => {
-		const boards = boardsFrom(ops.value);
+		const boards = allBoards.value.toReversed();
 		return $h`
 		<div class="page" data-name="boards">
 			<div class=${firstNavbarClass}>
@@ -81,5 +82,5 @@ startApp({
 	],
 });
 
-bringIn();
+bringInFromTheOriginal();
 refreshMyProfile();

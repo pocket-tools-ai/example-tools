@@ -1,25 +1,22 @@
-import { createOperation, me, storeBlob } from './__api.js';
-import { afterLastOf, conversationWith, followConversation, peopleOf, pictureOf, startConversation, takeOut, titleOf } from './conversations.js';
-import { choosePicture } from './picture.js';
-import { avatarOf, nameOf, profilesOf } from './lib/profiles.js';
+import { conversationWith, followConversation, pictureOf, startConversation, takeOut, titleOf } from './conversations.js';
+import { avatarOf, myId, nameOf } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import {
 	confirmDestructive,
 	detailNavbarClass,
 	emptyScreen,
 	escaped,
 	leaveIfStillHere,
-	sayItWasNotSaved,
 	write,
 } from './lib/screens.js';
-
-const myId = await me();
+import { choosePicture } from './picture.js';
 
 /** A group: its picture and name, who is in it, and the way out. */
 export async function GroupPage(props, context) {
 	const { $h, $f7, $f7router, $el, $on, $ref, $theme, $onMounted, $onUpdated, $onBeforeUnmount } = context;
 	const topicId = decodeURIComponent(props.topicId);
-	const { people } = await peopleOf(context);
-	const { profiles } = await profilesOf(context);
+	const bundles = await follow(context, 'bundles');
+	const people = await follow(context, 'people');
 	const conversation = $ref(null);
 	const working = $ref(false);
 	const { close } = followConversation(topicId, now => (conversation.value = now));
@@ -36,8 +33,6 @@ export async function GroupPage(props, context) {
 		await work();
 		working.value = false;
 	};
-
-	const lastEdit = () => conversation.value.lastEdit && { replaces: conversation.value.lastEdit };
 
 	// ---- Its name ----
 
@@ -71,7 +66,7 @@ export async function GroupPage(props, context) {
 			return showName();
 		}
 		nameBeingSaved = name;
-		const saved = await write(topicId, 'edit-group', { name, ...lastEdit(), ...afterLastOf(conversation.value) });
+		const saved = await write('edit-group', { conversation: topicId, name });
 		nameBeingSaved = null;
 		if (saved && textOf(field) === name) {
 			isNameUnsaved = false;
@@ -91,32 +86,26 @@ export async function GroupPage(props, context) {
 	const changePicture = ({ target }) =>
 		oneAtATime(async () => {
 			const picture = await choosePicture(target);
-			if (!picture) return;
-			try {
-				const blob = await storeBlob(picture.blob, 'image/jpeg', { topic: topicId });
-				await createOperation(topicId, 'edit-group', { ...lastEdit(), ...afterLastOf(conversation.value) }, { blobs: [blob] });
-			} catch (error) {
-				sayItWasNotSaved(error);
-			}
+			if (picture) await write('edit-group', { conversation: topicId, picture: picture.blob });
 		});
 
 	// ---- Who is in ----
 
 	const writeTo = member =>
 		oneAtATime(async () => {
-			const to = conversationWith(member)?.topicId ?? (await startConversation([member], { people: people.value, profiles: profiles.value }));
+			const to = conversationWith(member)?.topicId ?? (await startConversation([member], { people: people.value }));
 			if (to) $f7router.navigate(`/conversation/${encodeURIComponent(to)}/`);
 		});
 
 	const askToRemove = member =>
 		confirmDestructive({
-			title: `Treure ${escaped(nameOf(profiles.value, member))}?`,
+			title: `Treure ${escaped(nameOf(people.value, member))}?`,
 			text: 'No rebrà res del que s’escrigui a partir d’ara.',
 			action: 'Treu',
 			onConfirm: () =>
 				oneAtATime(async () => {
 					const isStillIn = conversation.value.members.some(one => one.member === member);
-					if (isStillIn) await takeOut(conversation.value, member);
+					if (isStillIn) await takeOut(topicId, member);
 				}),
 		});
 
@@ -130,13 +119,13 @@ export async function GroupPage(props, context) {
 				? 'No hi ha cap altre administrador: si surts, ningú més podrà afegir ni treure gent.'
 				: 'No hi veuràs res més del que s’escrigui.',
 			action: 'Surt',
-			onConfirm: () => oneAtATime(async () => (await takeOut(conversation.value, myId)) && leaveIfStillHere(context)),
+			onConfirm: () => oneAtATime(async () => (await takeOut(topicId, myId)) && leaveIfStillHere(context)),
 		});
 	};
 
 	const icon = (ios, md) => ($theme.ios ? `<i class="icon f7-icons">${ios}</i>` : `<i class="icon material-icons">${md}</i>`);
 	const choicesFor = member => [
-		...(people.value.has(member) ? [{ text: 'Escriu-li en privat', icon: icon('bubble_left', 'chat_bubble_outline'), onClick: () => writeTo(member) }] : []),
+		...(member in bundles.value ? [{ text: 'Escriu-li en privat', icon: icon('bubble_left', 'chat_bubble_outline'), onClick: () => writeTo(member) }] : []),
 		...(conversation.value.isAdmin ? [{ text: 'Treu del grup', color: 'red', icon: icon('person_badge_minus', 'person_remove'), onClick: () => askToRemove(member) }] : []),
 	];
 
@@ -145,7 +134,7 @@ export async function GroupPage(props, context) {
 		if (menu || choices.length === 0) return;
 		menu = $f7.actions.create(
 			$theme.ios
-				? { buttons: [[{ text: escaped(nameOf(profiles.value, member)), label: true }, ...choices], [{ text: 'Cancel·la', strong: true }]] }
+				? { buttons: [[{ text: escaped(nameOf(people.value, member)), label: true }, ...choices], [{ text: 'Cancel·la', strong: true }]] }
 				: { targetEl: target.closest('li').querySelector('.item-title'), forceToPopover: true, backdrop: false, cssClass: 'member-menu', buttons: choices },
 		);
 		menu.on('closed', () => (menu = null));
@@ -155,9 +144,9 @@ export async function GroupPage(props, context) {
 	const memberRow = ({ member, access }) => {
 		const isMe = member === myId;
 		const row = $h`
-			<div class="item-media">${avatarOf($h, profiles.value, member)}</div>
+			<div class="item-media">${avatarOf($h, people.value, member)}</div>
 			<div class="item-inner">
-				<div class="item-title">${isMe ? 'Tu' : nameOf(profiles.value, member)}</div>
+				<div class="item-title">${isMe ? 'Tu' : nameOf(people.value, member)}</div>
 				${access === 'manage' && $h`<div class="item-after">Admin</div>`}
 			</div>`;
 		return isMe
@@ -171,13 +160,13 @@ export async function GroupPage(props, context) {
 			(a, b) =>
 				(b.member === myId) - (a.member === myId) ||
 				(b.access === 'manage') - (a.access === 'manage') ||
-				nameOf(profiles.value, a.member).localeCompare(nameOf(profiles.value, b.member), 'ca'),
+				nameOf(people.value, a.member).localeCompare(nameOf(people.value, b.member), 'ca'),
 		);
 
 	const group = now => $h`
 		<div class="block text-align-center margin-bottom-half">
 			<label class="group-picture" id="group-picture">
-				${pictureOf($h, profiles.value, now)}
+				${pictureOf($h, people.value, now)}
 				<span class="button">${now.picture ? 'Canvia la foto' : 'Afegeix una foto'}</span>
 				<input type="file" accept="image/*" hidden @change=${changePicture} />
 			</label>
@@ -211,7 +200,7 @@ export async function GroupPage(props, context) {
 				<div class="navbar-bg"></div>
 				<div class="navbar-inner">
 					<div class="left"><a href="#" class="link back" aria-label="Enrere"><i class="icon icon-back"></i></a></div>
-					<div class="title">${now?.isIn && titleOf(profiles.value, now)}</div>
+					<div class="title">${now?.isIn && titleOf(people.value, now)}</div>
 				</div>
 			</div>
 			<div class="page-content">

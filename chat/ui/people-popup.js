@@ -1,17 +1,15 @@
-import { me } from './__api.js';
-import { addToConversation, conversationWith, followConversation, groupPictureOf, peopleOf, startConversation } from './conversations.js';
-import { choosePicture } from './picture.js';
-import { avatarOf, nameOf, profilesOf } from './lib/profiles.js';
+import { addToConversation, conversationWith, followConversation, groupPictureOf, startConversation } from './conversations.js';
+import { avatarOf, myId, nameOf } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import { emptyScreen, navbarClass, saveClass } from './lib/screens.js';
-
-const myId = await me();
+import { choosePicture } from './picture.js';
 
 /** Choosing people: for a new conversation, which with more than one is a group and is asked its name next, or to add to one. */
 export async function PeoplePopup(props, context) {
 	const { $h, $f7, $f7router, $ref, $onBeforeUnmount } = context;
 	const existing = props.topicId && decodeURIComponent(props.topicId);
-	const { people } = await peopleOf(context);
-	const { profiles } = await profilesOf(context);
+	const bundles = await follow(context, 'bundles');
+	const people = await follow(context, 'people');
 	const chosen = $ref([]);
 	const conversation = $ref(null);
 	const adding = $ref(false);
@@ -31,7 +29,7 @@ export async function PeoplePopup(props, context) {
 		(chosen.value = chosen.value.includes(member) ? chosen.value.filter(one => one !== member) : [...chosen.value, member]);
 
 	const isNewGroup = () => !existing && chosen.value.length > 1;
-	const options = () => ({ people: people.value, profiles: profiles.value, access: areAdmins ? 'manage' : 'write' });
+	const options = () => ({ people: people.value, access: areAdmins ? 'manage' : 'write' });
 
 	// The button that creates it takes the place of the one touched: a double tap must not reach it.
 	const askForItsName = () => {
@@ -45,7 +43,7 @@ export async function PeoplePopup(props, context) {
 		if (isNewGroup() && !isNaming.value) return askForItsName();
 		adding.value = true;
 		if (existing) {
-			await addToConversation(conversation.value, chosen.value, options());
+			await addToConversation(existing, chosen.value, options());
 			if (!gone) $f7router.back();
 		} else {
 			const group = isNewGroup() && { name: name.trim(), picture: picture.value?.blob };
@@ -80,7 +78,7 @@ export async function PeoplePopup(props, context) {
 			return emptyScreen($h, { id: 'not-in', iosIcon: 'person_crop_circle_badge_xmark', mdIcon: 'person_off', text: 'No ets en aquesta conversa.' });
 		}
 		const inIt = new Set(conversation.value?.members.map(({ member }) => member));
-		const others = [...people.value.keys()].filter(member => member !== myId && !inIt.has(member));
+		const others = Object.keys(bundles.value).filter(member => member !== myId && !inIt.has(member));
 		if (others.length === 0) {
 			return emptyScreen($h, { id: 'nobody', iosIcon: 'person_2', mdIcon: 'group', text: `${existing ? 'No hi ha ningú més per afegir.' : 'Encara no hi ha ningú més.'} Comparteix l’eina amb qui vulguis, i sortirà aquí quan l’obri.` });
 		}
@@ -91,8 +89,8 @@ export async function PeoplePopup(props, context) {
 						<label class="item-checkbox item-checkbox-icon-start item-content">
 							<input type="checkbox" checked=${chosen.value.includes(member)} @change=${() => toggle(member)} />
 							<i class="icon icon-checkbox"></i>
-							<div class="item-media">${avatarOf($h, profiles.value, member)}</div>
-							<div class="item-inner"><div class="item-title">${nameOf(profiles.value, member)}</div></div>
+							<div class="item-media">${avatarOf($h, people.value, member)}</div>
+							<div class="item-inner"><div class="item-title">${nameOf(people.value, member)}</div></div>
 						</label>
 					</li>`,
 				)}
@@ -119,8 +117,8 @@ export async function PeoplePopup(props, context) {
 		<div class="list list-strong-ios inset-ios list-dividers-ios"><ul>
 			${chosen.value.map(
 				member => $h`<li class="item-content" key=${member}>
-					<div class="item-media">${avatarOf($h, profiles.value, member)}</div>
-					<div class="item-inner"><div class="item-title">${nameOf(profiles.value, member)}</div></div>
+					<div class="item-media">${avatarOf($h, people.value, member)}</div>
+					<div class="item-inner"><div class="item-title">${nameOf(people.value, member)}</div></div>
 				</li>`,
 			)}
 		</ul></div>`;

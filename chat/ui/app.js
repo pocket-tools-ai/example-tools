@@ -1,26 +1,21 @@
-import { joinSpace, manifest, me, myKeyBundle, readOnly, topicLogs } from './__api.js';
+import { manifest, mutate, readOnly } from './__api.js';
 import {
-	afterLastOf,
 	followConversation,
+	joinThoseInvitedTo,
 	listConversations,
 	onConversationsChanged,
-	peopleFrom,
-	peopleOf,
-	peopleTopic,
 	pictureOf,
 	sentenceOf,
 	titleOf,
 } from './conversations.js';
 import { GroupPage } from './group-page.js';
-import { inOrder } from './lib/logs.js';
-import { avatarOf, introduceMyself, nameOf, offerToIntroduceMyself, profilesOf, refreshMyProfile } from './lib/profiles.js';
+import { avatarOf, introduceMyself, myId, nameOf, offerToIntroduceMyself, refreshMyProfile } from './lib/profiles.js';
+import { follow } from './lib/queries.js';
 import { emptyScreen, firstNavbarClass, navbarClass, startApp, write } from './lib/screens.js';
 import { PeoplePopup } from './people-popup.js';
 
 const { name } = await manifest();
 document.title = name;
-
-const myId = await me();
 
 // ---- When ----
 
@@ -40,14 +35,12 @@ function dayTitleOf(message) {
 const shortTimeOf = message =>
 	isSameDay(writtenAt(message), new Date()) ? hourOf(message) : writtenAt(message).toLocaleDateString('ca', { day: 'numeric', month: 'short' });
 
-const publishMyKeyBundle = async () => write(peopleTopic, 'introduce', { bundle: await myKeyBundle() });
-
 // ---- The conversations ----
 
 async function Conversations(props, context) {
 	const { $h, $f7router, $ref, $theme, $onMounted, $onUpdated } = context;
-	const { people } = await peopleOf(context);
-	const { profiles } = await profilesOf(context);
+	const bundles = await follow(context, 'bundles');
+	const people = await follow(context, 'people');
 	await listConversations();
 	// Nothing is awaited from here on: a ref that changes before the first
 	// drawing breaks Framework7's redraws for good.
@@ -57,9 +50,9 @@ async function Conversations(props, context) {
 	// Whoever has said who they are can be written to.
 	let publishing = false;
 	const letOthersWriteToMe = async () => {
-		if (readOnly || publishing || !profiles.value.has(myId) || people.value.has(myId)) return;
+		if (readOnly || publishing || !(myId in people.value.profiles) || myId in bundles.value) return;
 		publishing = true;
-		await publishMyKeyBundle();
+		await mutate('let-others-write-to-me').catch(console.warn);
 		publishing = false;
 	};
 	$onMounted(letOthersWriteToMe);
@@ -72,18 +65,18 @@ async function Conversations(props, context) {
 	const beginningOf = ({ shown, isGroup }) => {
 		const last = shown.at(-1);
 		if (!last) return 'Encara no hi ha cap missatge';
-		if (last.type !== 'send') return sentenceOf(profiles.value, last);
+		if (last.type !== 'send') return sentenceOf(people.value, last);
 		if (last.author === myId) return `Tu: ${last.payload.text}`;
-		return isGroup ? `${nameOf(profiles.value, last.author)}: ${last.payload.text}` : last.payload.text;
+		return isGroup ? `${nameOf(people.value, last.author)}: ${last.payload.text}` : last.payload.text;
 	};
 
 	const row = conversation => $h`
 		<li key=${conversation.topicId}>
 			<a href=${`/conversation/${encodeURIComponent(conversation.topicId)}/`} class="item-link item-content conversation">
-				<div class="item-media">${pictureOf($h, profiles.value, conversation)}</div>
+				<div class="item-media">${pictureOf($h, people.value, conversation)}</div>
 				<div class="item-inner">
 					<div class="item-title-row">
-						<div class="item-title">${titleOf(profiles.value, conversation)}</div>
+						<div class="item-title">${titleOf(people.value, conversation)}</div>
 						<div class="item-after">${conversation.shown.length > 0 && shortTimeOf(conversation.shown.at(-1))}</div>
 					</div>
 					<div class="item-text">${beginningOf(conversation)}</div>
@@ -126,7 +119,7 @@ async function Conversations(props, context) {
 async function Conversation(props, context) {
 	const { $h, $f7, $el, $on, $ref, $theme, $tick, $onBeforeUpdate, $onUpdated, $onBeforeUnmount } = context;
 	const topicId = decodeURIComponent(props.topicId);
-	const { profiles } = await profilesOf(context);
+	const people = await follow(context, 'people');
 	const now = $ref(null);
 	const sending = $ref(false);
 	const { older, close } = followConversation(topicId, latest => (now.value = latest));
@@ -182,7 +175,7 @@ async function Conversation(props, context) {
 		atBottom = true;
 		// The next one can be typed while this one is sent.
 		$f7.messagebar.clear(bar);
-		const isSent = await write(topicId, 'send', { text, ...afterLastOf(now.value) });
+		const isSent = await write('add-message', { conversation: topicId, text });
 		if (!isSent && bar.isConnected) $f7.messagebar.setValue(bar, [text, input.value].filter(Boolean).join('\n'));
 		sending.value = false;
 	};
@@ -210,7 +203,7 @@ async function Conversation(props, context) {
 				{
 					text: 'Esborra per a tothom',
 					icon: $theme.ios ? '<i class="icon f7-icons">trash</i>' : '<i class="icon material-icons">delete</i>',
-					onClick: () => write(topicId, 'delete-message', { message: message.hash }),
+					onClick: () => write('delete-message', { conversation: topicId, message: message.hash }),
 				},
 			],
 		});
@@ -229,9 +222,9 @@ async function Conversation(props, context) {
 		if (last) classes.push('message-last', 'message-tail');
 		return $h`
 			<div key=${message.hash} class=${classes.join(' ')}>
-				${showsWho && $h`<div class="message-avatar">${avatarOf($h, profiles.value, message.author)}</div>`}
+				${showsWho && $h`<div class="message-avatar">${avatarOf($h, people.value, message.author)}</div>`}
 				<div class="message-content">
-					${first && showsWho && $h`<div class="message-name">${nameOf(profiles.value, message.author)}</div>`}
+					${first && showsWho && $h`<div class="message-name">${nameOf(people.value, message.author)}</div>`}
 					<div class="message-bubble" @taphold=${event => mine && openMenu(event, message)} @contextmenu=${event => mine && openMenu(event, message)}><div class="message-text">${message.payload.text}</div></div>
 					${last && $h`<div class="message-footer margin-vertical-half">${hourOf(message)}</div>`}
 				</div>
@@ -240,7 +233,7 @@ async function Conversation(props, context) {
 
 	return () => {
 		const { shown = [], hasOlder, isIn, isOut, isUnknown, isAdmin, isGroup } = now.value ?? {};
-		const title = now.value && !isUnknown && titleOf(profiles.value, now.value);
+		const title = now.value && !isUnknown && titleOf(people.value, now.value);
 		const hasMessages = shown.some(({ type }) => type === 'send');
 		const nothingSaid =
 			isIn && !hasMessages && !hasOlder &&
@@ -254,7 +247,7 @@ async function Conversation(props, context) {
 					<div class="title" id="conversation-title">
 						${isGroup && isIn
 							? $h`<a href=${`/conversation/${encodeURIComponent(topicId)}/group/`} class="display-flex align-items-center" id="open-group">
-								${pictureOf($h, profiles.value, now.value)}
+								${pictureOf($h, people.value, now.value)}
 								<span>${title}</span>
 							</a>`
 							: title}
@@ -294,7 +287,7 @@ async function Conversation(props, context) {
 							$h`<div class="messages-title" key=${`day-${op.hash}`}><b>${dayTitleOf(op)}</b></div>`,
 						op.type === 'send'
 							? bubble(op, shown[at - 1], shown[at + 1])
-							: $h`<div class="messages-title padding-horizontal happened" key=${op.hash}>${sentenceOf(profiles.value, op)}</div>`,
+							: $h`<div class="messages-title padding-horizontal happened" key=${op.hash}>${sentenceOf(people.value, op)}</div>`,
 					])}
 					${nothingSaid}
 				</div>`}
@@ -317,25 +310,11 @@ startApp({
 
 // ---- Whatever screen is open ----
 
-// Being invited is enough to be in: whoever wrote it added this device. And
-// what others need to add this one changes with time: they are told.
-const joined = new Set();
-let renewed = false;
-if (!readOnly) {
-	topicLogs(peopleTopic, async logs => {
-		const ops = inOrder(logs);
-		for (const { type, payload } of ops) {
-			if (type !== 'invite' || payload.member !== myId || joined.has(payload.conversation)) continue;
-			joined.add(payload.conversation);
-			joinSpace('conversations', payload.conversation).then(() => listConversations(), console.warn);
-		}
-		const mine = peopleFrom(ops).get(myId);
-		if (mine && !renewed) {
-			renewed = true;
-			if (mine.bundle !== (await myKeyBundle())) publishMyKeyBundle();
-		}
-	});
-}
+if (!readOnly) joinThoseInvitedTo();
 
 // On opening, since only who has said who they are can be written to.
-refreshMyProfile().then(offerToIntroduceMyself);
+refreshMyProfile()
+	.then(offerToIntroduceMyself)
+	// What others need to add this person changes with time: they are told.
+	.then(isIntroduced => isIntroduced && mutate('let-others-write-to-me'))
+	.catch(console.warn);
