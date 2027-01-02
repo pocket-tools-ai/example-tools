@@ -12,7 +12,7 @@ Rewrite this section for the tool you make, and keep it true: it is what the
 next agent reads to change the tool without breaking its data.
 
 Things that people share, such as a laundry room, a car or a court, and who has each
-slot of them. Two public topic types:
+slot of them. Two open topic types:
 
 `topic('bookings')`, one for the whole tool:
 

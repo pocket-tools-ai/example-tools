@@ -11,7 +11,7 @@ and the rules in `rules/topics/`.
 Rewrite this section for the tool you make, and keep it true: it is what the
 next agent reads to change the tool without breaking its data.
 
-Polls that everyone who has it votes in. Two public topic types:
+Polls that everyone who has it votes in. Two open topic types:
 
 `topic('polls')`, one for the whole tool:
 

@@ -12,8 +12,8 @@ Rewrite this section for the tool you make, and keep it true: it is what the
 next agent reads to change the tool without breaking its data.
 
 What one person wants to do often and the days they did it. Only for them, so it is all
-in a private topic of their own, of type `habits`, that nobody is added to. It is made with
-`createSpace` the first time they add a habit, and found with `listTopics`. Two devices that
+in a private group of their own, of type `habits`, that nobody is added to. It is made with
+`createGroup` the first time they add a habit, and found with `listTopics`. Two devices that
 each started one make two: all are read, a habit is changed in the topic it is in
 (`topic` in `queries/all-habits`), and new ones go to the first by id.
 
@@ -47,7 +47,7 @@ buttons that the list, the page and the form share.
 **In a clone.** A clone starts empty. When whoever cloned it opens it, `mutations/bring-in` asks the
 tool it was cloned from for the habits, with the days they were done, with
 `queries/export-habits`, whose definition is also in its `external-queries/`. The app asks the
-person first. They are in a private topic, but one with only this person in it, and go to another such one.
+person first. They are in a private group, but one with only this person in it, and go to another such one.
 In a tool of your own, give it a name and a description of its own, the same in both places: with
 these, it would ask every other tool that started from this example. Once people have it, never change
 them, or the clones there are no longer find it. When there is something new to keep, export it
@@ -110,9 +110,9 @@ What to keep to:
 
 Patterns this one shows, to reuse:
 
-- **Something only for the person** (`mutations/add-habit`): a private topic, made the first time there is
+- **Something only for the person** (`mutations/add-habit`): a private group, made the first time there is
   something to write in it, never only to look. Hiding it on the screen would
-  not be enough: everyone who has the tool gets what is in a public topic.
+  not be enough: everyone who has the tool gets what is in an open topic.
 - **What day it is changes with the tool open**: `redrawWithHabits` redraws after midnight too,
   and when the phone wakes up. A tap is for the day that was on the screen.
 - **A plan with the day it starts** (`isWeekdayPlanned`): changing it today does not

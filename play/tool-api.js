@@ -4,7 +4,7 @@
 const address = new URLSearchParams(location.search);
 export const readOnly = address.get('readOnly') === '1';
 const who = readOnly ? null : (address.get('as') ?? 'me');
-const shared = (top.shared ??= { ops: new Map(), members: new Map(), blobs: new Map(), newOps: new Set(), memberChanges: new Set(), heard: new Set(), mayReadIdentity: new Map(), offers: 0, count: 0 });
+const shared = (top.shared ??= { ops: new Map(), members: new Map(), publicGroups: new Set(), followed: new Set(), blobs: new Map(), newOps: new Set(), memberChanges: new Set(), heard: new Set(), mayReadIdentity: new Map(), offers: 0, count: 0 });
 const sim = () => top.sim ?? {};
 
 const copy = value => JSON.parse(JSON.stringify(value));
@@ -17,10 +17,21 @@ const now = () => (Date.now() + (sim().clock?.[who] ?? 0)) * 1000 + (++shared.co
 const opsOf = topicId => shared.ops.get(topicId) ?? shared.ops.set(topicId, []).get(topicId);
 const logOf = (topicId, logId) => opsOf(topicId).filter(op => op.logId === logId);
 const typeOf = topicId => topicId.split('/')[0];
-const reads = topicId => !shared.members.has(topicId) || shared.members.get(topicId).some(({ member }) => member === who);
-// What someone no longer in a private topic had when they went: `{ [logId]: length }`.
+const accessOf = topicId => shared.members.get(topicId)?.find(({ member }) => member === who)?.access;
+const isIn = topicId => !shared.members.has(topicId) || !!accessOf(topicId);
+const reads = topicId => shared.publicGroups.has(topicId) || isIn(topicId);
+const writes = topicId => !shared.members.has(topicId) || ['write', 'manage'].includes(accessOf(topicId));
+const follows = topicId => shared.followed.has(`${who} ${topicId}`);
+function startGroup(topicType, { private: isPrivate } = {}) {
+	if (typeof isPrivate !== 'boolean') throw new Error('createGroup needs { private: true } or { private: false }');
+	const topicId = `${topicType}/group${++shared.count}`;
+	shared.members.set(topicId, [{ member: who, access: 'manage' }]);
+	if (!isPrivate) shared.publicGroups.add(topicId);
+	return topicId;
+}
+// What someone no longer in a private group had when they went: `{ [logId]: length }`.
 const keptBy = topicId => shared.kept?.get(topicId)?.[who];
-const mayManage = topicId => shared.members.get(topicId)?.some(({ member, access }) => member === who && access === 'manage');
+const mayManage = topicId => accessOf(topicId) === 'manage';
 const membersSeen = new Set();
 const tellAll = (listeners, message) => setTimeout(() => listeners.forEach(listener => listener(copy(message))), 5);
 const listen = (listeners, listener) => (listeners.add(listener), () => listeners.delete(listener));
@@ -36,7 +47,7 @@ export async function createOperation(topicId, type, payload, { blobs = [] } = {
 		throw new Error('only looking');
 	}
 	await answering('createOperation', topicId, type, payload);
-	if (!reads(topicId)) throw new Error('not in this private topic');
+	if (!writes(topicId)) throw new Error('may not write in this group');
 	const op = copy({ author: who, type, payload, blobs, rules: 'rules' });
 	const get = hash => {
 		const { author, type, payload, blobs, rules } = opsOf(topicId).find(other => other.hash === hash) ?? {};
@@ -52,11 +63,9 @@ export async function createOperation(topicId, type, payload, { blobs = [] } = {
 	return hash;
 }
 
-export async function createSpace(topicType) {
-	await answering('createSpace', topicType);
-	const topicId = `${topicType}/space${++shared.count}`;
-	shared.members.set(topicId, [{ member: who, access: 'manage' }]);
-	return topicId;
+export async function createGroup(topicType, options) {
+	await answering('createGroup', topicType, options);
+	return startGroup(topicType, options);
 }
 
 export async function storeBlob(bytes, mime, { topic } = {}) {
@@ -201,7 +210,8 @@ function contextOf(code, run) {
 		const reading = {
 			me: () => who,
 			topic: (topicType, key = '') => `${topicType}/${key}`,
-			listTopics: () => (run.reads.add('topics'), [...shared.members.keys()].filter(id => reads(id) || keptBy(id)).map(id => ({ kind: 'space', id, topicType: typeOf(id) }))),
+			joinGroup: (_topicType, topicId) => (shared.followed.add(`${who} ${topicId}`), topicId),
+			listTopics: () => (run.reads.add('topics'), [...shared.members.keys()].filter(id => isIn(id) || keptBy(id) || follows(id)).map(id => ({ kind: 'group', id, topicType: typeOf(id) }))),
 			operationsInOrder: topicId => (run.reads.add(topicId), copy(inOrder(readable(topicId)))),
 			allLogsForTopic: topicId => (run.reads.add(topicId), Object.entries(Object.groupBy(readable(topicId), ({ logId }) => logId)).map(([logId, log]) => ({ logId, author: logId, length: log.length }))),
 			getLog: (topicId, logId, start, end) => (fail('getLog', topicId), run.reads.add(topicId), copy(readable(topicId).filter(op => op.logId === logId).slice(start, end))),
@@ -227,7 +237,7 @@ function contextOf(code, run) {
 			createOperation: (topicId, type, payload, { blobs = [] } = {}) => {
 				fail('createOperation', topicId, type, payload);
 				if (run.grown.length === 1000) throw new Error('it may write 1000 operations at once');
-				if (!reads(topicId)) throw new Error('not in this private topic');
+				if (!writes(topicId)) throw new Error('may not write in this group');
 				const get = hash => {
 					const { author, type, payload, blobs, rules } = opsOf(topicId).find(other => other.hash === hash) ?? {};
 					if (!author) throw new Error(`no operation ${hash}`);
@@ -249,18 +259,17 @@ function contextOf(code, run) {
 				if (!shared.blobs.has(hash)) shared.blobs.set(hash, `data:${type};base64,${base64}`);
 				return hash;
 			},
-			createSpace: topicType => {
-				fail('createSpace', topicType);
-				const topicId = `${topicType}/space${++shared.count}`;
-				shared.members.set(topicId, [{ member: who, access: 'manage' }]);
+			createGroup: (topicType, options) => {
+				fail('createGroup', topicType, options);
+				const topicId = startGroup(topicType, options);
 				run.changedMembers.push(topicId);
 				return topicId;
 			},
-			joinSpace: (_topicType, topicId) => topicId,
 			myKeyBundle: () => `bundle-of-${who}`,
-			addMember: (topicId, keyBundle, access = 'write') => {
-				fail('addMember', topicId, keyBundle);
-				const member = keyBundle.replace('bundle-of-', '');
+			// A private group takes their key bundle, and a public one their id.
+			addMember: (topicId, idOrBundle, access = 'write') => {
+				fail('addMember', topicId, idOrBundle);
+				const member = idOrBundle.replace('bundle-of-', '');
 				if (!mayManage(topicId)) throw new Error('only who manages it adds to it');
 				if (shared.members.get(topicId).some(one => one.member === member)) throw new Error('already in it');
 				shared.members.set(topicId, [...shared.members.get(topicId), { member, access }]);

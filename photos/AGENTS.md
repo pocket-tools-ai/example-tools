@@ -13,7 +13,7 @@ next agent reads to change the tool without breaking its data.
 
 Photo albums, each readable only by the people in it. Three topic types:
 
-`albums`, private, one per album, made with `createSpace`:
+`albums`, private, one per album, made with `createGroup`:
 
 - `name-album` `{ name, after? }`: anyone in it names it, first of all whoever
   starts it. `after` is the `name-album` it was changed from.
@@ -25,15 +25,15 @@ Photo albums, each readable only by the people in it. Three topic types:
   by whoever adds them again. Who is in is what `getMembers` says; this
   tells it to a device that opens again on an album it left. `after` is the last one about the same person.
 
-`topic('people')`, public, one for the whole tool:
+`topic('people')`, open, one for the whole tool:
 
-- `introduce` `{ bundle }`: what others need to add someone to a private topic
+- `introduce` `{ bundle }`: what others need to add someone to a private group
   (`myKeyBundle()`). Written again when it changes.
 - `invite` `{ album, member }`: `member` is being added to that album, so their
   device joins it. Anyone who has the tool sees who invited whom, never what
   the album is called or has.
 
-`topic('profiles')`, public, one for the whole tool:
+`topic('profiles')`, open, one for the whole tool:
 
 - `set-profile` `{ name }`, with at most one picture in `blobs`: a copy of who
   someone is in the app, or a name they wrote. The latest one counts.
@@ -113,17 +113,17 @@ What to keep to:
 
 Patterns this one shows, to reuse:
 
-- **Private topics whose number is not known beforehand** (`albums.js`): one query gives
+- **Private groups whose number is not known beforehand** (`albums.js`): one query gives
   all of them, followed while the tool is open, since the first page shows them
   all. A component calls `redrawWithAlbums(context)` and draws from `shownAlbums()` or
   `albumOf(topicId)`.
-- **Adding someone to a private topic** (`addPeople`): `invite` in public, then `addMember`
+- **Adding someone to a private group** (`addPeople`): `invite` in public, then `addMember`
   with their bundle, last, so that whatever fails can be tried again whole. A bundle
   runs out, and the person is told who was left. One that is someone else's
   is refused.
-- **Leaving a private topic** (`leaveAlbum`): said in it before going, since nothing can
+- **Leaving a private group** (`leaveAlbum`): said in it before going, since nothing can
   be written after, and taken back if going fails.
-- **Blobs of a private topic** are stored for it, `ctx.storeBlob(…, { topic: album })`, or the
+- **Blobs of a private group** are stored for it, `ctx.storeBlob(…, { topic: album })`, or the
   operation that names them is refused.
 - **Many files at once** (`uploads.js`): one at a time, going on whatever page is
   open, with how many are done. What is no picture is said, and what could not

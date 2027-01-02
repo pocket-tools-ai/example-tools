@@ -11,7 +11,7 @@ and the rules in `rules/topics/`.
 Rewrite this section for the tool you make, and keep it true: it is what the
 next agent reads to change the tool without breaking its data.
 
-Tic-tac-toe for two. Two public topic types:
+Tic-tac-toe for two. Two open topic types:
 
 - `topic('profiles')`, one for the whole tool:
   - `set-profile` `{ name }`, with at most one picture in `blobs`: a copy of who

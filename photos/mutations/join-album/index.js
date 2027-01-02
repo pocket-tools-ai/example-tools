@@ -1,3 +1,3 @@
 export function mutate({ album }, ctx) {
-	ctx.joinSpace('albums', album);
+	ctx.joinGroup('albums', album);
 }

@@ -11,7 +11,7 @@ and the rules in `rules/topics/`.
 Rewrite this section for the tool you make, and keep it true: it is what the
 next agent reads to change the tool without breaking its data.
 
-A calendar everyone who has it shares. One public topic, `topic('events')`:
+A calendar everyone who has it shares. One open topic, `topic('events')`:
 
 - `add-event` `{ title, day, start?, end? }`: `day` is `2026-03-14`, the times
   `21:00`. Without `start` it lasts all day; `end` needs a `start`, and is not

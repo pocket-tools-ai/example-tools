@@ -6,7 +6,7 @@ export function mutate({ other, ships, salt }, ctx) {
 	if (now && !now.isOver && !isRequest) return;
 	const fleet = ctx.query('promise-of', { ships, salt });
 	// Where nobody else is, so that they are still here when the tool opens again.
-	const [mine] = ctx.listTopics().filter(({ kind, topicType }) => kind === 'space' && topicType === 'fleets').map(({ id }) => id).sort();
-	ctx.createOperation(mine ?? ctx.createSpace('fleets'), 'keep-fleet', { fleet, ships, salt });
+	const [mine] = ctx.listTopics().filter(({ kind, topicType }) => kind === 'group' && topicType === 'fleets').map(({ id }) => id).sort();
+	ctx.createOperation(mine ?? ctx.createGroup('fleets', { private: true }), 'keep-fleet', { fleet, ships, salt });
 	ctx.createOperation(topic, isRequest ? 'join' : 'start', { fleet, ...(now && { after: now.last.hash }) });
 }

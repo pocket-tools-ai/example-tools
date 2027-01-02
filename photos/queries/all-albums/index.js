@@ -1,6 +1,6 @@
 export function query(_input, ctx) {
 	const me = ctx.me();
-	const albums = ctx.listTopics().filter(({ kind, topicType }) => kind === 'space' && topicType === 'albums').map(({ id }) => albumIn(id, ctx));
+	const albums = ctx.listTopics().filter(({ kind, topicType }) => kind === 'group' && topicType === 'albums').map(({ id }) => albumIn(id, ctx));
 	// Opening the tool, the app takes a moment to say who is in: nobody yet does
 	// not mean out. And until its name arrives there is nothing to show: anyone
 	// can invite to an album that does not exist.

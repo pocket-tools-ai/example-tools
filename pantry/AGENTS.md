@@ -11,7 +11,7 @@ and the rules in `rules/topics/`.
 Rewrite this section for the tool you make, and keep it true: it is what the
 next agent reads to change the tool without breaking its data.
 
-What there is at home, shared by everyone who has the tool. One public topic,
+What there is at home, shared by everyone who has the tool. One open topic,
 `topic('items')`:
 
 - `add-item` `{ name, quantity, unit, expires? }`: `quantity` is more than 0, `unit`

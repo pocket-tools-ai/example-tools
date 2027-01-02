@@ -13,20 +13,20 @@ next agent reads to change the tool without breaking its data.
 
 Private conversations between people who have the tool. Three topic types:
 
-`topic('people')`, public, one for the whole tool:
+`topic('people')`, open, one for the whole tool:
 
-- `introduce` `{ bundle }`: what others need to add someone to a private topic
+- `introduce` `{ bundle }`: what others need to add someone to a private group
   (`myKeyBundle()`). Written again when it changes.
 - `invite` `{ conversation, member }`: `member` was added to that conversation,
   so their device joins it. Anyone who has the tool sees who invited whom,
   never what is said.
 
-`topic('profiles')`, public, one for the whole tool:
+`topic('profiles')`, open, one for the whole tool:
 
 - `set-profile` `{ name }`, with at most one picture in `blobs`: a copy of who
   someone is in the app, or a name they wrote. The latest one counts.
 
-`conversations`, private, one per conversation, made with `createSpace`:
+`conversations`, private, one per conversation, made with `createGroup`:
 
 - `send` `{ text, after? }`: `after`, here and below, is the last thing its author saw
   in the conversation.
@@ -148,7 +148,7 @@ Patterns this one shows, to reuse:
   each time the tool opens, and for ever for who was removed. What they were told tells them apart.
 - **A picture someone chooses** (`picture.js`): a square JPEG drawn on a canvas, which the mutation stores
   with `ctx.storeBlob(…, { topic })` of the conversation, or its operation is refused.
-- **Adding someone to a private topic** (`addPeople`): `invite` in public, and
+- **Adding someone to a private group** (`addPeople`): `invite` in public, and
   `addMember` with their bundle last: whoever is in without an invite never knows,
   and is no longer offered to be added again. Each person may fail alone, since a
   bundle runs out: the rest go on, and the person is told who was left.

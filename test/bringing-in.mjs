@@ -9,13 +9,13 @@ const fillFromScenarios = async ({ run }, tool) => {
 	const written = {};
 	for (const [topicType, steps] of Object.entries(JSON.parse(readFileSync(`${tool}/scenarios.json`)))) {
 		if (topicType === 'profiles') continue;
-		const isPrivate = JSON.parse(readFileSync(`${tool}/rules/topics/${topicType}/topic.json`)).private;
+		const isGroup = JSON.parse(readFileSync(`${tool}/rules/topics/${topicType}/topic.json`)).group;
 		const key = tool === 'documents' && topicType === 'document' ? written.acta : '';
-		const topicId = isPrivate ? await run('marta', 'return w.eval("import(\'./__api.js\')").then(api => api.createSpace(a[0]))', topicType) : `${topicType}/${key}`;
+		const topicId = isGroup ? await run('marta', 'return w.eval("import(\'./__api.js\')").then(api => api.createGroup(a[0], { private: true }))', topicType) : `${topicType}/${key}`;
 		for (const { name, author, type, payload, refused } of steps) {
 			if (refused) continue;
 			const said = JSON.parse(JSON.stringify(payload), (_key, value) => (value?.$step ? (written[value.$step] ?? 'none') : value));
-			const hash = await run(isPrivate || author !== 'joan' ? 'marta' : 'joan', `return w.eval("import('./__api.js')").then(async api => {
+			const hash = await run(isGroup || author !== 'joan' ? 'marta' : 'joan', `return w.eval("import('./__api.js')").then(async api => {
 				const c = d.createElement("canvas"); c.width = c.height = 8; const blobs = a[1] === "add-recipe" ? [await api.storeBlob(c.toDataURL("image/jpeg").split(",")[1], "image/jpeg")] : [];
 				await api.createOperation(a[0], a[1], a[2], { blobs }); return w.top.shared.ops.get(a[0]).at(-1).hash; }).catch(() => null)`, topicId, type, said);
 			if (name && hash) written[name] = hash;

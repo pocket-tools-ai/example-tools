@@ -1,3 +1,3 @@
 export function mutate({ conversation }, ctx) {
-	ctx.joinSpace('conversations', conversation);
+	ctx.joinGroup('conversations', conversation);
 }

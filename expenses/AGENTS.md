@@ -11,7 +11,7 @@ and the rules in `rules/topics/`.
 Rewrite this section for the tool you make, and keep it true: it is what the
 next agent reads to change the tool without breaking its data.
 
-What a flat or a trip spends, and who owes whom. Two public topic types:
+What a flat or a trip spends, and who owes whom. Two open topic types:
 
 `topic('expenses')`, one for the whole tool. Money is whole cents of a euro, days
 are `2026-03-14`, and a person is the id of whoever has the tool or `name:Pere` for
