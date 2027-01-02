@@ -11,7 +11,7 @@ and the rules in `rules/topics/`.
 Rewrite this section for the tool you make, and keep it true: it is what the
 next agent reads to change the tool without breaking its data.
 
-Boards that everyone draws on together, live. Two public topic types:
+Boards that everyone draws on together, live. Two open topic types:
 
 `topic('boards')`, one for the whole tool, with every board and what is on it:
 

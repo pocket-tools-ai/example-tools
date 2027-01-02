@@ -14,10 +14,10 @@ next agent reads to change the tool without breaking its data.
 Battleship for two, on 8 by 8 cells, with ships of 4, 3, 3 and 2 that never touch. One
 shot each. Three topic types:
 
-- `topic('profiles')`, public, one for the whole tool:
+- `topic('profiles')`, open, one for the whole tool:
   - `set-profile` `{ name }`, with at most one picture in `blobs`: a copy of who
     someone is in the app, or a name they wrote. The latest one counts.
-- `topic('pair', keyOfPair(one, other))`, public, one for every two people, with all they
+- `topic('pair', keyOfPair(one, other))`, open, one for every two people, with all they
   have played with each other. Cells are 0–63, left to right and top to bottom.
   - `start` `{ fleet, after? }`: proposes a match. `fleet` is the promise of where its
     author's ships are: the SHA-256 of them and a random salt (`queries/promise-of`). `after`
@@ -27,7 +27,7 @@ shot each. Three topic types:
   - `answer` `{ after, result }`: `water`, `hit` or `sunk`, `after` the shot. Its author shoots next.
   - `reveal` `{ after, ships, salt }`: once a fleet is sunk, both say where theirs was,
     `after` the last answer. `ships` are four `{ cell, vertical }`, in the order of `SHIP_LENGTHS`.
-- `fleets`, private, a topic of the person's own (`createSpace`) that nobody is added to:
+- `fleets`, private, a topic of the person's own (`createGroup`) that nobody is added to:
   - `keep-fleet` `{ fleet, ships, salt }`: what they promised and what it stands for,
     written at once with the `start` or the `join` that promises it.
 
@@ -123,7 +123,7 @@ Patterns this one shows, to reuse:
   that what was said meanwhile was true (`cheatersIn`). The salt keeps anyone from
   trying all the fleets there can be. A rule cannot work out the hash: a false
   `reveal` is accepted, for all to see who cheated.
-- **A secret that must outlive the page** (`my-fleets.js`) goes in a private topic of the
+- **A secret that must outlive the page** (`my-fleets.js`) goes in a private group of the
   person's own, before what is promised of it is written. Without it the match says so, and
   answers nothing.
 - **What a device writes by itself** (`owedIn`): worked out from the operations each time they

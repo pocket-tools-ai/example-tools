@@ -11,7 +11,7 @@ and the rules in `rules/topics/`.
 Rewrite this section for the tool you make, and keep it true: it is what the
 next agent reads to change the tool without breaking its data.
 
-A shared list where each item has comments. Three public topic types:
+A shared list where each item has comments. Three open topic types:
 
 `topic('items')`, one for the whole tool:
 

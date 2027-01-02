@@ -74,7 +74,7 @@ const cases = {
 	},
 	habits: {
 		async 'a slow archive, and days in Catalan'(t) {
-			const { run, op, until, b } = t; const topicId = await run('marta', 'return w.eval("import(\'./__api.js\')").then(api => api.createSpace("habits"))'); const [one, two] = [await op('marta', topicId, 'add-habit', { name: 'Llegir', weekdays: [1, 2, 3, 4, 5, 6, 7] }), await op('marta', topicId, 'add-habit', { name: 'Córrer', weekdays: [1, 2, 3, 4, 5, 6, 7] })];
+			const { run, op, until, b } = t; const topicId = await run('marta', 'return w.eval("import(\'./__api.js\')").then(api => api.createGroup("habits", { private: true }))'); const [one, two] = [await op('marta', topicId, 'add-habit', { name: 'Llegir', weekdays: [1, 2, 3, 4, 5, 6, 7] }), await op('marta', topicId, 'add-habit', { name: 'Córrer', weekdays: [1, 2, 3, 4, 5, 6, 7] })];
 			await run('marta', 'w.location.reload()'); await until('marta', "$('#today')"); await b.pause(500); await removeSlowlyAndGoElsewhere(t, { open: `a[href="/habit/${one}/"]`, remove: '#habit-archive', confirm: null, elsewhere: `a[href="/habit/${two}/"]`, isThere: '.page-current #habit-name' });
 			assert.match(await run('marta', 'return all(".page-current .calendar-week-day").map(e => e.textContent.trim()).join(" ")'), /dl.* dt.* dc/); },
 	},

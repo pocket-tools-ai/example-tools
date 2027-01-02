@@ -15,7 +15,7 @@ export function mutate({ original, next }, ctx) {
 function bringIn(original, { at = 0, habit, daysDone = 0 } = {}, ctx) {
 	const { habits } = ctx.queryTool('export-habits', {}, { tool: original });
 	if (habits.length === 0) return null;
-	const topic = ctx.query('my-topics')[0] ?? ctx.createSpace('habits');
+	const topic = ctx.query('my-topics')[0] ?? ctx.createGroup('habits', { private: true });
 	let left = MOST_AT_ONCE;
 	const write = (type, payload) => {
 		left--;

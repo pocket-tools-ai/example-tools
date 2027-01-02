@@ -11,7 +11,7 @@ and the rules in `rules/topics/`.
 Rewrite this section for the tool you make, and keep it true: it is what the
 next agent reads to change the tool without breaking its data.
 
-A recipe book everyone who has it shares. One public topic, `topic('recipes')`:
+A recipe book everyone who has it shares. One open topic, `topic('recipes')`:
 
 - `add-recipe` `{ title, servings, ingredients, steps }`, with at most one picture
   in `blobs`. `ingredients` are `{ name, quantity?, unit? }` in their order, the

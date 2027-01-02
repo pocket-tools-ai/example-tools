@@ -11,7 +11,7 @@ and the rules in `rules/topics/`.
 Rewrite this section for the tool you make, and keep it true: it is what the
 next agent reads to change the tool without breaking its data.
 
-Documents that several people write at once. Three public topic types:
+Documents that several people write at once. Three open topic types:
 
 `topic('documents')`, one for the whole tool, with which documents there are:
 

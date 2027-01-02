@@ -12,7 +12,7 @@ Rewrite this section for the tool you make, and keep it true: it is what the
 next agent reads to change the tool without breaking its data.
 
 Columns side by side with cards in them, shared by everyone who has the tool. Two
-public topic types.
+open topic types.
 
 `topic('board')`, one for the whole tool. A column is `todo`, `doing` or `done`, which every
 board has without anybody writing them, or the hash of an `add-column`:

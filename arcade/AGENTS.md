@@ -12,7 +12,7 @@ Rewrite this section for the tool you make, and keep it true: it is what the
 next agent reads to change the tool without breaking its data.
 
 A flea runs round a sleeping sheep, and a tap makes her jump straight out to the next one
-before this one wakes. Everyone plays alone, and their best scores are shared. Two public
+before this one wakes. Everyone plays alone, and their best scores are shared. Two open
 topic types:
 
 `topic('scores')`, one for the whole tool:

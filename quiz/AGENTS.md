@@ -12,7 +12,7 @@ and the rules in `rules/topics/`.
 Rewrite this section for the tool you make, and keep it true: it is what the
 next agent reads to change the tool without breaking its data.
 
-Quizzes that one person hosts and many play at once, each on their phone. Two public
+Quizzes that one person hosts and many play at once, each on their phone. Two open
 topic types:
 
 `topic('quizzes')`, one for the whole tool:
@@ -38,7 +38,7 @@ topic types:
   someone is in the app, or a name they wrote. The latest one counts.
 
 **The right answers are not a secret.** The page shows the questions only to who wrote
-them, but the quiz is in a public topic, and whoever reads the tool's data finds
+them, but the quiz is in an open topic, and whoever reads the tool's data finds
 them there. Players also say themselves how long they took, and the host's word is
 taken for the points. That is fine among friends, and not for an exam.
 

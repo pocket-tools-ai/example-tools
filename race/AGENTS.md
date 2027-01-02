@@ -11,7 +11,7 @@ and the rules in `rules/topics/`.
 Rewrite this section for the tool you make, and keep it true: it is what the
 next agent reads to change the tool without breaking its data.
 
-Car races of three laps, alone or up to six at once. Two public topic types, each one for
+Car races of three laps, alone or up to six at once. Two open topic types, each one for
 the whole tool:
 
 - `topic('profiles')`:
